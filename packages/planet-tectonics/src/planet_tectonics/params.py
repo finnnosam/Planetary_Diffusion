@@ -685,6 +685,16 @@ PARAMS = {
     # every veto on both seed sets, the oceanic basement never below 7 km; adopted as a numerics fix; its frozen terrain
     # prediction failed on the land fraction, -2.4 points on 2001-2006, so no terrain claim)
     'remap_rule': 'overlap',
+    # How the composition reads the lithosphere's thermal age under remap_rule 'tent' / 'overlap' (pass 114, journal
+    # 159). 'remap' (as built, pass 108): the weighted mean over the nine sample points, in age space; every world
+    # node whose age changes this step (stretching, thickening, resets) then writes that mixed value back to its
+    # nearest plate node, so the parcel takes its neighbourhood's mean age with the event's change. L is far from
+    # linear in age, and the repeated write-backs ratchet the continent's mean L: +60.8 km over 250 Myr, six of six
+    # development seeds (pass 113, journal 158). 'nearest': the thermal age is read at the nearest plate node of the
+    # owner (as the crust type and the orogeny age already are; as remap_rule 'nearest' reads it), so the write-back
+    # returns the parcel's own age plus the event's change and mixing is zero by construction. Thickness, sediment,
+    # rock and formation age keep the remap. No effect under remap_rule 'nearest'. No new number
+    'therm_read': 'remap',
     # C, the continental lithosphere's thermal state (fifty-sixth pass, journal 78; planet_tectonics.lithosphere).
     # 'none' (as before): continents stand on the Airy line of their crust and sediment. 'thermal_age': each continental
     # node's tectonothermal age (carried with the plates; start ages from Earth's CRUST1.0 types, reset by collision

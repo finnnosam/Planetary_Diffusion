@@ -72,6 +72,9 @@ item when the code no longer allows the trap.
   code into numba also changes bits: numpy's `exp` / `log` are its own SIMD versions and differ from numba's in the last
   place. Check any speed change with `precheck-speed/ident.py` + `compare.py` against the old code's fingerprint.
 
+- **A launcher's "latest sweep" by name order can pick the wrong folder** (pass 114, journal 159). `dir /b /ad /o-n sweep-*` sorts by name, and `sweep-speed-…` sorts after `sweep-2026…`, so the probes ran on a speed folder and the second call never started. Match `sweep-2026*` (as `Thermal Read Sweep.cmd` now does), or take the path the runner prints.
+- **A uniform shift is a poor prior for coast measures** (pass 114, journal 159). Lifting the whole continent by the lithosphere term's mean predicted the shore step +90 m. The real change, concentrated where ages changed, gave −122 / −128 m. Use such a prior for area totals (land, its sign held to 0.1 point), not for coast shape.
+
 ## Watch-points and known defects (STATE §6 as of pass 110, unchanged)
 
 - **The thermal age is a bad state variable where Lamb's L is flat** (pass 111, journal 150). `lith_frame` 'lamb'

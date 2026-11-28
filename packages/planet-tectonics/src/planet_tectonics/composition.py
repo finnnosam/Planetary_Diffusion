@@ -115,6 +115,8 @@ class CompositionMixin:
         wsed = np.where(gap, 0., np.stack([pl.sed[idx[k]] for k, pl in enumerate(self.plates)])[slot, cols]).astype(np.float64)
         wtherm = np.where(gap, np.nan, np.stack([pl.therm[idx[k]] for k, pl in enumerate(self.plates)])[slot, cols]).astype(np.float64)
         wrock = np.where(gap, 0., np.stack([pl.rock[idx[k]] for k, pl in enumerate(self.plates)])[slot, cols]).astype(np.float64)
+        if p['therm_read'] not in ('remap', 'nearest'):
+            raise ValueError(f"therm_read {p['therm_read']!r}: 'remap' or 'nearest'")
         if p['remap_rule'] in ('tent', 'overlap'):        # pass 108: interpolated / overlap read (see PARAMS)
             wthick, wsed, wrock, wborn, wtherm = self._tent_gather(idx, slot, gap, wthick, wsed, wrock, wborn, wtherm)
         elif p['remap_rule'] != 'nearest':
@@ -181,6 +183,8 @@ class CompositionMixin:
             self._tent_type[k] = pl.cont[idx[k, ws]].copy()   # the crust type each world node read (its candidates')
             for o, src in zip(out[:4], (pl.thick, pl.sed, pl.rock, pl.born)):
                 o[ws] = (src[cs].astype(np.float64)*wt).sum(1)
+            if self.p['therm_read'] == 'nearest':        # pass 114: the nearest node's age, as the input wtherm
+                continue
             th = pl.therm[cs].astype(np.float64)
             fin = np.isfinite(th)
             wf = np.where(fin, wt, 0.)
