@@ -30,7 +30,7 @@ def _moved(therm_read, seed=3):
 
 
 def test_default_and_bad_setting():
-    assert P.PARAMS['therm_read'] == 'remap'             # as built; pass 114 sweeps 'nearest'
+    assert P.PARAMS['therm_read'] == 'nearest'           # since pass 115 (journal 161); 'remap' as built
     sim, idx = _moved('remap')
     sim.p['therm_read'] = 'mean'
     with pytest.raises(ValueError):

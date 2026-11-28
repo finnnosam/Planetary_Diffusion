@@ -694,7 +694,10 @@ PARAMS = {
     # owner (as the crust type and the orogeny age already are; as remap_rule 'nearest' reads it), so the write-back
     # returns the parcel's own age plus the event's change and mixing is zero by construction. Thickness, sediment,
     # rock and formation age keep the remap. No effect under remap_rule 'nearest'. No new number
-    'therm_read': 'remap',
+    # Default 'nearest' since pass 115 (journals 159-161; Thermal Read Sweep sweep-20261128-125543 / -134224): every
+    # veto on both seed sets once the basement check counts only unbooked thinning (user, 28 Nov); a defect fix, no
+    # terrain claim (its frozen prediction failed on crossings and the shore step)
+    'therm_read': 'nearest',
     # C, the continental lithosphere's thermal state (fifty-sixth pass, journal 78; planet_tectonics.lithosphere).
     # 'none' (as before): continents stand on the Airy line of their crust and sediment. 'thermal_age': each continental
     # node's tectonothermal age (carried with the plates; start ages from Earth's CRUST1.0 types, reset by collision

@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 28 Nov 2026, after pass 115 (journal 160).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 28 Nov 2026, after pass 115 (journals 160–161).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -13,29 +13,24 @@ datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed 
 
 ## Right now
 
-- **Nothing is running.** Focus stays on the plate stage (user, 27 Nov). The default is still C (pass 112).
-- **Pass 114 built `therm_read` 'nearest'** (the thermal age read at the nearest plate node under 'overlap', the fix
-  pass 113 named) and swept it against C on both seed sets (`Thermal Read Sweep.cmd`; `sweep-20261128-125543`
-  development, `-134224` confirmation). The mechanism holds on both: L −17 / −18.5 km, land +1.40 / +1.41 points,
-  crust ≥ 30 km under the datum −0.07 / −0.09, shore step −128 / −122 m, shallow water +2.1 / +2.3 points. The costs are
-  far low land −3.8 / −2.4 points, one-cell holes +59 / +84, and the land's middle 100–280 m above Earth's.
-- **Not adopted: it fails the basement veto on confirmation seed 2001.** A cohort of new oceanic crust, born in a
-  young rift between −110 and −100 Myr, stands 1–8 m below 7 km in 15 of 30 snapshots (≤ 338 km³), with nothing booked.
-  Every other veto passes. The frozen prediction also failed on two lines (crossings unchanged; shore step better, not
-  worse), so no terrain claim. The option stays built and off.
-- **Pass 115 found the thin basement's cause** (the user allowed an integrity-only replay of seed 2001; the replay
-  matched the sweep at all 15 saved epochs). It is booked erosion: a young rift's first ridge crust stands above sea for
-  ~10 Myr, erosion strips its 1 m of sediment and then cuts the crust (`ocean_crust_erosion`), and the plate nodes switched
-  on over it copy the value. That is −485 km³ on that run and 0 on the other 23, 50× under pass 39's leak gate. The
-  return never takes oceanic crust below its floor (its shortfall, clamp and unplaced terms are 0). The basement veto
-  counted a booked process as the return's defect.
-- **Waiting on the user:** whether to adopt `therm_read` 'nearest' on the corrected veto (deficit net of booked erosion,
-  or the return's own terms), re-reading the same deterministic runs, as a defect fix with no terrain claim. If yes:
-  flip the default, pin the tests, add 'remap' to `crust_review.PREDATING`, correct `ocean_thin.py`, and the next pass
-  takes the costs (far low land, holes, the land's middle 100–280 m high). If no: the arm stays off and the next pass
-  re-aims at the costs under C.
-- Speed: a regular two-arm, six-seed sweep with five borrowed controls takes about 23–25 minutes (measured again here).
-- Next unused pre-check seed: 1033 (passes 112–115 used none; pass 115 replayed confirmation seed 2001 for integrity only, with the user's leave). Last default change to the plate layer: pass 112 (C).
+- **Nothing is running.** Focus stays on the plate stage (user, 27 Nov).
+- **Pass 115 adopted `therm_read` 'nearest'** (the thermal age read at the nearest plate node under 'overlap') as a
+  defect fix (user, 28 Nov). Thermal Read Sweep `sweep-20261128-125543` (development) / `-134224` (confirmation): L −17 /
+  −18.5 km, land +1.40 / +1.41 points, shore step −128 / −122 m, shallow water +2.1 / +2.3 points; far low land −3.8 /
+  −2.4 points, one-cell holes +59 / +84. No terrain claim: the frozen prediction failed on crossings and shore step.
+- Pass 114's basement veto had failed on seed 2001. An integrity-only replay of that seed (with the user's leave) showed
+  booked erosion of a young rift's ridge crust standing above sea (−485 km³; 0 on the other 23 runs), not the return.
+  The basement veto is now `precheck-p115-basement/ocean_thin_net.py` (deficit net of booked erosion; return's clamp 0),
+  and it passes on every seed of both sets.
+- **Next (pass 116): the land's middle stands high and the interiors lost their lowlands.** Under the new default the
+  land median is 536 m (Earth 380; `three_factor`: the spread term carries 88% of the excess), the land on the datum
+  stands 100–280 m above Earth's from the 3% to the 14% rank, and low land among far land is 6.1% (Earth 19.4). Split
+  the land's height above its median by column term, paired against Earth's column on the same law
+  (`precheck-p82-stepback`), rule first, and name the term before any arm.
+- Speed: a regular two-arm, six-seed sweep with five borrowed controls takes about 23–25 minutes. Launchers must
+  match `sweep-2026*` in `:latest` (gotchas).
+- Next unused pre-check seed: 1033. Last default change to the plate layer: pass 115 (`therm_read`). Confirmation seed
+  2001 was replayed once for integrity only (pass 115, user's leave); it stays a confirmation seed.
 - Independent review: done 27 Nov (`docs/review/2026-11-27-review.md`); next by about pass 126, or sooner if passes
   keep ending without progress on the target.
 
@@ -44,46 +39,47 @@ datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed 
 `PARAMS` in `packages/planet-tectonics/src/planet_tectonics/params.py` are the current model: a bare
 `simulate_plates` run is it. n = 217 (46 km), 1 Myr steps, 250 Myr from a supercontinent. Where each value comes from:
 `docs/planet-parameter-audit.md`. The settings by area and their dates: the archived STATE §3. Since pass 112 the
-world grid reads the plate rasters by first-order conservative remapping ('overlap'). The return is material-aware:
-a loss is taken only from material above each node's floor, gains and losses are closed per plate without a uniform
-offset, and any shortfall is booked. The rift strains by the area the plates open. Old runs read with
-`crust_review.PREDATING` 'nearest' / 'world'.
+world grid reads the plate rasters by first-order conservative remapping ('overlap'), except the lithosphere's thermal
+age, read at the nearest plate node since pass 115. The return is material-aware: a loss is taken only from material
+above each node's floor, gains and losses are closed per plate without a uniform offset, and any shortfall is booked.
+The rift strains by the area the plates open. Old runs read with `crust_review.PREDATING` 'nearest' / 'world' / 'remap'.
 
 ## Scorecard against Earth (headline)
 
-Window rows: six development seeds, mean over the saved snapshots −40 … 0 Myr, **the new default C**
-(`sweep-20261127-192554/remap_rule-overlap_rift_area-plates`, `reviews/geography.txt`); in brackets the old default
-A on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 27 Nov review **on A**, not yet re-read on C.
+Window rows: six development seeds, mean over the saved snapshots −40 … 0 Myr, **the new default**
+(`sweep-20261128-125543/therm_read-nearest`, `reviews/geography.txt`, `column_pair.txt`); in brackets C (pass 112's
+default) on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 27 Nov review on A, not yet re-read.
 
 | Measure | Model | Earth | |
 |---|---|---|---|
-| land, % of the globe | 26.4 (27.3) | 28.1 | **short, worse under C** (2001–2006: 25.5 against 27.9) |
-| low flat interior (four dry rings, centre < 500 m, relief < 300 m), % of land | 6.9 (3.8) | 14.2 | **main failure** |
-| land below 200 m among land ≥ 300 km from water, % | 9.9 (3.6) | 19.4 | **main failure** |
-| same, distance from the main water body only, % | 16.8 (11.9) | 22.0 | short |
-| land ≥ 300 km from water / from the main water body, % of land | 45.5 / 56.4 (39.1 / 53.0) | 62.1 / 68.6 | short |
-| land–water crossings per Mkm²; one-cell holes / islands | 42.6; 186 / 272 (53.4; 358 / 350) | 19.1; 13 / 29 | rough |
-| shore step (median height jump across a land–water edge) | 368 m (303) | 132 m | steep |
-| water 0–200 m deep, % of water | 3.7 (6.4) | 6.8 | **short under C** |
-| land p50 / p99, m ° | 444 / 3,066 | 379 / 4,680 | middle high, top short |
+| land, % of the globe | 27.8 (26.4) | 28.1 | close (2001–2006: 26.9 against C's 25.5) |
+| low flat interior (four dry rings, centre < 500 m, relief < 300 m), % of land | 5.1 (6.9) | 14.2 | **main failure** |
+| land below 200 m among land ≥ 300 km from water, % | 6.1 (9.9) | 19.4 | **main failure** |
+| same, distance from the main water body only, % | 13.0 (16.8) | 22.0 | short |
+| land ≥ 300 km from water / from the main water body, % of land | 47.7 / 58.3 (45.5 / 56.4) | 62.1 / 68.6 | short |
+| land–water crossings per Mkm²; one-cell holes / islands | 39.8; 245 / 260 (42.6; 186 / 272) | 19.1; 13 / 29 | rough |
+| shore step (median height jump across a land–water edge) | 239 m (368) | 132 m | steep, much closer |
+| water 0–200 m deep, % of water | 5.8 (3.7) | 6.8 | close |
+| land median above sea, 0 Myr (`three_factor`) | 536 m (429) | 380 m | **middle high** |
+| land p99, m ° ; top 1% of the surface on the datum, 0 Myr (`hyps`) | 3,066 ° ; 2,458 m (2,034) | 4,680 ; 2,461 m | top short ° |
 | land above 4 km, % of land; largest connected area above 4 km ° | 0.15; 0.08 Mkm² | 1.90; 2.10 Mkm² | no plateaus |
 | median height of continent at 60–65 km total crust, 1° cells ° | 2,855 m | 4,023 m | thick crust stands low |
-| crust ≥ 30 km below the datum, share (diagnostic; C at 0 Myr) | 0.291 (0.193) | 0.112 | low tail, worse under C |
+| crust ≥ 30 km below the datum, share (diagnostic, window) | 0.219 (0.284) | 0.112 | low tail, back to A's level |
 | continental crust area / median thickness ° | 39.5% / 37.3 km | 38.4% / 37.0 km | good |
-| ocean floor production, last 100 Myr (C) ; floor < 10 Myr ° | 5.30 (5.19) km²/yr; 47.4 Mkm² | 3.37; 29.9 | renews too fast |
+| ocean floor production (plate pieces T4) ; floor < 10 Myr ° | 4.70 (5.30) km²/yr; 47.4 Mkm² | 3.37; 29.9 | renews too fast |
 | deep-floor neighbour difference ° | 39 m | 77 m | too smooth |
 | crystalline continent lost, elapsed 250 → 500 Myr (seeds 1001 / 1002) ° | 16.7 / 10.7% | — | late drift |
 
 ## Open problems (plate stage), in order
 
-1. **Less land under C, and the continents lower on the datum**: caused by the overlap's write-back of mixed thermal
-   ages (pass 113). The fix is built (pass 114, `therm_read` 'nearest') and blocked by the thin-basement path (above). Thickening through Lamb's flat stretches is real in both arms
-   (+13 km of mean L from collisions under A) but is not the C − A carrier. Read it again after the fix.
+1. **The land's middle stands high and the interiors have lost their lowlands** (pass 116, above). The datum level
+   is back at A's, so the excess is in the spread of heights, not the level. Thickening through Lamb's flat stretches
+   (+13 km of mean L from collisions) is still real; read it with the spread.
 2. **Rough coastlines and missing inland lowlands.** C moved every "where it is" measure toward Earth (holes −49%,
    crossings −19%, low flat interior +3.8 points, far low land +6.6 on 2001–2006), but the gaps stay large (above).
    Part of the far-lowland gain rests on C's low lithosphere term: the pass 114 arm takes back 2.4–3.8 points of it.
-   C's shoreline costs: shallow water 6.4 → 3.7% of water, shore step +64 m. Read inland distance with both water
-   definitions side by side.
+   C's shoreline costs went with the thermal-age fix (shore step 239 m, shallow water 5.8%); one-cell holes rose to 245
+   (Earth 13). Read inland distance with both water definitions side by side.
 3. **Plateaus: thick crust stands low and the thickest roots are missing.** There is more 60–65 km crust than on Earth,
    standing 1.2 km lower; there are no 70–80 km cells (Earth 0.81 Mkm²); 45–50 km crust already stands higher than
    Earth's. Pick the broadest sustained collision by its incoming volume and duration before reading elevation. Book

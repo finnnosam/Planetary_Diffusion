@@ -108,9 +108,10 @@ and writes the reasoning in the journal. Routine sweeps, tests and probes Claude
   Use the matching confirmation reference for confirmation seeds. Run fresh controls when a suitable reference
   is unavailable by retaining `--control` and omitting `--borrow-control`. Include `--identity` only when there
   is a reference to compare against.
-- The current overlap/plates references are `outputs/planet-calibration/sweep-20261127-192554/remap_rule-overlap_rift_area-plates`
-  for development and `outputs/planet-calibration/sweep-20261127-195437/remap_rule-overlap_rift_area-plates` for
-  confirmation. Check [STATE](docs/planet-layer/STATE.md) for the adopted settings before choosing a reference.
+- The current default's references (pass 115: overlap, plates, `therm_read` 'nearest') are
+  `outputs/planet-calibration/sweep-20261128-125543/therm_read-nearest` for development and
+  `outputs/planet-calibration/sweep-20261128-134224/therm_read-nearest` for confirmation. The basement check is
+  `precheck-p115-basement/ocean_thin_net.py` (deficit below 7 km net of booked erosion), not pass 112's `ocean_thin.py`. Check [STATE](docs/planet-layer/STATE.md) for the adopted settings before choosing a reference.
 
 This PowerShell command replays the two-arm development comparison used to measure regular sweep wall time.
 

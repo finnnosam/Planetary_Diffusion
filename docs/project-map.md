@@ -134,8 +134,8 @@ working scripts: they live on the user's disk only and are not published (`.giti
 | `meso/` | meso data set (`dataset.npz`) and models (`detail-ft/step10000-passed.pt`) |
 | `test-tmp/` | scratch and sync staging (safe to clean) |
 
-The current control is the `remap_rule-overlap_rift_area-plates` arm of `sweep-20261127-192554` for development
-seeds and `sweep-20261127-195437` for confirmation seeds. See the [plate sweep workflow](../CLAUDE.md#plate-sweep-workflow)
+The current control is the `therm_read-nearest` arm of `sweep-20261128-125543` for development seeds and
+`sweep-20261128-134224` for confirmation seeds (pass 115). See the [plate sweep workflow](../CLAUDE.md#plate-sweep-workflow)
 for the current command and borrowing rule. Read `results.json` and pass the exact sweep directory to standalone
 reviews. The Repeatable Control `sweep-20261122-150810/combo-01` is the earlier baseline (journal 141).
 The orogeny-age hand-off replay used `review-astra/runs/Chain-360f894f` (seed 1001, every-Myr snapshots over the last
@@ -292,3 +292,5 @@ Speed work (27 Nov, journal 154; no model change): `planet_grid.jit.prange` / `s
 Pass 113 (28 Nov, journal 158): no default changed. Probes `outputs/planet-calibration/precheck-p113-lith/`: `rule.md` (written first), `column_split.py` (C − A's continental datum level split by column term on the development seeds' window −40 … 0 Myr, with the land counterfactual), `lith_budget.py --seed S --arm A|C [--years K]` (replays a sweep trajectory as the sweep runs it, books the plates' continental mean L by process per step on parcels and checks the end state against the sweep's snapshot), `run_all.py` (the twelve replays, eight at a time, into `runs/`), `read_budget.py` (reads them against the rule).
 
 Pass 114 (28 Nov, journal 159): PARAMS `therm_read` 'remap' (default, as built) / 'nearest' (`CompositionMixin._tent_gather` skips the thermal age's weighted mean); `tests/test_therm_read.py` (in `run_sweep.PLANET_TESTS`). `Thermal Read Sweep.cmd` (root). Probes `outputs/planet-calibration/precheck-p114-therm/`: `geo_counterfactual.py` / `.txt` (pass 113's land counterfactual extended to every geography measure: the prior for the prediction), `prediction.md` (frozen before the sweep), `column_pair.py <control arm> <arm>` (pass 113's Stage 1, the continents' datum level by column term, for any two arms; seeds from `PLANET_SEEDS`), `def-*.json` (the default path's fingerprints against `precheck-speed/new-*.json`), `pytest_all.txt`.
+
+Pass 115 (28 Nov, journals 160–161): probes `outputs/planet-calibration/precheck-p115-basement/`: `rule.md` (written first), `replay.py [--stop T]` (replays confirmation seed 2001 under `therm_read` 'nearest' as the sweep ran it, checks against every saved snapshot, and names the sub-step that makes oceanic crust below 6,999 m; integrity only, with the user's leave), `replay.txt`, `replay_split.txt`, `ocean_thin_net.py <arm> ...` (the basement veto: the deficit below 7 km net of the booked subaerial erosion of normal oceanic crust, and the return's clamp; replaces `precheck-p112-transfer/ocean_thin.py` as a veto), `pytest_all_new_default.txt`. PARAMS `therm_read` 'nearest' is the default since this pass.
