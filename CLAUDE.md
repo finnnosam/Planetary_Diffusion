@@ -80,27 +80,67 @@ and writes the reasoning in the journal. Routine sweeps, tests and probes Claude
 - Python is `.venv\Scripts\python.exe` (Python 3.12; numpy, numba, ducc0, matplotlib; no scipy or scikit-image, so
   planet code stays on those). Run everything from the repo root: `planet_grid.paths` resolves `data/` and `outputs/`
   from the working directory.
-- Tests: `.venv\Scripts\python.exe -m pytest -q tests` (all); sweeps run the planet subset `scripts/run_sweep.py`
-  PLANET_TESTS (~6 min).
-- **Sweeps:** one root `.cmd` per sweep, its rule in the `rem` header, its body one `scripts.run_sweep` call followed by
-  any extra probes (template: `Rift Area Sweep.cmd`). Every sweep passes
-  `--control <arm> --identity <the previous adopted arm's folder> --borrow-control`: runs are deterministic, so the
-  control re-runs its first seed only, checks it field by field, and links the other seeds. Run a sweep yourself **in a
-  tab of the user's Terminal panel** (`run_in_terminal`, cwd the repo root, titled with the sweep's name), so the user
-  sees its live progress bar and time left; link the tab when you start it, read it with `read_terminal` to check on
-  it, and stop any watcher you start when the sweep ends. The `.cmd` files end in `pause`, so feed them NUL:
-  `cmd.exe /c 'call ".\Rift Area Sweep.cmd" < NUL'`. The `.\` is needed where the shell sets
-  `NoDefaultCurrentDirectoryInExePath=1` (Claude Code's own shell does; pass 111, journal 150: without it cmd answers
-  "is not recognized"). A borrowed sweep takes ~30 min, a full one about an hour, with 8 workers and ~23 GB of memory:
-  tell the user when you start one, since the machine is theirs too.
-- Results: `outputs/planet-calibration/<sweep>/`, each run's printout in `<arm>/seed<s>/run.log`, reviews in
-  `<sweep>/reviews/`. Read `run.log` for `RuntimeWarning` and `nan`.
-- **Determinism:** runs repeat exactly on this machine at `threads` 2. A change claimed to leave the default path
-  identical is checked step by step at `threads` 1 and 2 (`precheck-p104-repeat/rep.py`, n = 48, 70 steps).
-- **Pre-checks:** a new rule that accumulates state gets one full-length run (250 Myr) on an unused seed before its
-  sweep (next unused: 1033; record it in STATE). Run its control beside it. It is a seventh read, never pooled.
+- Run `.venv\Scripts\python.exe -m pytest -q tests` for the full test suite. A sweep runs `PLANET_TESTS` from
+  `scripts/run_sweep.py` on eight pytest-xdist workers at two Numba threads each. It runs serially if pytest-xdist
+  is unavailable. The latest regular sweep's tests took 1:26.
 - Earth references on the same grid are in `outputs/planet-reference/` (`planet_earth.reference`). Data downloads are
   the user's (no data servers are reachable from scripts).
+
+### Plate sweep workflow
+
+- Keep the sweep in a root `.cmd` with its reading rule in the `rem` header. Launch it through `scripts.run_sweep`
+  and pass the printed sweep directory to any extra probes. See [Transfer Sweep.cmd](Transfer%20Sweep.cmd) for an
+  example with separate development and confirmation runs.
+- Use development seeds `1001`–`1006` and reserve `2001`–`2006` for confirmation. The standard sweep uses grid 217
+  and two threads per trajectory. The defaults are 250 Myr and `--save-every 5` in the final 40 Myr. Older epochs
+  save every 10 Myr.
+  `--workers 8` sets the simulation pool on this machine. The standard reviews run two at a time against the exact
+  sweep directory. Use `--review-workers 1` for serial reviews.
+- Set `--control` to the **new sweep's arm folder name**. `--grid KEY=V1,V2` varies one parameter, and
+  `--grid K1,K2=A1:A2,B1:B2` keeps paired values together. Separate `--grid` arguments are crossed. Folder names include
+  only varying parameters, with `combo-NN` as the fallback for long or duplicate names. A one-arm grid uses
+  `combo-01`, and a run with no grid arguments uses `defaults`.
+- With a matching finished reference, pass its **arm folder** as `--identity` and add `--borrow-control`. The
+  reference must cover every requested seed and match the duration and save cadence. The first listed seed is
+  rerun by default. Use `--check-seeds` for a different or larger check. If the shared outputs match, the runner
+  hard-links the remaining control data where possible and copies files when linking fails. If the check differs,
+  it runs the remaining controls. A missing seed or mismatched duration or cadence is rejected before simulation.
+  Use the matching confirmation reference for confirmation seeds. Run fresh controls when a suitable reference
+  is unavailable by retaining `--control` and omitting `--borrow-control`. Include `--identity` only when there
+  is a reference to compare against.
+- The current overlap/plates references are `outputs/planet-calibration/sweep-20261127-192554/remap_rule-overlap_rift_area-plates`
+  for development and `outputs/planet-calibration/sweep-20261127-195437/remap_rule-overlap_rift_area-plates` for
+  confirmation. Check [STATE](docs/planet-layer/STATE.md) for the adopted settings before choosing a reference.
+
+This PowerShell command replays the two-arm development comparison used to measure regular sweep wall time.
+
+```powershell
+$env:NUMBA_NUM_THREADS = '2'
+$control = 'remap_rule-overlap_rift_area-plates'
+$reference = "outputs\planet-calibration\sweep-20261127-192554\$control"
+& '.\.venv\Scripts\python.exe' -u -m scripts.run_sweep --name transfer-replay `
+    --grid 'remap_rule,rift_area=overlap:plates,nearest:world' --seeds '1001,1002,1003,1004,1005,1006' `
+    --workers 8 --control $control --identity $reference --borrow-control
+```
+
+- Tell the user when a sweep starts. In Claude Code, use a titled tab in the user's Terminal panel when available
+  and follow it with `read_terminal`. Otherwise, use a persistent terminal process with a log and follow it through
+  the reviews. For a launcher that ends in `pause`, use `cmd.exe /c 'call ".\Transfer Sweep.cmd" < NUL'`.
+  The `.\` works when the shell sets `NoDefaultCurrentDirectoryInExePath=1`.
+- Budget about **25 minutes** for a regular two-arm, six-seed sweep that borrows five controls. The measured run
+  finished in **23:29** (1:26 tests, 19:32 simulation and borrowing, 2:31 reviews). Running all 12 trajectories from
+  scratch on eight workers takes two waves and is estimated at **about 40 minutes**. [Measured sweep](docs/planet-layer/journal/157_2026-11-28_sweep-speed.md#identity-and-regular-sweep)
+- Keep the exact path printed by the runner under `outputs/planet-calibration/` (or `PLANET_OUTPUTS/planet-calibration/`).
+  The arm names and settings are in `sweep.json`, results in `results.json`, and trajectory logs in
+  `<arm>/seed<s>/run.log`. Read those logs for `RuntimeWarning` and `nan`. Check `<control>/borrowed.txt` and
+  `borrowed.json` for the check-seed verdict and reused seeds. Review logs, `status.json` and `timings.txt` are in
+  `reviews/`. Read the `IDENTICAL` or `DIFFERENT` verdict in the identity log and apply the journal's reading rule.
+  A completed review command can still report a failed gate.
+- **Determinism:** runs repeat exactly on this machine at `threads` 2. A change claimed to leave the default path
+  identical is checked step by step at `threads` 1 and 2. The current speed checks use `precheck-speed/ident.py`
+  and `compare.py` for grid 48, seed 7, 70 steps at both thread counts, plus grid 217, seed 9999, 60 steps at two.
+- **Pre-checks:** a new rule that accumulates state gets one full-length run (250 Myr) on an unused seed before its
+  sweep (next unused: 1033; record it in STATE). Run its control beside it. It is a seventh read, never pooled.
 
 ## Keeping the notes (every pass)
 

@@ -33,6 +33,7 @@ datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed 
   a populated cache. Shared material-return geometry, crust-flow interpolation and recorder work saved another
   4.6% in an eight-worker trial. A regular two-arm, six-seed sweep took 23:29 with five borrowed controls
   and 13 pinned reviews on two workers. Both arms' shared outputs matched the historical development sweep.
+  See the [plate sweep workflow](../../CLAUDE.md#plate-sweep-workflow) for launch commands and references.
 - Next unused pre-check seed: 1033 (pass 112 used none). Last default change to the plate layer: pass 112 (C).
 - Independent review: done 27 Nov (`docs/review/2026-11-27-review.md`); next by about pass 126, or sooner if passes
   keep ending without progress on the target.

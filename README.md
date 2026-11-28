@@ -38,6 +38,7 @@ One installable package per stage, under `packages/` (import names in brackets):
 `scripts.run_planet_landscape`, `scripts.planet_meso_check`, ...); `tests/` the tests.
 
 - Design of every stage, its outputs and the statistics it is checked against: [`docs/planet-ideal-flow.md`](docs/planet-ideal-flow.md)
+- To launch or check a plate sweep, use the [plate sweep workflow](CLAUDE.md#plate-sweep-workflow).
 - What each stage writes and the next one reads: [`docs/contracts/`](docs/contracts/README.md)
 - Where each parameter value comes from (measured, physical, assumed or fitted): [`docs/planet-parameter-audit.md`](docs/planet-parameter-audit.md)
 - Background survey of planet-scale terrain methods: [`docs/research/planet-scale/README.md`](docs/research/planet-scale/README.md)

@@ -1,8 +1,9 @@
 """A whole sweep under one progress line: the tests, the runs, the reviews (sixty-eighth pass, journal 90; the user
 asked on 7 Nov for elapsed against predicted time, overall and step percentages and plain 'run k done' lines).
 
-  python -m scripts.run_sweep --name craton-lithosphere --grid lithosphere=none,thermal_age \\
-      --control lithosphere-none --identity outputs\\planet-calibration\\sweep-20261107-094624\\<arm>
+  python -m scripts.run_sweep --name rift-area --grid "rift_area=plates,world" --control rift_area-plates
+
+See "Plate sweep workflow" in CLAUDE.md for the borrowed-control command and current references.
 
 Steps: 1 tests (pytest, the planet-layer subset PLANET_TESTS unless --tests is given; its printout in
 outputs/planet-calibration/<name>-pytest.txt and <sweep>/reviews/pytest.txt; a failure stops here and prints it);
@@ -15,13 +16,15 @@ in place:
 
 and a line per finished run or review. The prediction comes from outputs/planet-calibration/timings.jsonl (every
 step's, run's and review's time, written as they finish; scripts.progress), so it follows the machine. At the end
-<sweep>/reviews/timings.txt lists each step's predicted and actual time. Exit status 1 on any failure.
+<sweep>/reviews/timings.txt lists each step's predicted and actual time. Exit status 1 if a command fails.
+Read the review logs for the check verdicts, including IDENTICAL or DIFFERENT in the identity report.
 
 --borrow-control (the hundredth pass, journal 134; the working rule since then): the control's runs are the
 --identity arm's (the previous sweep's adopted arm: runs are deterministic, so re-running it repeats data already on
 disk). The control runs only --check-seeds (default the first seed), compared field by field with the reference;
-identical, its other seeds are borrowed (hard links, no extra disk); different, the sweep runs them itself
-(scripts.sweep_plates --borrow). The reviews read the control as an ordinary arm.
+identical, its other seeds are borrowed by hard link where possible and copied otherwise; different, the sweep
+runs them itself (scripts.sweep_plates --borrow). The source must cover the requested seeds and match the duration
+and save cadence. The reviews read the control as an ordinary arm.
 """
 import argparse
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait

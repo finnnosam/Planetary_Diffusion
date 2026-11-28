@@ -8,29 +8,26 @@ item when the code no longer allows the trap.
 
 (From the working rules before 26 Nov, unchanged except where marked.)
 
-- **The control is borrowed, not re-run** (user, 21 Nov; journal 135). Runs are deterministic and each sweep's control
-  is the previous sweep's adopted arm, so every sweep `.cmd` passes `--control <arm> --identity <the previous adopted
-  arm> --borrow-control` to `run_sweep`: the control runs its first seed only (`--check-seeds` for others), compared
-  field by field with the reference (`<control>/borrowed.txt`); identical, its other seeds are hard-linked from the
-  reference (no extra disk); different, the sweep runs them itself. The comparison still uses six control seeds, and
-  the vetoes and every review read the control as an ordinary arm. Hard links share space: deleting an old reference
-  sweep frees nothing while a later sweep links its files. The borrow needs the reference run with numerically
-  identical code at the sweeps' `threads` 2 (pass 102: a speed-up checked at `threads` 1 broke the borrow at the 14th
-  digit; journal 137 §1). Until pass 104 a run at `threads` 2 did not repeat itself (ducc0's threaded adjoint, the slab
-  parcels' coefficients from step 7; journal 140 §1), so no borrow had ever succeeded; the adjoint now runs on one
-  thread. Check a change claimed "identical" at `threads` 1 and at `threads` 2, and a run against itself at `threads` 2,
-  with `precheck-p104-repeat/rep.py` in the device shell (n = 48, 70 steps, two runs side by side, ~2.5 min); the
-  sweep's borrow check seed tests it again on Windows.
+- **Borrow from the matching control arm.** The reference must have a finished run for every requested seed and
+  the same duration and snapshot cadence. Use the confirmation reference for confirmation seeds. A missing seed
+  or incompatible cadence or duration stops the sweep before simulation. A check-seed difference triggers fresh
+  runs for the other controls. The [plate sweep workflow](../../CLAUDE.md#plate-sweep-workflow) lists the command
+  and current references. Read `<control>/borrowed.txt` and `borrowed.json` for the actual outcome. A speed-up
+  checked at `threads` 1 broke identity at `threads` 2 in pass 102 (journal 137 §1). Use the sweep's two threads
+  for the full control replay.
+- **Borrowed runs can share files.** Keep existing run `.npz` and `.json` files read-only when analyzing them. A
+  hard link shares writes with its source and keeps the file's space allocated while either link exists. Borrowing
+  falls back to copies when hard linking fails. On this machine the hard-link tests need NTFS link access, which the
+  restricted shell denied during the first speed check (journal 155).
 - **Cloud pre-checks run on seeds outside the sweep's six** (user, 31 Oct): 1007 first, then 1008, ... (1033 is the next unused; 1032 was the pass-110 full-length pre-check, 1031 the pass-109 one, 1030 pass 108's, 1029 pass 107's, 1028 the pass-105 trace and its warm state, re-used in passes 106–108; 2001–2006 are reserved for confirmation) (never used
   before 31 Oct). A cloud run of seed 1001 shares its start with Windows' 1001, so it is a correlated sample; an
   unused seed is an independent one, and the pre-checks stop tuning toward one seed. Run its control beside it (the
   old cloud-1001 numbers do not carry over). Report it beside the six-seed means as a seventh read; it is not pooled
   into a rule fixed on six seeds. Paired probes may use any seed (they compare arms on the same states).
 - Runs drift apart from the first steps. Measure an effect smaller than that drift paired, on the same states.
-- Step-by-step identity checks need `params={'threads': 1}` (ducc0 threads differ at 1e-12). When editing the default
-  path, check that it stays identical step by step (n = 48, ~70 steps). Call `sim.state()` once before the first step
-  and after every step, as `simulate_plates` does: `state()` sets `z_last`, which the measured dynamic topography
-  reads at the next step (journal 88), so harnesses that call it at another cadence follow another trajectory.
+- Run step-by-step identity checks at both one and two threads against a baseline taken at the same thread count.
+  Call `sim.state()` once at initialization and after every step, as `simulate_plates` does. `state()` updates sea
+  level, which the next elevation solve uses for wet loading. Extra state reads can change the trajectory.
 - Sweep folders are named only by the parameters that differ (`MAX_NAME` 80, else `combo-NN`). Shared parameters go in
   `sweep.json`, per-combination ones in `<combo>/params.json`. Runs save `params_effective`. Reviews read older runs
   with `crust_review.LEGACY_DEFAULTS`.
@@ -52,7 +49,7 @@ item when the code no longer allows the trap.
 - Launching a `.cmd` from Claude Code's shells: the tool shell sets `NoDefaultCurrentDirectoryInExePath=1`, so
   `call "Name.cmd"` fails with "is not recognized" even in the right folder; write `call ".\Name.cmd"` (pass 111).
 - **A replay matches a sweep run only if it runs as the sweep does**: `threads` 2 in the params, `NUMBA_NUM_THREADS=2`,
-  `t0=-250`, and `state()` after every step (it sets the sea level the next step's wet loading reads). Without these a
+  `t0=-250` for a 250 Myr sweep, and `state()` at initialization and after every step. Without these a
   replay of a failing seed can run clean (pass 112: seed 1004's NaN was not reproduced until all four matched). Check
   a replay against the sweep's snapshots before trusting it (`precheck-p112-transfer/nan_probe.py` does).
 - **A closing factor is only as good as its denominator.** Rescaling a set of increments to a target volume divides by
@@ -64,6 +61,11 @@ item when the code no longer allows the trap.
 - A sweep's parent process can end unseen with its tab (pass 112, 17:54, cause unknown): the workers finish and write
   their runs, but `results.json` stays partial and the borrow and reviews never run. If a tab is gone, look at
   `results.json` and the run folders before reading anything.
+- **Pass an explicit sweep path to reviews and probes.** `run_sweep` pins its built-in reviews to the completed
+  sweep. Some standalone `--latest` options can pick a different sweep or a `sweep-*-pytest.txt` log (journal 155).
+  Check `reviews/status.json` for command exits and read the review output for verdicts. `tools/compare_runs.py`
+  can print `DIFFERENT` with exit code zero. Read the last verdict in `reviews/identity.txt` when it ran and the
+  check-seed verdict in `borrowed.txt` when borrowing was requested.
 
 - **Speed changes must keep the bits** (journal 154). `prange` is safe only over iterations that write their own
   outputs, with max or integer reductions; a floating-point sum split across threads changes the result. Moving numpy
@@ -158,12 +160,6 @@ item when the code no longer allows the trap.
   ridges on highs (+229 m on floor 0–10 Myr; the floor law is Earth's normal floor, which already holds Earth's mean
   residual there) and the continents' interiors on highs (pass 100). Tests that exercise D as built name
   `flow_power` 'flow'.
-- **Borrowed control** (since journal 135; never succeeded before pass 104's fix): a borrowed seed's snapshots and `stats.json` are hard links to the
-  reference sweep's files; a tool must never rewrite a run's existing `.npz` / `.json` in place (both sweeps would
-  change). `<control>/borrowed.json` says which seeds were borrowed; the `identity` review's verdict on them is by
-  construction, the check seed's (`borrowed.txt`) is the test. The reference must have run with code that is
-  identical at `threads` 2: pass 102's borrow failed at the 14th digit because the reference predated a67e919 (checked
-  at `threads` 1 only; journal 137 §1). A code change claimed "identical" is checked at `threads` 2 too.
 - **`start_cover` 'accommodation' needs a field at the start**: with a bare level nearly collinear with the crust (no
   dynamic field) its regression weights grow large and Earth's thickest cover lands on thick crust (pass 99's first
   build: a 9.5 km start node). Any rule that changes the start's field must keep one.

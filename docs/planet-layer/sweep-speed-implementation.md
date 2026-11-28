@@ -1,14 +1,14 @@
 # Speeding up plate tectonics sweeps
 
-Start with the cube-coordinate lookup and the mantle velocity calculation. Both run on the same 282,536-node grid throughout a 250 Myr trajectory. The first can answer most coordinate queries with a small integer table. The second can reuse the grid geometry and skip a full velocity calculation on the default path. Implement and time each independently so its contribution is visible.
+All three speed passes shipped by 28 November 2026. The regular two-arm, six-seed sweep took 23:29 with five borrowed controls. Current launch commands, references and result checks are in the [plate sweep workflow](../../CLAUDE.md#plate-sweep-workflow). The journals have the final timing and identity results. [First pass](journal/155_2026-11-27_sweep-speed.md) · [Second pass](journal/156_2026-11-28_sweep-speed.md) · [Third pass](journal/157_2026-11-28_sweep-speed.md)
 
-The measurements below are isolated benchmarks from 27 November 2026. Unless specified otherwise, they used seed 1001 snapshots from the adopted overlap-remap arm at production resolution. Sweep wall time is the deciding measure. The previous speed pass reduced single-run step time by 14% at two threads and concurrent-run step time by 9%. [Previous profile and timings](journal/154_2026-11-27_speed.md)
+The design notes below retain the original prototype measurements from 27 November 2026. Unless specified otherwise, they used seed 1001 snapshots from the adopted overlap-remap arm at production resolution. Sweep wall time is the deciding measure. The preceding speed work reduced single-run step time by 14% at two threads and concurrent-run step time by 9%. [Previous profile and timings](journal/154_2026-11-27_speed.md)
 
 ## First implementation pass
 
 ### 1. Use a small table for cube coordinates
 
-For each rotated point, the current kernel picks a cube face and calls `atan2` twice to obtain two rounded chart indices. Keep the face selection and tie rules. On the selected face, both coordinate ratios lie in the interval from −1 to 1. Divide that interval into bins. Store the integer chart index when a conservatively widened bin lies wholly within one rounded cell. Mark bins touching a rounding boundary so that queries in those bins execute the existing formula.
+Before the first pass, the kernel picked a cube face and called `atan2` twice per rotated point to obtain the rounded chart indices. The table keeps the face selection and tie rules. On the selected face, both coordinate ratios lie in the interval from −1 to 1. Each bin stores the integer chart index when a conservatively widened bin lies wholly within one rounded cell. Bins touching a rounding boundary use the original formula.
 
 Build the table once per grid resolution and reuse it for both axes and every plate. The prototype used 16,384 bins. Across 66 plate rotations at three epochs, all 18.65 million chart entries matched. Median time per full-grid rotation fell from 2.73–2.81 ms to 0.93–0.96 ms on two threads. Before enabling it, exercise both sides of half-cell thresholds, cube edges and corners, face-selection ties and the nine-point overlap queries. [Lookup kernel](../../packages/planet-grid/src/planet_grid/fields.py) · [Overlap remap](../../packages/planet-tectonics/src/planet_tectonics/composition.py)
 
@@ -16,9 +16,9 @@ Build the table once per grid resolution and reuse it for both axes and every pl
 
 Compute the harmonic transform coordinates and the two local tangent vectors once on the fixed world grid. Pass them into scalar synthesis and gradient evaluation. Keep the coordinate calculation for moving slab parcels and arbitrary evaluation points. On one saved velocity field, caching the geometry reduced median gradient time from 30.9 to 16.0 ms with identical output, at a cost of 18.1 MB per worker.
 
-Each flow update also constructs an **unscaled** velocity field. The default has basal traction off. Rift traction reads a separately scaled field, and snapshots save velocity coefficients. Materialize the unscaled field when a caller requests it, invalidate it whenever the coefficients change, and retain the existing initialization and direct-access behavior. Exercise basal traction enabled, measured-power rift traction and the unscaled flow mode. Skipping one evaluation saves approximately the cost of one gradient on steps where it goes unread. Count that saving using the version of the gradient actually in use. [Mantle update and gradients](../../packages/planet-tectonics/src/planet_tectonics/mantle_flow.py) · [Motion reader](../../packages/planet-tectonics/src/planet_tectonics/motion.py) · [Rift traction tests](../../tests/test_rift_traction.py)
+Flow updates used to construct an **unscaled** velocity field eagerly. The default has basal traction off. Rift traction reads a separately scaled field, and snapshots save velocity coefficients. The unscaled field now materializes on request and is invalidated whenever the coefficients change. The tests exercise basal traction enabled, measured-power rift traction and the unscaled flow mode. Skipping one evaluation saves approximately the cost of one cached gradient on steps where it goes unread. [Mantle update and gradients](../../packages/planet-tectonics/src/planet_tectonics/mantle_flow.py) · [Motion reader](../../packages/planet-tectonics/src/planet_tectonics/motion.py) · [Rift traction tests](../../tests/test_rift_traction.py)
 
-## Additional measured opportunities
+## Second implementation pass
 
 | Change | Implementation and evidence |
 |---|---|
@@ -26,7 +26,7 @@ Each flow update also constructs an **unscaled** velocity field. The default has
 | Precompute shelf edges | Store the 565,068 undirected axis edges in their current traversal order, with endpoints, distance and width. Rebuild the active mask from the current ocean and depth on every shelf call. On three saved epochs, the 13.6 MB edge table saved 5–8 ms per call and matched elevation, available material and volume moved off land. Four calls per Myr imply roughly 5–8 seconds per 250 Myr run at those rates. [Shelf transport](../../packages/planet-tectonics/src/planet_tectonics/shelf.py) |
 | Persist the crust-flow tables | Sheet and channel rheology are already tabulated in each process. Store those exact arrays for reuse across workers and sweeps. Include physical parameters, table axes, integration resolution and implementation version in the key. Publish a complete file atomically so concurrent workers can read it safely. A fresh two-thread process took 0.24 s for the sheet table and 6.35 s for the channel table. The pair occupies 1.82 MiB. This saves worker startup time. [Table builder and current cache](../../packages/planet-tectonics/src/planet_tectonics/crust_flow.py) |
 
-## Candidates to benchmark next
+## Third implementation pass
 
 - **Reuse return-transfer geometry for crust, sediment and rock.** Within one plate update, compute contributor weights, destination weight totals and reached-node indices once. Keep each material’s availability, floor, gain and loss accounting, and the current update order. The earlier profile attributed 6% of a step to the whole return operation. Only the shared portion is recoverable. [Material return](../../packages/planet-tectonics/src/planet_tectonics/composition.py)
 - **Cache one interpolation coordinate during crust flow.** Lithosphere thickness stays fixed throughout one call to `flow`. Precompute its edge interpolation index and weight, then reuse them across substeps as crust thickness and slope change. Reusing the *entire* previous edge result had little promise in three early production-grid steps on seed 9999. The mean fraction of edges with both thickness inputs unchanged was about 0.2% on step one and below 0.1% on each of the next two. [Crust-flow loop](../../packages/planet-tectonics/src/planet_tectonics/crust_flow.py)
@@ -34,9 +34,9 @@ Each flow update also constructs an **unscaled** velocity field. The default has
 
 ## Reduce elapsed time around the simulation
 
-Use the existing borrowed-control option on confirmation sweeps when a matching confirmation reference exists. Retain the check-seed comparison and fallback. The Transfer development sweep ran seven trajectories in 24:05 after borrowing five controls. Its confirmation ran twelve in 43:31 on different seeds. Seven jobs fit in one wave on eight workers. [Transfer launcher](../../Transfer%20Sweep.cmd) · [Borrowing logic](../../scripts/sweep_plates.py)
+Use `--borrow-control` with a matching reference for the requested seed set. The check-seed comparison and fallback still apply. Seven jobs fit in one wave on eight workers. Before these passes, the Transfer development simulation phase took 24:05 for seven trajectories and confirmation took 43:31 for twelve. [Transfer launcher](../../Transfer%20Sweep.cmd) · [Borrowing logic](../../scripts/sweep_plates.py)
 
-After the simulations finish, try two or three concurrent workers for independent reviews. Pin each review to the intended sweep directory, check file dependencies, and retain individual exit status and logs. Reviews took 3:56 on that development sweep. Measure elapsed time and disk contention before increasing concurrency. [Review runner](../../scripts/run_sweep.py)
+The runner pins reviews to the completed sweep directory and runs two at a time by default. It writes individual logs and exit codes under `reviews/`. Use `--review-workers 1` for serial reviews. The measured regular sweep's reviews took 2:31. [Review runner](../../scripts/run_sweep.py)
 
 ## Verify identity and measure the sweep
 
