@@ -1,4 +1,6 @@
 """PlateSim, surface: coarse erosion on the composed surface and the isostatic and flexural elevation."""
+from functools import cached_property
+
 import numpy as np
 
 from planet_landscape import graph_landscape as gl
@@ -11,6 +13,10 @@ from planet_tectonics.deep_crust import densified_mass
 
 class SurfaceMixin:
     """PlateSim, surface: coarse erosion on the composed surface and the isostatic and flexural elevation."""
+
+    @cached_property
+    def _shelf_edges(self):
+        return shelf_mod.shelf_edges(self.g)
 
     def _erode(self, thick):
         """Coarse erosion over one plate step: the landscape model's surface processes (graph_landscape.surface_step)
@@ -72,7 +78,7 @@ class SurfaceMixin:
                 ocean = gl.connected_ocean(z, seed, g.nbr)
                 avail = np.where(w['cont'], 1e9, np.clip(w['sed']+z-z0, 0, None))
                 z, _, off = shelf_mod.shelf_step(g, z, ocean, avail, p['shelf_kappa_m2_yr'], p['shelf_wave_base_m'],
-                                                 p['cliff_retreat_m_yr'], dt)
+                                                 p['cliff_retreat_m_yr'], dt, edges=self._shelf_edges)
                 self.erosion_totals['shelf_off_land_m3'] = self.erosion_totals.get('shelf_off_land_m3', 0.)+off
             if cover is not None:                    # the cover follows the surface: deposits add, erosion takes it first
                 if rock is not None:                 # a cut below the loose cover takes the rock next

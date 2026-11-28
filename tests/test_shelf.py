@@ -2,7 +2,7 @@
 import numpy as np
 
 from planet_grid import sphere_graph as sg
-from planet_tectonics.shelf import shelf_step
+from planet_tectonics.shelf import shelf_edges, shelf_step
 
 DX = 46e3
 BIG = 1e9
@@ -62,3 +62,15 @@ def test_coastal_retreat_is_damped_by_a_shallow_shelf():
     # undamped, the volume is R x face per unit coast length: 0.01 m/yr x (300 + 50 m) x 1 Myr x 3 rows x 46 km,
     # less the lowering of the cliff top during the step
     assert np.isclose(res[0], .01*350*1e6*3*DX, rtol=.25)
+
+
+def test_shelf_geometry_reused_with_changing_ocean_and_depth():
+    g = sg.CubeSphere(12)
+    edges = shelf_edges(g)
+    assert len(edges[0]) == 12*g.n**2 and sum(a.itemsize for a in edges) == 24
+    z = 1800*g.xyz[:, 2]-500
+    for level, depth in ((0., 400.), (520., 900.), (4000., 600.)):
+        height = z+level
+        ocean = height < 0.
+        args = (g, height, ocean, np.where(ocean, 30., BIG), 3e4, 50., .015, 1e6, depth)
+        assert all(np.array_equal(a, b) for a, b in zip(shelf_step(*args), shelf_step(*args, edges=edges)))

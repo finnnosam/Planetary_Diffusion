@@ -54,6 +54,26 @@ def _edges(domain, nbr, dist, axis, cell_area):
     return ei, ej, ew, ed
 
 
+def shelf_edges(g):
+    """Geometry in transport traversal order for a fixed shelf grid."""
+    ei, ej, ew, ed = _edges(np.ones(g.size, bool), g.nbr, g.dist, g.axis, g.area)
+    if g.size <= np.iinfo(np.int32).max:
+        ei, ej = ei.astype(np.int32), ej.astype(np.int32)
+    return ei, ej, ew, ed
+
+
+@njit(cache=True)
+def _touching(mask, nbr, axis):
+    out = np.zeros(mask.size, dtype=np.bool_)
+    for i in range(nbr.shape[0]):
+        for k in range(nbr.shape[1]):
+            j = nbr[i, k]
+            if j >= 0 and axis[i, k] and mask[j]:
+                out[i] = True
+                break
+    return out
+
+
 @njit(cache=True)
 def _transport(z, avail, sea, ei, ej, ew, ed, cell_area, kw, hwb, rc, dt):
     """Explicit substeps of the wave transport over the edge list. Returns the new z, the new avail and the volume
@@ -139,28 +159,28 @@ def _transport(z, avail, sea, ei, ej, ew, ed, cell_area, kw, hwb, rc, dt):
     return z, avail, off_land
 
 
-def shelf_step(g, z, ocean, avail, kappa_wave, wave_base, cliff_retreat, dt, max_depth=None):
+def shelf_step(g, z, ocean, avail, kappa_wave, wave_base, cliff_retreat, dt, max_depth=None, *, edges=None):
     """One step (dt years) of wave transport on the graph g.
 
     z: elevation relative to sea level (m); ocean: connected open sea (bool); avail: erodible thickness per node (m;
     a large number for continental crust, the sediment for ocean floor). The domain is the open sea shallower than
     max_depth (default 12 wave bases: kappa is below 1e-5 kappa_wave there) plus the land nodes touching it.
-    Returns (z, avail, volume moved off land in m^3). Arrays are copied."""
+    Returns (z, avail, volume moved off land in m^3). Arrays are copied. A caller with a fixed grid can pass shelf_edges(g)."""
     z = np.asarray(z, np.float64).copy()
+    ocean = np.asarray(ocean, dtype=np.bool_)
     avail = np.asarray(avail, np.float64).copy()
     max_depth = 12.*wave_base if max_depth is None else max_depth
-    nb = g.nbr
-    ok = (nb >= 0) & g.axis
-    nbs = np.where(ok, nb, 0)
-
-    def touching(mask):
-        return (ok & mask[nbs]).any(1)
-    coast = ~ocean & touching(ocean)                     # land facing the open sea
+    coast = ~ocean & _touching(ocean, g.nbr, g.axis)       # land facing the open sea
     core = (ocean & (z > -max_depth)) | coast
     if not core.any():
         return z, avail, 0.
     # sea nodes next to the core (deeper water) are included, so sediment can leave the shelf and cliffs can shed
-    domain = core | (ocean & touching(core))
-    ei, ej, ew, ed = _edges(domain, nb, g.dist, g.axis, g.area)
-    return _transport(z, avail, ocean.astype(np.bool_), ei, ej, ew, ed, g.area, float(kappa_wave), float(wave_base),
+    domain = core | (ocean & _touching(core, g.nbr, g.axis))
+    if edges is None:
+        active_edges = _edges(domain, g.nbr, g.dist, g.axis, g.area)
+    else:
+        ei, ej, _, _ = edges
+        active = domain[ei] & domain[ej]
+        active_edges = tuple(values[active] for values in edges)
+    return _transport(z, avail, ocean, *active_edges, g.area, float(kappa_wave), float(wave_base),
                       float(cliff_retreat), float(dt))

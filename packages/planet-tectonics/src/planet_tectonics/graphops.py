@@ -18,6 +18,44 @@ def nearest_label(source_label, nbr, dist):
         if source_label[i] >= 0:
             d[i] = 0.
             heapq.heappush(heap, (0., i))
+    _spread_labels(lab, d, heap, nbr, dist)
+    return lab, d
+
+
+@njit(cache=True)
+def fill_label_gaps(source_label, nbr, dist):
+    """Nearest labels on a reciprocal graph with positive edge lengths, starting at the borders of its gaps."""
+    n, degree = nbr.shape
+    d = np.full(n, 1e30)
+    lab = source_label.copy()
+    heap = [(0.0, -1)]
+    heap.pop()
+    for i in range(n):
+        if source_label[i] >= 0:
+            d[i] = 0.
+            continue
+        source = n
+        for k in range(degree):
+            j = nbr[i, k]
+            if j < 0 or source_label[j] < 0:
+                continue
+            # Read the source's outgoing length. The reference pops equal-distance sources in node order.
+            for kk in range(degree):
+                if nbr[j, kk] == i:
+                    v = dist[j, kk]
+                    if v < d[i] or (v == d[i] and source != n and j < source):
+                        d[i] = v
+                        source = j
+                    break
+        if source < n:
+            lab[i] = source_label[source]
+            heapq.heappush(heap, (d[i], i))
+    _spread_labels(lab, d, heap, nbr, dist)
+    return lab, d
+
+
+@njit(cache=True)
+def _spread_labels(lab, d, heap, nbr, dist):
     while len(heap) > 0:
         h, i = heapq.heappop(heap)
         if h > d[i]:
@@ -30,7 +68,6 @@ def nearest_label(source_label, nbr, dist):
             if v < d[j]:
                 d[j] = v; lab[j] = lab[i]
                 heapq.heappush(heap, (v, j))
-    return lab, d
 
 
 

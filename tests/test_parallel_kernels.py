@@ -4,7 +4,7 @@ import numpy as np
 from planet_grid import cube, fields
 from planet_grid.jit import set_threads
 from planet_grid.sphere_graph import CubeSphere
-from planet_tectonics import crust_flow
+from planet_tectonics import crust_flow, graphops
 from planet_tectonics.params import PARAMS
 from planet_tectonics.plates import PlateSim
 
@@ -54,6 +54,19 @@ def test_chart_table_matches_at_rounding_boundaries_and_face_ties():
         p = np.concatenate((p, p*1e-300, p*1e300))
         args = (p, n, cube.NORMAL, cube.RIGHT, cube.DOWN, fields._FACE_POS, fields._FACE_NEG)
         assert np.array_equal(fields.nearest_entries(*args, fields._chart_table(n)), fields.nearest_entries(*args))
+
+
+def test_fill_label_gaps_matches_directed_lengths_and_dijkstra_ties():
+    nbr = np.array([[1, -1, -1], [5, 0, 2], [1, 3, 4], [2, 4, -1], [2, 3, 5], [1, 4, -1]])
+    dist = np.array([[1, 0, 0], [8, 9, 1], [1, 1, 1], [1, 1, 0], [1, 1, 3], [1, 2, 0]], dtype=float)
+    sources = np.array([42, -1, -1, -1, -1, 8])
+    for labels in (sources, np.arange(6), np.full(6, -1)):
+        actual = graphops.fill_label_gaps(labels, nbr, dist)
+        expected = graphops.nearest_label(labels, nbr, dist)
+        assert all(np.array_equal(a, b) for a, b in zip(actual, expected))
+    labels, distances = graphops.fill_label_gaps(sources, nbr, dist)
+    assert labels.tolist() == [42, 42, 42, 42, 8, 8]
+    assert distances.tolist() == [0., 1., 2., 3., 2., 0.]
 
 
 def test_forward_map_and_disc_caches_return_what_they_replace():

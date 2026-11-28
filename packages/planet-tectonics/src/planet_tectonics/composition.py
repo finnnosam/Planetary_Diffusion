@@ -5,7 +5,7 @@ import numpy as np
 from planet_grid import fields
 
 from planet_tectonics.crust_kernels import collision_kernel
-from planet_tectonics.graphops import nearest_label, plate_holes
+from planet_tectonics.graphops import fill_label_gaps, nearest_label, plate_holes
 from planet_tectonics.lithosphere import thickened_therm
 
 
@@ -99,9 +99,7 @@ class CompositionMixin:
         top = self._ocean_polarity(claimed, cont_k, age_k, nclaim, top)
         gap = nclaim == 0
         # gaps join the nearest plate (ridge); label by slot
-        lab = np.where(gap, -1, top)
-        lab, _ = nearest_label(lab.astype(np.int64), g.nbr, g.dist)
-        slot = lab
+        slot, _ = fill_label_gaps(np.where(gap, -1, top).astype(np.int64), g.nbr, g.dist)
         pid = np.array([pl.id for pl in self.plates])
         self.owner_slot = slot
         self.owner = pid[slot]

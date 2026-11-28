@@ -45,6 +45,45 @@ def test_sheet_flows_faster_than_channel():
     assert np.all(b > a)
 
 
+def test_persistent_flux_tables_reload_and_track_inputs(tmp_path, monkeypatch):
+    monkeypatch.setattr(cf, 'OUTPUTS', tmp_path)
+    monkeypatch.setattr(cf, '_TABLES', {})
+    monkeypatch.setattr(cf, 'T_AXIS_KM', np.array([40., 50.]))
+    monkeypatch.setattr(cf, 'L_AXIS_KM', np.array([120., 180.]))
+    monkeypatch.setattr(cf, 'LOGS_AXIS', np.array([-5., -4.]))
+    monkeypatch.setattr(cf, 'NPTS', 20)
+    build = cf._flux_table
+    calls = []
+
+    def count_builds(*args):
+        calls.append(args[-2:])
+        return build(*args)
+
+    monkeypatch.setattr(cf, '_flux_table', count_builds)
+    params = _p('channel')
+    cold = cf.flux_table(params)
+    files = list(tmp_path.rglob('*.npy'))
+    assert len(files) == 1 and calls == [(1, 20)]
+    cf._TABLES.clear()
+    assert np.array_equal(cf.flux_table(params), cold) and calls == [(1, 20)]
+
+    files[0].write_bytes(b'partial')
+    cf._TABLES.clear()
+    assert np.array_equal(cf.flux_table(params), cold) and calls == [(1, 20), (1, 20)]
+    assert not list(tmp_path.rglob('*.tmp'))
+
+    cf.flux_table(params, 'sheet')
+    cf.flux_table({**params, 'rho_crust': params['rho_crust']+1.})
+    monkeypatch.setattr(cf, 'T_AXIS_KM', cf.T_AXIS_KM+1.)
+    cf.flux_table(params)
+    monkeypatch.setattr(cf, 'NPTS', 21)
+    cf.flux_table(params)
+    monkeypatch.setattr(cf, '_FLUX_TABLE_VERSION', cf._FLUX_TABLE_VERSION+1)
+    cf.flux_table(params)
+    assert len(list(tmp_path.rglob('*.npy'))) == 6
+    assert calls == [(1, 20), (1, 20), (0, 20), (1, 20), (1, 20), (1, 21), (1, 21)]
+
+
 def test_edge_flow_conserves_volume():
     g = CubeSphere(24)
     rng = np.random.default_rng(1)

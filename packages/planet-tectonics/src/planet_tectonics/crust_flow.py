@@ -40,9 +40,18 @@ explicit and conservative; edges whose diffusivity exceeds flow_kappa_split_m2_y
 inside each step of the rest (operator splitting), so a few hot plateau edges do not set the step of the whole
 continent.
 No number here is fitted to the planet."""
+from contextlib import suppress
+from functools import cache
+import hashlib
+from pathlib import Path
+import platform
+import sys
+from tempfile import NamedTemporaryFile
+
 import numpy as np
 
-from planet_grid.jit import njit, prange
+from planet_grid.jit import HAVE_NUMBA, njit, prange
+from planet_grid.paths import OUTPUTS
 
 R_GAS = 8.314
 YEAR_S = 3.15576e7
@@ -126,20 +135,71 @@ def moho_state(T_m, L_m, p):
 
 
 _TABLES = {}
+_FLUX_TABLE_VERSION = 1  # Bump when the tabulation arithmetic changes.
+
+
+@cache
+def _flux_runtime():
+    """Keep the persistent tables tied to the numeric runtime and compiler target."""
+    runtime = (sys.version_info[:3], platform.system(), platform.version(), platform.machine(), np.__version__)
+    if HAVE_NUMBA:
+        import numba
+        from llvmlite import binding as llvm
+
+        cpu = numba.config.CPU_NAME or llvm.get_host_cpu_name()
+        features = numba.config.CPU_FEATURES
+        if features is None and cpu != 'generic':
+            features = llvm.get_host_cpu_features().flatten()
+        runtime += (numba.__version__, llvm.llvm_version_info, numba.config.DISABLE_JIT, cpu, features)
+    return runtime
+
+
+def _load_flux_table(path, shape):
+    try:
+        with path.open('rb') as f:
+            table = np.load(f, allow_pickle=False)
+    except (OSError, ValueError, EOFError):
+        return None
+    if isinstance(table, np.ndarray) and table.shape == shape and table.dtype == np.float64:
+        return table
+    return None
+
+
+def _publish_flux_table(path, table):
+    temp = None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=path.parent, suffix='.tmp', delete=False) as f:
+            temp = Path(f.name)
+            np.save(f, table, allow_pickle=False)
+        temp.replace(path)
+    except OSError:                                  # the in-memory table also serves read-only outputs
+        if temp is not None:
+            with suppress(OSError):
+                temp.unlink()
 
 
 def flux_table(p, mode=None):
     """The run's flux table for mode 'channel' or 'sheet' (default: the run's rule; cached by the values it depends
     on)."""
     mode = {'channel': 1, 'sheet': 0}[mode or p['crust_flow_rule']]
-    key = (mode, p['lower_crust_share'], p['flow_heat_upper_w_m3'], p['flow_heat_lower_w_m3'], p['flow_k_crust'],
+    axes = (T_AXIS_KM, L_AXIS_KM, LOGS_AXIS)
+    gravity = 9.81
+    key = (_FLUX_TABLE_VERSION, mode, NPTS, R_GAS, YEAR_S, gravity, tuple((ax.dtype.str, ax.tobytes()) for ax in axes),
+           p['lower_crust_share'], p['flow_heat_upper_w_m3'], p['flow_heat_lower_w_m3'], p['flow_k_crust'],
            p['flow_k_mantle'], p['flow_t_surface_c'], p['flow_t_lab_c'], tuple(p['flow_law_upper']),
            tuple(p['flow_law_lower']), p['rho_crust'])
     if key not in _TABLES:
-        _TABLES[key] = _flux_table(T_AXIS_KM, L_AXIS_KM, LOGS_AXIS, p['lower_crust_share'], p['flow_heat_upper_w_m3'],
-                                   p['flow_heat_lower_w_m3'], p['flow_k_crust'], p['flow_k_mantle'],
-                                   p['flow_t_surface_c'], p['flow_t_lab_c'], np.array(p['flow_law_upper'], np.float64),
-                                   np.array(p['flow_law_lower'], np.float64), p['rho_crust'], 9.81, mode, NPTS)
+        digest = hashlib.sha256(repr((key, _flux_runtime())).encode('utf-8')).hexdigest()
+        path = OUTPUTS/'cache'/'crust-flow'/f'{digest}.npy'
+        table = _load_flux_table(path, tuple(ax.size for ax in axes))
+        if table is None:
+            table = _flux_table(*axes, p['lower_crust_share'], p['flow_heat_upper_w_m3'], p['flow_heat_lower_w_m3'],
+                                p['flow_k_crust'], p['flow_k_mantle'], p['flow_t_surface_c'], p['flow_t_lab_c'],
+                                np.array(p['flow_law_upper'], np.float64), np.array(p['flow_law_lower'], np.float64),
+                                p['rho_crust'], gravity, mode, NPTS)
+            _publish_flux_table(path, table)
+        _TABLES[key] = table
     return _TABLES[key]
 
 

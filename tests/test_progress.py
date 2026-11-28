@@ -72,8 +72,32 @@ def test_review_commands():
     assert cmds['identity'] is None                       # no reference given
     assert str(sw/'arm-a') in cmds['coast_budget'] and cmds['coast_budget'][-2] == '--json'
     assert cmds['plate_pieces_review'][-1] == 'arm-a'
+    assert all('--latest' not in cmd for cmd in cmds.values() if cmd is not None)
+    assert cmds['plate_pieces_review'][-4:] == ['--sweep', str(sw), '--control', 'arm-a']
     assert rs.review_cmd(rs.REVIEWS[4], sw, None, None) is None   # coast_budget needs the control
     assert all(Path(f'tests/{t}.py').exists() for t in rs.PLANET_TESTS)
+
+
+def test_review_pool_keeps_individual_exit_codes_and_logs(tmp_path, monkeypatch):
+    import json
+    from threading import Barrier
+    from scripts import run_sweep as rs
+
+    started = Barrier(2, timeout=5)
+
+    def fake_review(cmd, log, env):
+        started.wait()
+        log.write_text(cmd[0])
+        return int(cmd[0]), 1.
+
+    monkeypatch.setattr(rs, '_run_review', fake_review)
+    monkeypatch.setattr(rs.pg, 'record', lambda *args, **kwargs: None)
+    tracker = pg.Tracker([('reviews', 2.)], stream=io.StringIO(), live=False)
+    tracker.start_step()
+    assert rs.run_reviews([('one', ['0']), ('two', ['7'])], tmp_path, tracker, 1, 2, 'sweep-x') == ['two']
+    report = json.loads((tmp_path/'status.json').read_text())
+    assert {name: result['exit_code'] for name, result in report.items()} == {'one': 0, 'two': 7}
+    assert (tmp_path/'one.txt').read_text() == '0' and (tmp_path/'two.txt').read_text() == '7'
 
 
 def test_progress_hook_is_output_only(tmp_path):

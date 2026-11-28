@@ -7,7 +7,9 @@ asked on 7 Nov for elapsed against predicted time, overall and step percentages 
 Steps: 1 tests (pytest, the planet-layer subset PLANET_TESTS unless --tests is given; its printout in
 outputs/planet-calibration/<name>-pytest.txt and <sweep>/reviews/pytest.txt; a failure stops here and prints it);
 2 sweep (scripts.sweep_plates with --grid / --seeds / --rule / --save-every / --workers); 3 reviews (REVIEWS, each
-into <sweep>/reviews/<review>.txt, and .json where it writes one). The console shows one line, redrawn in place:
+into <sweep>/reviews/<review>.txt, and .json where it writes one). Reviews use the completed sweep's paths and
+run on two workers by default, with exit codes in <sweep>/reviews/status.json. The console shows one line, redrawn
+in place:
 
   [#########-----------]  45% | 0:27:10 of ~1:00:20 | 2/3 sweep: 9 of 24 runs done, 8 running [41%]
 
@@ -22,6 +24,8 @@ identical, its other seeds are borrowed (hard links, no extra disk); different, 
 (scripts.sweep_plates --borrow). The reviews read the control as an ordinary arm.
 """
 import argparse
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+import json
 import os
 import shutil
 import subprocess
@@ -67,12 +71,12 @@ REVIEWS = (
     ('passive_survival', 'planet_reviews.passive_survival', ['{SW}', '--json', '{OUT}']),
     ('coast_budget', 'planet_reviews.coast_budget', ['{SW}', '{CTL}', '--json', '{OUT}']),
     ('coast_profile', 'planet_reviews.coast_profile', ['{SW}', '{CTL}', '--json', '{OUT}']),
-    ('plate_pieces_review', 'scripts.plate_pieces_review', ['--latest', '--control', '{CTLNAME}']),
-    ('crust_review', 'scripts.crust_review', ['--latest']),
-    ('crust_budget', 'scripts.crust_budget', ['--latest']),
-    ('elevation_check', 'scripts.elevation_check', ['--latest']),
-    ('margin_width', 'scripts.margin_width', ['--latest']),
-    ('interior_probe', 'scripts.interior_probe', ['--latest']),
+    ('plate_pieces_review', 'scripts.plate_pieces_review', ['--sweep', '{SW}', '--control', '{CTLNAME}']),
+    ('crust_review', 'scripts.crust_review', ['{SW}']),
+    ('crust_budget', 'scripts.crust_budget', ['{SW}']),
+    ('elevation_check', 'scripts.elevation_check', ['{SW}']),
+    ('margin_width', 'scripts.margin_width', ['{SW}']),
+    ('interior_probe', 'scripts.interior_probe', ['{SW}']),
     ('geography', 'planet_reviews.geography', ['{SW}', '--control', '{CTLNAME}', '--json', '{OUT}']),
 )
 
@@ -112,6 +116,40 @@ def run_watched(cmd, out_file, tracker, detail, pred, pytest_progress=False, env
     return p.returncode, time.time()-t0
 
 
+def _run_review(cmd, log, env):
+    start = time.perf_counter()
+    with log.open('w', encoding='utf-8') as out:
+        try:
+            rc = subprocess.run(cmd, stdout=out, stderr=subprocess.STDOUT, env=env).returncode
+        except OSError as error:
+            print(error, file=out)
+            rc = 1
+    return rc, time.perf_counter()-start
+
+
+def run_reviews(todo, rdir, tracker, n_runs, workers, sweep_name):
+    """Run independent reviews with a separate log and result for each subprocess."""
+    results = {}
+    env = {**os.environ}
+    env.setdefault('NUMBA_NUM_THREADS', '2')
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        pending = {pool.submit(_run_review, cmd, rdir/f'{name}.txt', env): name for name, cmd in todo}
+        while pending:
+            done, _ = wait(pending, timeout=.5, return_when=FIRST_COMPLETED)
+            for future in done:
+                name = pending.pop(future)
+                rc, seconds = future.result()
+                results[name] = {'exit_code': rc, 'seconds': seconds}
+                pg.record('review', name, seconds, runs=n_runs, sweep=sweep_name, workers=workers, exit_code=rc)
+                if rc:
+                    tracker.log(f'review {name} FAILED ({pg.fmt(seconds)}): see {rdir/(name+".txt")}')
+                else:
+                    tracker.log(f'review {len(results)} of {len(todo)} done: {name} ({pg.fmt(seconds)})')
+            tracker.update(len(results)/len(todo), f'{len(results)} of {len(todo)} reviews done on {workers} workers')
+    (rdir/'status.json').write_text(json.dumps(results, indent=2, sort_keys=True)+'\n', encoding='utf-8')
+    return [name for name, _ in todo if results[name]['exit_code']]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--name', required=True, help='short sweep name (for the pytest printout and the timing record)')
@@ -125,10 +163,13 @@ def main(argv=None):
     ap.add_argument('--control', default=None, help="the control arm's folder name")
     ap.add_argument('--identity', default=None, help='folder the control must equal (tools/compare_runs.py)')
     ap.add_argument('--reviews', nargs='*', default=None, help='review names (default: all of REVIEWS that apply)')
+    ap.add_argument('--review-workers', type=int, default=2, help='concurrent review commands (default: 2)')
     ap.add_argument('--borrow-control', action='store_true',
                     help="take the control's runs from --identity, re-running only --check-seeds (see above)")
     ap.add_argument('--check-seeds', default=None, help='with --borrow-control: seeds re-run and compared (default: the first)')
     a = ap.parse_args(argv)
+    if a.review_workers < 1:
+        ap.error('--review-workers must be positive')
     if a.borrow_control and not (a.control and a.identity):
         raise SystemExit('--borrow-control needs --control and --identity')
     from scripts import sweep_plates as spl
@@ -155,9 +196,10 @@ def main(argv=None):
     reviews = [r for r in REVIEWS if a.reviews is None or r[0] in a.reviews]
     per_run = pg.predict_run(workers, float(a.years))
     tcmd, tworkers = pytest_cmd(tests)
+    review_times = [pg.predict('review', r[0], per='runs')*n_runs for r in reviews]
     pred = {'tests': (pg.predict('pytest', workers=tworkers) if tworkers > 1 else pg.predict('pytest')) if tests else 0.,
             'sweep': pg.schedule_left([], n_runs-n_borrowed, per_run, workers),
-            'reviews': sum(pg.predict('review', r[0], per='runs')*n_runs for r in reviews)}
+            'reviews': max(sum(review_times)/a.review_workers, max(review_times, default=0.))}
     tr = pg.Tracker([('tests', pred['tests']), ('sweep', pred['sweep']), ('reviews', pred['reviews'])])
     tr.log(f"{a.name}: {n_runs} runs ({n_settings} settings x {n_seeds} seeds"
            + (f"; {n_borrowed} of the control's borrowed from {a.identity} if its check seed is identical" if n_borrowed else '')
@@ -190,25 +232,9 @@ def main(argv=None):
     rdir.mkdir(exist_ok=True)
     if ptxt.exists():
         shutil.copyfile(ptxt, rdir/'pytest.txt')
-    todo = [(r, review_cmd(r, sw, a.control, a.identity)) for r in reviews]
-    todo = [(r, c) for r, c in todo if c is not None]
-    failed = []
-    preds = [pg.predict('review', r[0], per='runs')*n_runs for r, _ in todo]
-    for k, ((r, cmd), p) in enumerate(zip(todo, preds)):
-        base = sum(preds[:k])/max(sum(preds), 1e-9)
-        share = p/max(sum(preds), 1e-9)
-
-        class Sub:                                      # maps this review's own share onto the reviews step
-            def update(self, frac=None, detail=None, left=None):
-                tr.update(base+share*(frac or 0.), detail,
-                          left=None if left is None else left+sum(preds[k+1:]))
-        rc, sec = run_watched(cmd, rdir/f'{r[0]}.txt', Sub(), f'{r[0]} ({k+1} of {len(todo)})', p)
-        pg.record('review', r[0], sec, runs=n_runs, sweep=sw.name)
-        if rc != 0:
-            failed.append(r[0])
-            tr.log(f'review {r[0]} FAILED ({pg.fmt(sec)}): see {rdir/(r[0]+".txt")}')
-        else:
-            tr.log(f'review {k+1} of {len(todo)} done: {r[0]} ({pg.fmt(sec)})')
+    todo = [(r[0], review_cmd(r, sw, a.control, a.identity)) for r in reviews]
+    failed = run_reviews([(name, cmd) for name, cmd in todo if cmd is not None], rdir, tr, n_runs, a.review_workers,
+                         sw.name)
     tr.end_step()
     pg.record('total', a.name, tr.elapsed(), predicted=tr.predicted_at_start, runs=n_runs, workers=workers, sweep=sw.name)
     (rdir/'timings.txt').write_text('\n'.join(tr.summary())+'\n', encoding='utf-8')

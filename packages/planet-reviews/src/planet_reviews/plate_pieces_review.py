@@ -57,10 +57,11 @@ def bird_plates():
     return np.array(sorted((q['area_mkm2'] for q in json.loads(f.read_text())['plates']), reverse=True))
 
 
-def combos(dirs, latest):
+def combos(dirs, latest, sweep=None):
     if latest:
-        sw = sorted(CAL.glob('sweep-*'))[-1]
-        return sorted(d for d in sw.iterdir() if d.is_dir() and d.name != 'reviews')
+        sweep = sorted(d for d in CAL.glob('sweep-*') if d.is_dir())[-1]
+    if sweep is not None:
+        return sorted(d for d in sweep.iterdir() if d.is_dir() and d.name != 'reviews')
     return [Path(d) for d in dirs]
 
 
@@ -116,7 +117,9 @@ def j(rows, k, fmt='{:.2f}', sc=1.):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('dirs', nargs='*')
-    ap.add_argument('--latest', action='store_true')
+    source = ap.add_mutually_exclusive_group()
+    source.add_argument('--latest', action='store_true')
+    source.add_argument('--sweep', type=Path, help='review every combination in this sweep folder')
     ap.add_argument('--json')
     ap.add_argument('--control', help='control combination folder name (default: the one with "shared" in its name)')
     a = ap.parse_args(argv)
@@ -132,7 +135,7 @@ def main(argv=None):
               f"{ea['production_km2_yr']['10']:.2f} (A 10) / {ea['production_km2_yr']['40']:.2f} (A 40) km^2/yr; area by age "
               + ' '.join(f'{v:.2f}' for v in ea['area_share_by_age'].values()))
     out = {}
-    for d in combos(a.dirs, a.latest):
+    for d in combos(a.dirs, a.latest, a.sweep):
         rows = [seed_numbers(g, sd) for sd in seeds_of(d)]
         if not rows:
             continue
