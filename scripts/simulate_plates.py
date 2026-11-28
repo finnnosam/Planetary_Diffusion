@@ -41,12 +41,13 @@ def boundary_lengths(g, st):
                                                                       ('convergent_no_slab_km', CONVERGENT))}
 
 
-def summary(sim, st):
+def summary(sim, st, *, plate_table=None):
     g = sim.g
     A = g.area.sum()
     land = st['elevation_m'] > 0
     oa = st['ocean_age_myr']; ok = ~np.isnan(oa)
-    sizes = np.sort([r['area_km2'] for r in sim.plate_table()])[::-1]/1e6
+    plate_table = sim.plate_table() if plate_table is None else plate_table
+    sizes = np.sort([r['area_km2'] for r in plate_table])[::-1]/1e6
     w = g.area[ok]
     kinds = {}
     for e in sim.events:
@@ -65,7 +66,7 @@ def summary(sim, st):
             # pieces, holes, new nodes and the raster increments, which crust_budget's terms cannot see (pass 95)
             'crust_ledger_km3': {k: v/1e9 for k, v in sim.ledger.items()},
             'ocean_age_mean_myr': float((oa[ok]*w).sum()/w.sum()), 'ocean_age_max_myr': float(oa[ok].max()),
-            'speeds_cm_yr': [round(r['speed_cm_yr'], 2) for r in sim.plate_table()],
+            'speeds_cm_yr': [round(r['speed_cm_yr'], 2) for r in plate_table],
             'pinholes': sim.pinholes(), 'new_crust_nodes': int(st['new_crust'].sum()), **boundary_lengths(g, st),
             # plate pieces other than each plate's largest (B-b, thirty-seventh pass) and piece_rule 'plates' counters
             'detached_area_frac': sim.detached_area()/A, 'piece_stats': dict(getattr(sim, 'piece_stats', {})),
@@ -77,10 +78,11 @@ def summary(sim, st):
             'area_ledger_frac': {k: v/A for k, v in getattr(sim, 'area_ledger', {}).items()}}
 
 
-def save_snapshot(folder, sim, st):
+def save_snapshot(folder, sim, st, *, plate_table=None):
     folder.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(folder/f't{sim.t:+07.1f}.npz', **{k: v for k, v in st.items() if k != 'time_myr'}, time_myr=sim.t)
-    (folder/f't{sim.t:+07.1f}-plates.json').write_text(json.dumps(sim.plate_table()))
+    plate_table = sim.plate_table() if plate_table is None else plate_table
+    (folder/f't{sim.t:+07.1f}-plates.json').write_text(json.dumps(plate_table))
 
 
 # Elevation colours for the maps every 25 Myr (relative to sea level, m): blues below 0 m, a hypsometric tint above
@@ -151,7 +153,8 @@ def run_seed(seed, a, out):
 
     def record(s):
         st = s.state()
-        series.append(summary(s, st))
+        plate_table = s.plate_table()
+        series.append(summary(s, st, plate_table=plate_table))
         series[-1]['trench_arrivals'] = trench_arrivals(st, g, s.p)   # output only (forty-eighth pass)
         passive.update(s, st)
         rifted.update(s, st, passive.last)
@@ -159,7 +162,7 @@ def run_seed(seed, a, out):
             PROGRESS(float(s.t))
         late = s.t > -a.save_last-1e-6
         if (late and round(s.t) % a.save_every == 0) or round(s.t) % 10 == 0:
-            save_snapshot(sdir/'snapshots', s, st)
+            save_snapshot(sdir/'snapshots', s, st, plate_table=plate_table)
         if round(s.t) % 25 == 0:
             maps.append((s.t, st['elevation_m'], st['boundary_type']))
         if round(s.t) % 10 == 0:

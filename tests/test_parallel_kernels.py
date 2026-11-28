@@ -34,6 +34,9 @@ def test_nearest_nodes_and_edge_kappa_do_not_depend_on_threads():
             .18, 1e2, 1e7)
     r1, r4 = _at_threads(lambda: crust_flow.edge_kappa(*args, None, None, rev), (1, 4))
     assert np.array_equal(r1[0], r4[0]) and r1[1:] == r4[1:]
+    lith = crust_flow._edge_lithosphere(L, dom, g.nbr, g.axis, rev, crust_flow.L_AXIS_KM)
+    cached = crust_flow.edge_kappa(*args, None, None, rev, lith)
+    assert np.array_equal(cached[0], r1[0]) and cached[1:] == r1[1:]
     ok = rev >= 0                                      # each edge written once, to both of its slots
     assert np.array_equal(r1[0][ok], r1[0][g.nbr[ok], rev[ok]])
     d1, d4 = _at_threads(lambda: crust_flow.diffuse_edges(th, dom, r1[0], 1e3, g.nbr, g.dist, g.axis, g.area), (1, 4))

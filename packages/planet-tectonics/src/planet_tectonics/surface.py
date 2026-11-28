@@ -164,6 +164,10 @@ class SurfaceMixin:
         top is below sea level). With sediment_compaction the sediment's height and mass are those of a compacting
         column (sediment_column): bulk height on the surface, solid mass and pore water in the load.
         """
+        return self._elevation_with_sediment(thick, sed)[0]
+
+    def _elevation_with_sediment(self, thick=None, sed=None):
+        """Evaluate elevation and return the bulk sediment thickness used to compute it."""
         p, w = self.p, self.world
         thick = w['thick'] if thick is None else thick
         sed = w['sed'] if sed is None else sed
@@ -215,6 +219,6 @@ class SurfaceMixin:
             raise ValueError(f"lithosphere {p['lithosphere']!r}: 'none' or 'thermal_age'")
         z = z+self.dyn                                    # dynamic topography: non-load surface motion
         if p['water_volume_km3'] is None:
-            return z
+            return z, sh
         self.sea_level = sea_level_for_volume(z, self.g.area, p['water_volume_km3']*1e9)
-        return z-self.sea_level
+        return z-self.sea_level, sh

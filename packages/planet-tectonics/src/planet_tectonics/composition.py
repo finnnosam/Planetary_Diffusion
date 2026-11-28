@@ -190,7 +190,25 @@ class CompositionMixin:
         return tuple(out)
 
 
-    def _tent_return(self, k, pl, wn, own, d, name):
+    def _tent_return_geometry(self, k, pl, wn, own):
+        """Contributor weights and reached plate nodes shared by the materials in one raster update."""
+        ws, cs, f = self._tent[k]
+        take = pl.mask
+        fl = f*take[cs]
+        sf = fl.sum(1)
+        has = sf > 0
+        fl = fl/np.where(has, sf, 1.)[:, None]
+        wt = fl*self.g.area[ws][:, None] if self.p['remap_rule'] == 'overlap' else fl
+        W = np.bincount(cs.ravel(), weights=wt.ravel(), minlength=self.g.size)
+        reach = take & (W > 0)
+        live = take & own & ~self.new_crust[wn]
+        rest = live & (W <= 0) & (self.world['cont'][wn] == pl.cont)
+        J = np.flatnonzero(reach | rest)
+        r = reach[J]
+        return fl, wt, has, J, r, np.where(r, W[J], 1.)
+
+
+    def _tent_return(self, k, pl, wn, d, name, geometry):
         """remap_rule 'tent' / 'overlap': the per-area increment d (world) as per-area increments on plate pl's nodes, by
         the composition's weights (pass 112, journal 153: the material-aware return).
 
@@ -215,15 +233,9 @@ class CompositionMixin:
         nodes, increments)."""
         g = self.g
         a = g.area
-        ws, cs, f = self._tent[k]
+        ws, cs, _ = self._tent[k]
         wtype = self._tent_type[k]
-        live = pl.mask & own & ~self.new_crust[wn]       # owned: the nodes no weight reaches take the world node over them
-        take = pl.mask                                    # contributors: every plate node a world cell read
-        fl = f*take[cs]
-        sf = fl.sum(1)
-        has = sf > 0
-        fl = fl/np.where(has, sf, 1.)[:, None]            # weights over the contributors of each cell
-        wt = fl*a[ws][:, None] if self.p['remap_rule'] == 'overlap' else fl   # overlap: the cell's area times its share
+        fl, wt, has, J, r, WJ = geometry
         avail = np.maximum(self._return_cur(pl, name).astype(np.float64)-self._return_floor(pl, name), 0.)
         dw = d[ws]
         gain, loss = np.maximum(dw, 0.), np.minimum(dw, 0.)
@@ -232,15 +244,8 @@ class CompositionMixin:
         lw = np.where(ok, np.maximum(loss/np.where(ok, ebar, 1.), -1.), 0.)   # loss per unit of material, >= -1
         Lg = np.where(has, gain, 0.)                      # what the contributors can take
         Ll = lw*ebar
-        W = np.bincount(cs.ravel(), weights=wt.ravel(), minlength=g.size)
         Sp = np.bincount(cs.ravel(), weights=(wt*gain[:, None]).ravel(), minlength=g.size)
         Sm = np.bincount(cs.ravel(), weights=(wt*lw[:, None]).ravel(), minlength=g.size)
-        reach = take & (W > 0)
-        cw = self.world['cont']
-        rest = live & (W <= 0) & (cw[wn] == pl.cont)      # the world node over it, where the crust type agrees
-        J = np.flatnonzero(reach | rest)
-        r = reach[J]
-        WJ = np.where(r, W[J], 1.)
         eJ = avail[J]
         dp = np.where(r, Sp[J]/WJ, np.maximum(d[wn[J]], 0.))
         dm = np.where(r, eJ*Sm[J]/WJ, np.maximum(np.minimum(d[wn[J]], 0.), -eJ))
@@ -563,19 +568,20 @@ class CompositionMixin:
             elif tent:                                  # remap_rule 'tent': the composition's weights, conserved
                 d_vol = np.bincount(js, weights=dVc[ws], minlength=g.size)/a    # collision volume as 'read'
                 pl.thick[read] += d_vol[read].astype(np.float32)
-                Jt, dt_ = self._tent_return(k, pl, wn, own, dthick, 'thick')
+                geometry = self._tent_return_geometry(k, pl, wn, own)
+                Jt, dt_ = self._tent_return(k, pl, wn, dthick, 'thick', geometry)
                 t1 = pl.thick[Jt]+dt_                     # a node the area-mean view hides can be thinned below zero
                 self.erosion_totals['return_thick_clamped_m3'] = self.erosion_totals.get('return_thick_clamped_m3', 0.)+float(
                     (np.maximum(-t1, 0.)*a[Jt]).sum())     # (pass 109): clamped at zero like the sediment, booked
                 pl.thick[Jt] = np.maximum(t1, 0.).astype(np.float32)
                 if dsed is not None:
-                    Js, ds_ = self._tent_return(k, pl, wn, own, dsed, 'sed')
+                    Js, ds_ = self._tent_return(k, pl, wn, dsed, 'sed', geometry)
                     s1 = pl.sed[Js]+ds_
                     self.erosion_totals['return_sed_clamped_m3'] = self.erosion_totals.get('return_sed_clamped_m3', 0.)+float(
                         (np.maximum(-s1, 0.)*a[Js]).sum())
                     pl.sed[Js] = np.maximum(s1, 0).astype(np.float32)
                 if drock is not None:
-                    Jr, dr_ = self._tent_return(k, pl, wn, own, drock, 'rock')
+                    Jr, dr_ = self._tent_return(k, pl, wn, drock, 'rock', geometry)
                     pl.rock[Jr] = np.clip(pl.rock[Jr]+dr_, 0., pl.sed[Jr]).astype(np.float32)
             else:
                 d_int = np.bincount(js, weights=dthick[ws], minlength=g.size)/np.maximum(nread, 1)

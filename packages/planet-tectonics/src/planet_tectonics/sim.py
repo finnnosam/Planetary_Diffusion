@@ -33,7 +33,7 @@ from planet_landscape import graph_landscape as gl
 
 from planet_tectonics.crust_kernels import eclogite_loss, edge_spread
 from planet_tectonics import crust_flow
-from planet_tectonics.isostasy import loose_cap, sediment_column
+from planet_tectonics.isostasy import loose_cap
 from planet_tectonics.lithosphere import stretched_age, thickened_therm
 from planet_tectonics.mantle import Mantle
 from planet_tectonics.params import PARAMS
@@ -261,7 +261,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         """World fields at the current time (node vectors)."""
         w = self.world
         ocean_age = np.where(w['cont'], np.nan, self.t-w['born'])
-        elev = self.elevation()
+        elev, sediment_bulk = self._elevation_with_sediment()
         out = {'time_myr': self.t, 'plate_id': self.owner.astype(np.int32), 'continental': w['cont'],
                 'crust_thickness_m': w['thick'].astype(np.float32), 'crust_age_myr': (self.t-w['born']).astype(np.float32),
                 'ocean_age_myr': ocean_age.astype(np.float32), 'orogeny_age_myr': (self.t-w['orog']).astype(np.float32),
@@ -269,7 +269,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
                 'boundary_type': self.btype if hasattr(self, 'btype') else np.zeros(self.g.size, np.int8),
                 'convergence_mm_yr': (self.conv_rate*1e3).astype(np.float32) if hasattr(self, 'conv_rate') else np.zeros(self.g.size, np.float32),
                 'elevation_m': elev.astype(np.float32), 'sediment_m': w['sed'].astype(np.float32),
-                'sediment_bulk_m': sediment_column(w['sed'], w['cont'], self.p)[0].astype(np.float32),
+                'sediment_bulk_m': sediment_bulk.astype(np.float32),
                 'dynamic_topography_m': self.dyn.astype(np.float32), 'new_crust': self.new_crust,
                 'sea_level_m': np.float32(getattr(self, 'sea_level', 0.)),
                 'tectonic_thickening_m': getattr(self, 'tectonic', np.zeros(self.g.size)).astype(np.float32)}

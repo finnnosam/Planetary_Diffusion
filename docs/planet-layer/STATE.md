@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 28 Nov 2026, after pass 112 (journal 153) and the speed work (journals 154–156).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 28 Nov 2026, after pass 112 (journal 153) and the speed work (journals 154–157).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -26,12 +26,13 @@ datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed 
   comparison arm), with the rule written first. Effective age is reported only as a symptom (it is an inverse-table
   clock, journal 151 §2). The candidate fixes (thermal age read at the nearest plate node under 'overlap'; thickening
   that keeps the age on Lamb's flat stretches; journal 150 §5) wait for that split.
-- **Speed work (journals 154–156, bit-identical runs):** eight pytest-xdist workers cut the sweep's tests from
+- **Speed work (journals 154–157, bit-identical runs):** eight pytest-xdist workers cut the sweep's tests from
   6 to 1.5 min. Parallel kernels and two cached lookups cut concurrent run time by about 9%. The cube chart table
   and mantle geometry and velocity changes saved a further 2–5% in two eight-worker trials. Border-seeded gap
   filling, cached shelf edges and persistent crust-flow tables saved another 12.3% in an eight-worker trial with
-  a populated cache. A full 250 Myr control matched the adopted overlap run, borrowed five seeds and completed
-  all 13 reviews using two workers and explicit sweep paths.
+  a populated cache. Shared material-return geometry, crust-flow interpolation and recorder work saved another
+  4.6% in an eight-worker trial. A regular two-arm, six-seed sweep took 23:29 with five borrowed controls
+  and 13 pinned reviews on two workers. Both arms' shared outputs matched the historical development sweep.
 - Next unused pre-check seed: 1033 (pass 112 used none). Last default change to the plate layer: pass 112 (C).
 - Independent review: done 27 Nov (`docs/review/2026-11-27-review.md`); next by about pass 126, or sooner if passes
   keep ending without progress on the target.

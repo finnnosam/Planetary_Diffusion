@@ -19,14 +19,23 @@ def _compare_runs():
 
 
 @pytest.mark.skipif(not CRUST1.is_dir(), reason='CRUST1.0 not present')
-def test_series_arrivals_match_snapshots_and_cadence_keeps_identity(tmp_path):
+def test_series_arrivals_match_snapshots_and_cadence_keeps_identity(tmp_path, monkeypatch):
     from scripts import simulate_plates
     from planet_grid.sphere_graph import CubeSphere
     from planet_reviews import crust_budget as cb
     from planet_reviews.crust_review import run_params
+    table_times = []
+    plate_table = simulate_plates.PlateSim.plate_table
+
+    def record_table(sim):
+        table_times.append(sim.t)
+        return plate_table(sim)
+
+    monkeypatch.setattr(simulate_plates.PlateSim, 'plate_table', record_table)
     base = ['--n', '96', '--seeds', '7', '--years', '12', '--save-last', '6', '--param', 'threads=1']
     simulate_plates.main(base+['--save-every', '1', '--out', str(tmp_path/'a')])
     simulate_plates.main(base+['--save-every', '5', '--out', str(tmp_path/'b')])
+    assert table_times == list(range(-12, 1))*2
     a, b = tmp_path/'a'/'seed7', tmp_path/'b'/'seed7'
     stats = json.loads((a/'stats.json').read_text())
     assert all('trench_arrivals' in r for r in stats['series'])

@@ -219,8 +219,13 @@ def _idx(ax, v):
 @njit(cache=True)
 def _interp(tab, T_ax, L_ax, S_ax, T, L, logS):
     """Trilinear interpolation of tab, clamped to the axes."""
-    i, fi = _idx(T_ax, T)
     j, fj = _idx(L_ax, L)
+    return _interp_at_l(tab, T_ax, S_ax, T, logS, j, fj)
+
+
+@njit(cache=True, inline='always')
+def _interp_at_l(tab, T_ax, S_ax, T, logS, j, fj):
+    i, fi = _idx(T_ax, T)
     k, fk = _idx(S_ax, logS)
     v = 0.
     for a in range(2):
@@ -236,14 +241,19 @@ def _interp(tab, T_ax, L_ax, S_ax, T, L, logS):
 @njit(cache=True)
 def _edge_k(ti, tj, d, li, lj, tb, T_ax, L_ax, S_ax, airy, smin):
     """The flow part of one edge's diffusivity, q / |grad T| (m^2/yr), uncapped."""
+    j, fj = _idx(L_ax, .5*(li+lj))
+    return _edge_k_at_l(ti, tj, d, tb, T_ax, S_ax, airy, smin, j, fj)
+
+
+@njit(cache=True, inline='always')
+def _edge_k_at_l(ti, tj, d, tb, T_ax, S_ax, airy, smin, j, fj):
     grad = abs(tj-ti)/d
     S = airy*grad
     Tm = .5*(ti+tj)/1e3
-    Lm = .5*(li+lj)
     if S > smin:
-        return 10.**_interp(tb, T_ax, L_ax, S_ax, Tm, Lm, np.log10(S))/grad
+        return 10.**_interp_at_l(tb, T_ax, S_ax, Tm, np.log10(S), j, fj)/grad
     # below the table: q ~ S^n, n >= 3, so kappa falls as S^2 or faster
-    return 10.**_interp(tb, T_ax, L_ax, S_ax, Tm, Lm, S_ax[0])/(smin/airy)*(S/smin)**2
+    return 10.**_interp_at_l(tb, T_ax, S_ax, Tm, S_ax[0], j, fj)/(smin/airy)*(S/smin)**2
 
 
 @njit(cache=True)
@@ -263,8 +273,23 @@ def reverse_index(nbr):
 
 
 @njit(cache=True, parallel=True)
+def _edge_lithosphere(L_km, domain, nbr, axis, rev, L_ax):
+    """Fixed lithosphere interpolation coordinates for the forward continental edges of this flow call."""
+    indices = np.empty(nbr.shape, np.int16)
+    fractions = np.empty(nbr.shape)
+    for i in prange(nbr.shape[0]):
+        if not domain[i]:
+            continue
+        for k in range(nbr.shape[1]):
+            j = nbr[i, k]
+            if j >= i and axis[i, k] and domain[j] and rev[i, k] >= 0:
+                indices[i, k], fractions[i, k] = _idx(L_ax, .5*(L_km[i]+L_km[j]))
+    return indices, fractions
+
+
+@njit(cache=True, parallel=True)
 def edge_kappa(th, domain, L_km, nbr, dist, axis, tab, T_ax, L_ax, S_ax, airy, k_normal, k_max, pinned=None,
-               tab_pinned=None, rev=None):
+               tab_pinned=None, rev=None, lith=None):
     """Per-edge diffusivity (m^2/yr): kappa_normal + min(q / |grad T|, k_max), q from the table at the edge's mean T and
     L and its slope (from tab_pinned on edges with a pinned node, when given). With rev (reverse_index), each edge is
     evaluated once (from its lower node) and written to both of its slots, so K is exactly symmetric. Returns (K (n, 8),
@@ -289,7 +314,10 @@ def edge_kappa(th, domain, L_km, nbr, dist, axis, tab, T_ax, L_ax, S_ax, airy, k
             tb = tab
             if pinned is not None and (pinned[i] or pinned[j]):
                 tb = tab_pinned
-            kf = _edge_k(th[i], th[j], dist[i, kk], L_km[i], L_km[j], tb, T_ax, L_ax, S_ax, airy, smin)
+            if lith is None:
+                kf = _edge_k(th[i], th[j], dist[i, kk], L_km[i], L_km[j], tb, T_ax, L_ax, S_ax, airy, smin)
+            else:
+                kf = _edge_k_at_l(th[i], th[j], dist[i, kk], tb, T_ax, S_ax, airy, smin, lith[0][i, kk], lith[1][i, kk])
             counted += 1
             if kf >= k_max:
                 kf = k_max
@@ -323,7 +351,7 @@ def diffuse_edges(z, domain, K, dt, nbr, dist, axis, cell_area):
 
 @njit(cache=True)
 def hot_subcycle(th, hot, hot_nodes, L_km, nbr, dist, axis, cell_area, tab, T_ax, L_ax, S_ax, airy, k_normal, k_max,
-                 pinned, tab_pinned, use_pinned, h_total, bound, rev):
+                 pinned, tab_pinned, use_pinned, h_total, bound, rev, lith=None):
     """Integrate the hot edges (hot[i, k]: the edge's diffusivity above the split) over h_total with their own explicit
     substeps, re-evaluating only their diffusivity; the other edges are left to the caller's step (operator split,
     each part stable and conservative). Returns (th, substeps)."""
@@ -345,7 +373,11 @@ def hot_subcycle(th, hot, hot_nodes, L_km, nbr, dist, axis, cell_area, tab, T_ax
                 tb = tab
                 if use_pinned and (pinned[i] or pinned[j]):
                     tb = tab_pinned
-                kf = _edge_k(out[i], out[j], dist[i, kk], L_km[i], L_km[j], tb, T_ax, L_ax, S_ax, airy, smin)
+                if lith is None:
+                    kf = _edge_k(out[i], out[j], dist[i, kk], L_km[i], L_km[j], tb, T_ax, L_ax, S_ax, airy, smin)
+                else:
+                    kf = _edge_k_at_l(out[i], out[j], dist[i, kk], tb, T_ax, S_ax, airy, smin, lith[0][i, kk],
+                                      lith[1][i, kk])
                 if kf > k_max:
                     kf = k_max
                 K[i, kk] = k_normal+kf
@@ -422,10 +454,11 @@ def flow(sim, th, dt_myr):
     if getattr(sim, '_flow_rev', None) is None:
         sim._flow_rev = reverse_index(g.nbr)
     rev = sim._flow_rev
+    lith = _edge_lithosphere(L, w['cont'], g.nbr, g.axis, rev, L_AXIS_KM)
     while T > 0:
         K, kmax, capped, counted = edge_kappa(th, w['cont'], L, g.nbr, g.dist, g.axis, tab, T_AXIS_KM, L_AXIS_KM,
                                               LOGS_AXIS, airy, p['crust_kappa_normal_m2_yr'], p['flow_kappa_max_m2_yr'],
-                                              pinned, tab_p, rev)
+                                              pinned, tab_p, rev, lith)
         if kmax <= 0:
             break
         # operator split (numerical): edges above k_split take their own substeps; the rest one step of h
@@ -435,7 +468,7 @@ def flow(sim, th, dt_myr):
             hn = np.flatnonzero(hot.any(1))
             th, inner = hot_subcycle(th, hot, hn, L, g.nbr, g.dist, g.axis, g.area, tab, T_AXIS_KM, L_AXIS_KM, LOGS_AXIS,
                                      airy, p['crust_kappa_normal_m2_yr'], p['flow_kappa_max_m2_yr'], pin, tp, use_p, h,
-                                     sim.bound, rev)
+                                     sim.bound, rev, lith)
             tot['crust_flow_substeps'] = tot.get('crust_flow_substeps', 0.)+float(inner)
             K = np.where(hot, 0., K)
         th = diffuse_edges(th, w['cont'], K, h, g.nbr, g.dist, g.axis, g.area)
