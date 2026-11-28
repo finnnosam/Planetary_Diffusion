@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 28 Nov 2026, after pass 114 (journal 159).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 28 Nov 2026, after pass 115 (journal 160).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -23,14 +23,19 @@ datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed 
   young rift between −110 and −100 Myr, stands 1–8 m below 7 km in 15 of 30 snapshots (≤ 338 km³), with nothing booked.
   Every other veto passes. The frozen prediction also failed on two lines (crossings unchanged; shore step better, not
   worse), so no terrain claim. The option stays built and off.
-- **Next (pass 115): locate the path that makes new oceanic crust thinner than 7 km.** Ruled out by reading: erosion
-  (booked, < 0.05 km³), the return (shortfall, clamp and unplaced all 0; losses floored), the rift zone and back-arc
-  (continental only), the forearc cut (floored), the overlap read (one crust type). **The user decides first** whether an
-  integrity-only replay of confirmation seed 2001 (no terrain read) is allowed. Otherwise search the arm on development
-  and unused seeds with a per-sub-step check. After the fix, rerun this arm against C on both seed sets with the same
-  `precheck-p114-therm/prediction.md`.
+- **Pass 115 found the thin basement's cause** (the user allowed an integrity-only replay of seed 2001; the replay
+  matched the sweep at all 15 saved epochs). It is booked erosion: a young rift's first ridge crust stands above sea for
+  ~10 Myr, erosion strips its 1 m of sediment and then cuts the crust (`ocean_crust_erosion`), and the plate nodes switched
+  on over it copy the value. That is −485 km³ on that run and 0 on the other 23, 50× under pass 39's leak gate. The
+  return never takes oceanic crust below its floor (its shortfall, clamp and unplaced terms are 0). The basement veto
+  counted a booked process as the return's defect.
+- **Waiting on the user:** whether to adopt `therm_read` 'nearest' on the corrected veto (deficit net of booked erosion,
+  or the return's own terms), re-reading the same deterministic runs, as a defect fix with no terrain claim. If yes:
+  flip the default, pin the tests, add 'remap' to `crust_review.PREDATING`, correct `ocean_thin.py`, and the next pass
+  takes the costs (far low land, holes, the land's middle 100–280 m high). If no: the arm stays off and the next pass
+  re-aims at the costs under C.
 - Speed: a regular two-arm, six-seed sweep with five borrowed controls takes about 23–25 minutes (measured again here).
-- Next unused pre-check seed: 1033 (passes 112–114 used none). Last default change to the plate layer: pass 112 (C).
+- Next unused pre-check seed: 1033 (passes 112–115 used none; pass 115 replayed confirmation seed 2001 for integrity only, with the user's leave). Last default change to the plate layer: pass 112 (C).
 - Independent review: done 27 Nov (`docs/review/2026-11-27-review.md`); next by about pass 126, or sooner if passes
   keep ending without progress on the target.
 
