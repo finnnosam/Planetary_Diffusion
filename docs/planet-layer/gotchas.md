@@ -84,6 +84,10 @@ item when the code no longer allows the trap.
   L or the datum level. **The effective age is an inverse-table clock, not a measure of support** (review of 27 Nov,
   journal 151 §2): 4 m of thickening on a 40 km column takes 1,800 Myr to 3,600 Myr while L changes by ~0.002 km, and
   material selection moves an area mean. Measure L, column mass and uplift in km and m on persistent parcels.
+  **Measured (pass 113, journal 158):** the bias is in the state, not the display. Under 'overlap' every world node
+  whose age changes writes its nine-point mean age back to its nearest plate node, and that ratchets the continent's
+  mean L up by +61 km over 250 Myr. The world's own display mixing is +0.15 km. A one-step check of the display alone
+  misses it; book the write-back (`precheck-p113-lith/lith_budget.py`).
 - **A floor enforced on the averaged input is not enforced on each recipient** (review of 27 Nov; journal 151 §3).
   Under `remap_rule` 'overlap' the return spreads a world cell's change over every plate cell under it. A forearc cut
   limited to the world cell's removable excess then lands on contributors with nothing to remove, and the per-plate

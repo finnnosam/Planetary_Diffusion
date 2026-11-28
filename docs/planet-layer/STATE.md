@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 28 Nov 2026, after pass 112 (journal 153) and the speed work (journals 154–157).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 28 Nov 2026, after pass 113 (journal 158).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -15,26 +15,21 @@ datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed 
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov).
 - **Pass 112 adopted C** (`remap_rule` 'overlap' + `rift_area` 'plates', with the repaired material-aware return) as a
-  numerics fix: every veto on 1001–1006 and 2001–2006, oceanic basement never below 7 km (Transfer Sweep:
-  `sweep-20261127-192554` development, `-195437` confirmation). **Its frozen terrain prediction failed on the land
-  fraction** (−2.39 points on 2001–2006, band −1.5 … +2.0; development −0.87), so no terrain claim. The other six
-  deciding lines held.
-- **Next (pass 113): why the continents stand lower under C, in km and m**, aimed at the land loss. On 2001–2006 the
-  share of crust ≥ 30 km under the datum goes 0.25 → 0.34 (Earth 0.11), and `three_factor`'s level term on the land
-  median goes −12 → −68 m. On persistent continental parcels, split the change in lithosphere thickness L, column mass
-  and uplift into mixing, mechanical strain, cooling and resets, under C and under 'nearest' / 'world' (now the
-  comparison arm), with the rule written first. Effective age is reported only as a symptom (it is an inverse-table
-  clock, journal 151 §2). The candidate fixes (thermal age read at the nearest plate node under 'overlap'; thickening
-  that keeps the age on Lamb's flat stretches; journal 150 §5) wait for that split.
-- **Speed work (journals 154–157, bit-identical runs):** eight pytest-xdist workers cut the sweep's tests from
-  6 to 1.5 min. Parallel kernels and two cached lookups cut concurrent run time by about 9%. The cube chart table
-  and mantle geometry and velocity changes saved a further 2–5% in two eight-worker trials. Border-seeded gap
-  filling, cached shelf edges and persistent crust-flow tables saved another 12.3% in an eight-worker trial with
-  a populated cache. Shared material-return geometry, crust-flow interpolation and recorder work saved another
-  4.6% in an eight-worker trial. A regular two-arm, six-seed sweep took 23:29 with five borrowed controls
-  and 13 pinned reviews on two workers. Both arms' shared outputs matched the historical development sweep.
-  See the [plate sweep workflow](../../CLAUDE.md#plate-sweep-workflow) for launch commands and references.
-- Next unused pre-check seed: 1033 (pass 112 used none). Last default change to the plate layer: pass 112 (C).
+  numerics fix: every veto on both seed sets (`sweep-20261127-192554` development, `-195437` confirmation). **Its
+  frozen terrain prediction failed on the land fraction** (−2.39 points on 2001–2006), so no terrain claim.
+- **Pass 113 (evidence checkpoint, journal 158) found the cause.** C's lower continental level is its lithosphere term:
+  −161 of −190 m on crust ≥ 30 km, 6 of 6 seeds, with a mean continental L of 150.7 km against A's 134.1 (Earth's
+  table mean 130.7). Shifting the term to A's mean gives C +1.9 points of land. Twelve replays that match the sweep
+  exactly book L by process. The overlap's write-back of the nine-point mean thermal age onto the nearest plate node
+  adds +60.8 km over 250 Myr; extra belt resets take back 26 km, and the net C − A is +18.0 km (−193 m on dry land).
+- **Next (pass 114): under 'overlap', read and write the thermal age at the nearest plate node** (as crust type and
+  orogeny age already are; thickness, sediment and rock keep the overlap). Treat it as a defect fix, but write its
+  terrain prediction first (expected: land up by about 1.5–2 points, crust ≥ 30 km under the datum down toward
+  0.20, the "where it is" gains kept). Run control C and the arm on 1001–1006 and 2001–2006 in one sweep file,
+  borrowing the controls from the Transfer Sweep's C arms.
+- **Speed work (journals 154–157, bit-identical):** a regular two-arm, six-seed sweep with five borrowed controls takes
+  about 23:29. See the [plate sweep workflow](../../CLAUDE.md#plate-sweep-workflow) for launch commands and references.
+- Next unused pre-check seed: 1033 (passes 112–113 used none). Last default change to the plate layer: pass 112 (C).
 - Independent review: done 27 Nov (`docs/review/2026-11-27-review.md`); next by about pass 126, or sooner if passes
   keep ending without progress on the target.
 
@@ -75,9 +70,9 @@ A on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 27 Nov r
 
 ## Open problems (plate stage), in order
 
-1. **Less land under C, and the continents lower on the datum** (pass 113, above). The land fraction is a target
-   measure, and C took it away from Earth on the confirmation seeds. The cause is suspected in the lithosphere
-   (journal 150 §5: C's L thicker in every crust bin), not yet measured in km and m.
+1. **Less land under C, and the continents lower on the datum**: caused by the overlap's write-back of mixed thermal
+   ages (pass 113). The fix is pass 114 (above). Thickening through Lamb's flat stretches is real in both arms
+   (+13 km of mean L from collisions under A) but is not the C − A carrier. Read it again after the fix.
 2. **Rough coastlines and missing inland lowlands.** C moved every "where it is" measure toward Earth (holes −49%,
    crossings −19%, low flat interior +3.8 points, far low land +6.6 on 2001–2006), but the gaps stay large (above).
    C's shoreline costs: shallow water 6.4 → 3.7% of water, shore step +64 m. Read inland distance with both water
