@@ -33,6 +33,11 @@ keep their raw definition; both readings are recomputed when an earlier decision
   `outputs/planet-reference/moho-independent-n217.npz`). **Next (pass 122):** Astra's test 1 on ordinary crust (journal 172: lower 48 first, then the AusMoho points
   weighted; low-elevation cells at 1°; bins, then substitution; no densification arm until thick-root data exist) with Astra's test 2 (densification × L cap × four lithosphere products,
   30–45 and 55–80 km apart) and the closed-basin comparison, each static and rule first.
+- **Thick-root data, in progress (journal 172's gap):** the user is downloading Rivadeneyra-Vera et al. 2019's South
+  America compilation (Zenodo 2604359) into `data/moho/sam_rivadeneyra2019/`: the three `Compilation_SAm*` point files,
+  `RivadeneyraVera_etal_JGR2019Mar24.IXYEHU.dat` and `Moho_SAm_Rivadeneyra_etal_JGR_v2019Mar25.grd`. Check them
+  against Zenodo's md5s, add them to `planet_earth.manifest`, read their column headers, and add them to
+  `moho_on_grid.py`. Tibet: no clean compilation found yet (journal 172).
 - Speed: a regular two-arm, six-seed sweep with five borrowed controls takes about 23–25 minutes. Launchers must
   match `sweep-2026*` in `:latest` (gotchas).
 - Next unused pre-check seed: 1033. Last default change to the plate layer: pass 115 (`therm_read`). Confirmation seed
