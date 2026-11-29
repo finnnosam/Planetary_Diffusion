@@ -10,6 +10,9 @@ What the map shows against Earth on the same grid, relative to sea level: how mu
 lowlands, dry interiors, coastline roughness), how high it is (height distribution, mountains, plateaus). The
 continents' level on the datum is a diagnostic, not the target: when the two disagree, the target decides and the
 datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed by the user 27 Nov, journal 152).
+The geography review reports every measure twice: raw, and the marine-water reading (inland depressions spilling
+above sea level read at their spill level, on Earth and the planet alike; user, 28 Nov, journal 170). Past results
+keep their raw definition; both readings are recomputed when an earlier decision is revisited.
 
 ## Right now
 
@@ -25,9 +28,9 @@ datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed 
   back-arc's thin crust matches Earth's (excess 0.175 / 0.185). Normal-crust land's middle stands 166 m high on the
   dynamic field (+97 m where Earth's residual is −128) and thinner L (145 against 163 km): the support side is the lead.
 - **Third independent review (journals 168–169):** the assembled column, applied to Earth, predicts land heights 1.5×
-  too wide (the cause is not yet separated); one-cell holes may be a water convention. **Waiting on the user:** (a) add
-  "distance to marine water" (spill level) beside the raw reading; (b) an independent Moho download for Astra's tests 1
-  and 3. **Next (pass 122), needing neither:** Astra's test 2 (densification × L cap × four lithosphere products,
+  too wide (the cause is not yet separated); the marine-water reading is now in the geography review beside the raw one
+  (user's decision, journal 170). **Waiting on the user:** an independent Moho download for Astra's tests 1 and 3.
+  **Next (pass 122), not needing it:** Astra's test 2 (densification × L cap × four lithosphere products,
   30–45 and 55–80 km apart) and the closed-basin comparison, each static and rule first.
 - Speed: a regular two-arm, six-seed sweep with five borrowed controls takes about 23–25 minutes. Launchers must
   match `sweep-2026*` in `:latest` (gotchas).
@@ -54,11 +57,11 @@ default) on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 2
 | Measure | Model | Earth | |
 |---|---|---|---|
 | land, % of the globe | 27.8 (26.4) | 28.1 | close (2001–2006: 26.9 against C's 25.5) |
-| low flat interior (four dry rings, centre < 500 m, relief < 300 m), % of land | 5.1 (6.9) | 14.2 | **main failure** |
-| land below 200 m among land ≥ 300 km from water, % | 6.1 (9.9) | 19.4 | **main failure** |
+| low flat interior (four dry rings, centre < 500 m, relief < 300 m), % of land | 5.1 (6.9); marine 6.3 | 14.2; marine 15.7 | **main failure** |
+| land below 200 m among land ≥ 300 km from water, % | 6.1 (9.9); marine 14.0 | 19.4; marine 22.5 | **main failure** |
 | same, distance from the main water body only, % | 13.0 (16.8) | 22.0 | short |
-| land ≥ 300 km from water / from the main water body, % of land | 47.7 / 58.3 (45.5 / 56.4) | 62.1 / 68.6 | short |
-| land–water crossings per Mkm²; one-cell holes / islands | 39.8; 245 / 260 (42.6; 186 / 272) | 19.1; 13 / 29 | rough |
+| land ≥ 300 km from water / from the main water body, % of land | 47.7 / 58.3 (45.5 / 56.4); marine 57.8 | 62.1 / 68.6; marine 66.1 | short |
+| land–water crossings per Mkm²; one-cell holes / islands | 39.8; 245 / 260 (42.6; 186 / 272); marine 33.2; 1 / 258 | 19.1; 13 / 29; marine 17.9; 0 / 28 | rough (islands) |
 | shore step (median height jump across a land–water edge) | 239 m (368) | 132 m | steep, much closer |
 | water 0–200 m deep, % of water | 5.8 (3.7) | 6.8 | close |
 | land median above sea, 0 Myr (`three_factor`) | 536 m (429) | 380 m | **middle high** |

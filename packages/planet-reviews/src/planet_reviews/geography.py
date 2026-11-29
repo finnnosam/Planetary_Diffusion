@@ -31,6 +31,13 @@ The first arm is the reference of the paired differences (per seed, then the mea
 the same grid (outputs/planet-reference/earth-n217.npz) with the ice regions (planet_earth.reference.ice_mask) left out
 of every count and area (dry4 also needs its ball outside them). Earth's far-land numbers use the graph distance like
 the planet's (the review's 3.8 / 19.2% used another distance and are not comparable).
+
+The marine-water reading (added 28 Nov, journal 170; the user's decision on the third review's proposal, journals
+168-169, Astra's probe p12): every measure again on a surface where each inland closed depression whose spill point
+stands above sea level reads at its spill level, as land ("distance to marine water"; a spill level marks where a basin
+would overflow, not that it holds a lake). Water is then only what connects, below sea level, to the deep ocean (nodes
+below -1,500 m; with none, the largest water body). Applied to Earth and the planet alike and printed beside the raw
+reading, never in place of it; earlier results keep their raw definition.
 """
 import argparse
 import json
@@ -45,6 +52,28 @@ from planet_tectonics.graphops import components
 
 KEYS = ('land', 'holes', 'islands', 'crossings', 'dry4', 'lowflat4', 'low200', 'far300', 'low_far300',
         'far300_sea', 'low_far300_sea', 'shelf200', 'coast_step')
+
+
+MARINE_SEED_M = -1500.   # the deep ocean that seeds the marine water (Astra's p12)
+
+
+def marine_surface(z, g):
+    """The marine-water reading's surface: inland closed depressions that spill above sea level filled to their spill
+    level (priority flood from the water connected to the deep ocean). Only nodes at or below sea level change; each
+    takes the spill level of its whole enclosing closed basin, which in a rimmed interior can stand above the land
+    around the pit (Astra's p12 definition). Returns (surface, filled-node mask)."""
+    z = np.asarray(z, np.float64)
+    seed = z < MARINE_SEED_M
+    if not seed.any():                                   # no deep ocean: the largest water body seeds it
+        water = z <= 0
+        if not water.any():
+            return z.copy(), np.zeros(z.size, bool)
+        lab = components(water, g.nbr)
+        seed = lab == np.bincount(lab[water], weights=g.area[water]).argmax()
+    ocean = gl.connected_ocean(z, seed, g.nbr)
+    zf = np.where(ocean, z, gl.priority_flood(z, ocean, np.zeros(z.size, bool), g.nbr, 0.))
+    lake = ~ocean & (z <= 0) & (zf > 0)
+    return np.where(lake, zf, z), lake
 
 
 def wmedian(v, w):
@@ -116,10 +145,13 @@ def seed_read(geo, sd, window):
             tags[t] = f
     if 0.0 not in tags:
         return None
-    end = geo.measures(np.load(tags[0.0])['elevation_m'].astype(np.float64))
-    win = [geo.measures(np.load(f)['elevation_m'].astype(np.float64)) for _, f in sorted(tags.items())]
-    wmean = {k: float(np.mean([w[k] for w in win])) for k in KEYS}
-    return {'end': end, 'window': wmean, 'n_window': len(win)}
+    zs = {t: np.load(f)['elevation_m'].astype(np.float64) for t, f in sorted(tags.items())}
+    out = {'n_window': len(zs)}
+    for suffix, surf in (('', lambda z: z), ('_marine', lambda z: marine_surface(z, geo.g)[0])):
+        win = [geo.measures(surf(z)) for z in zs.values()]
+        out['end'+suffix] = geo.measures(surf(zs[0.0]))
+        out['window'+suffix] = {k: float(np.mean([w[k] for w in win])) for k in KEYS}
+    return out
 
 
 def fmt(v, k):
@@ -157,33 +189,42 @@ def main(argv=None):
     earth_f = OUTPUTS/'planet-reference'/'earth-n217.npz'
     if earth_f.exists():
         from planet_earth.reference import ice_mask
-        out['earth'] = Geo(g, ~ice_mask(g)).measures(np.load(earth_f)['elevation_m'].astype(np.float64))
+        ez = np.load(earth_f)['elevation_m'].astype(np.float64)
+        eg = Geo(g, ~ice_mask(g))
+        out['earth'] = eg.measures(ez)
+        out['earth_marine'] = eg.measures(marine_surface(ez, g)[0])
     for arm in a.arms:
         arm = Path(arm)
         out[arm.name] = {sd.name: r for sd in sorted(arm.glob('seed*')) if (r := seed_read(geo, sd, a.window))}
     names = [Path(x).name for x in a.arms]
-    print(f'Geography (STATE 4a; trace definitions). Window: saved snapshots -{a.window:.0f} ... 0 Myr.')
-    print('measure | ' + ' | '.join(f'{n}: 0 Myr; window' for n in names) + ' | Earth')
-    for k in KEYS:
-        row = []
-        for n in names:
-            S = out[n].values()
-            row.append(f"{fmt(np.mean([s['end'][k] for s in S]), k)}; {fmt(np.mean([s['window'][k] for s in S]), k)}")
-        e = fmt(out['earth'][k], k) if 'earth' in out else '-'
-        print(f'{k} | ' + ' | '.join(row) + f' | {e}')
-    ref = names[0]
-    for n in names[1:]:
-        common = sorted(set(out[ref]) & set(out[n]))
-        print(f'\npaired {n} minus {ref} over seeds {", ".join(s[4:] for s in common)}: mean (sd) at 0 Myr; window')
+    for sfx, title in (('', 'raw (every node below sea level is water)'),
+                       ('_marine', 'marine-water reading (inland depressions spilling above sea level read at their spill level)')):
+        print(f'Geography (STATE 4a; trace definitions), {title}. Window: saved snapshots -{a.window:.0f} ... 0 Myr.')
+        print('measure | ' + ' | '.join(f'{n}: 0 Myr; window' for n in names) + ' | Earth')
         for k in KEYS:
-            de = [out[n][s]['end'][k]-out[ref][s]['end'][k] for s in common]
-            dw = [out[n][s]['window'][k]-out[ref][s]['window'][k] for s in common]
-            print(f'{k} | {np.mean(de):+.4g} ({np.std(de):.3g}); {np.mean(dw):+.4g} ({np.std(dw):.3g}) | per seed window: '
-                  + ' '.join(f'{x:+.3g}' for x in dw))
+            row = []
+            for n in names:
+                S = out[n].values()
+                row.append(f"{fmt(np.mean([s['end'+sfx][k] for s in S]), k)}; "
+                           f"{fmt(np.mean([s['window'+sfx][k] for s in S]), k)}")
+            e = fmt(out['earth'+sfx][k], k) if 'earth'+sfx in out else '-'
+            print(f'{k} | ' + ' | '.join(row) + f' | {e}')
+        ref = names[0]
+        for n in names[1:]:
+            common = sorted(set(out[ref]) & set(out[n]))
+            print(f'\npaired {n} minus {ref}, {title}, over seeds {", ".join(s[4:] for s in common)}: '
+                  'mean (sd) at 0 Myr; window')
+            for k in KEYS:
+                de = [out[n][s]['end'+sfx][k]-out[ref][s]['end'+sfx][k] for s in common]
+                dw = [out[n][s]['window'+sfx][k]-out[ref][s]['window'+sfx][k] for s in common]
+                print(f'{k} | {np.mean(de):+.4g} ({np.std(de):.3g}); {np.mean(dw):+.4g} ({np.std(dw):.3g}) | per seed window: '
+                      + ' '.join(f'{x:+.3g}' for x in dw))
+        print()
     for n in names:
-        print(f'\nper seed, {n} (0 Myr; window):')
-        for s, r in out[n].items():
-            print(f'{s} | ' + ' | '.join(f"{k} {fmt(r['end'][k], k)}; {fmt(r['window'][k], k)}" for k in KEYS))
+        for sfx, title in (('', 'raw'), ('_marine', 'marine-water reading')):
+            print(f'\nper seed, {n}, {title} (0 Myr; window):')
+            for s, r in out[n].items():
+                print(f'{s} | ' + ' | '.join(f"{k} {fmt(r['end'+sfx][k], k)}; {fmt(r['window'+sfx][k], k)}" for k in KEYS))
     if a.json:
         Path(a.json).write_text(json.dumps(out, indent=1))
 
