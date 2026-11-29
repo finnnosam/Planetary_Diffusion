@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 28 Nov 2026, after pass 120 (journal 166).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 28 Nov 2026, after pass 121 (journal 167).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -19,24 +19,18 @@ datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed 
   +59 / +84; no terrain claim. The basement veto is `precheck-p115-basement/ocean_thin_net.py` (net of booked erosion).
 - **Pass 116 (diagnostic, user-asked, journal 162):** the late crust loss is booked erosion outrunning arcs; a 1 Gyr run
   stays clean, keeps 79% of its crystalline continent, plates 8 → 112, no new supercontinent (open problem 5).
-- **Passes 117–118 (journals 163–164):** the land's lowest tenth is thin coastal crust (Airy term 355 of the 157 m
-  excess; 81% within 150 km of water, Earth 45%), with no single carrier (subduction-zone changes 37%, rifts 22%, the
-  start's thin crust 20%; observed replays identical to the sweep).
-- **Pass 119 (journal 165):** normal-crust (35–45 km) land's low tail stands 30 m (sem 21) above Earth's: fragile,
-  decision 3. Reported lead: that land's median stands 166 m high on the dynamic field (+97 m where Earth's residual
-  is −128) and thinner L (145 against 163 km), half Earth's sediment taking part back (the field thread, item 6).
-- **Pass 120 (journal 166):** the subduction zone's thinning of low land is back-arc extension and forearc
-  subduction erosion, 94% each of that term's contrast (arc addition takes back as much). On continents: forearc
-  erosion −2.0 km³/yr (Earth's whole-globe subduction erosion ~1.3–1.7), arc addition +2.3 (Earth ~2.5–3), back-arc −1.8.
-- **Next (pass 121): both rates against Earth on a common footing** (per km of converging margin, where each lands, the
-  share of margins each acts on), rule first. Build the arm for a rule outside Earth's range (a value from
-  measurement) and sweep it with a 2001–2006 prediction. Earth map in the maps' colours: `precheck-earth-map/`.
+- **Passes 117–121 (journals 163–167), evidence checkpoints on the land's high middle:** the lowest land is thin
+  coastal crust (81% within 150 km of water, Earth 45%), thinned mostly at active margins by back-arc extension and
+  forearc erosion (35% each), rifts 22%. Both margin rules run at Earth's rate per unit of consumed ocean, and the
+  back-arc's thin crust matches Earth's (excess 0.175 / 0.185). Normal-crust land's middle stands 166 m high on the
+  dynamic field (+97 m where Earth's residual is −128) and thinner L (145 against 163 km): the support side is the lead.
+- **Next: the independent review** (CLAUDE.md; passes 116–121 without progress on the target), a fresh subagent
+  reading code and data before STATE and the journal; its findings go to the user. Earth map: `precheck-earth-map/`.
 - Speed: a regular two-arm, six-seed sweep with five borrowed controls takes about 23–25 minutes. Launchers must
   match `sweep-2026*` in `:latest` (gotchas).
 - Next unused pre-check seed: 1033. Last default change to the plate layer: pass 115 (`therm_read`). Confirmation seed
   2001 was replayed once for integrity only (pass 115, user's leave); it stays a confirmation seed.
-- Independent review: done 27 Nov (`docs/review/2026-11-27-review.md`); next by about pass 126, or sooner if passes
-  keep ending without progress on the target.
+- Independent review: done 27 Nov (`docs/review/2026-11-27-review.md`); due now (after pass 121).
 
 ## The model
 
@@ -78,8 +72,8 @@ default) on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 2
 
 1. **The land's middle stands high and the interiors have lost their lowlands.** Pass 117 traced it to the low side's
    crust: the lowest land is thin coastal crust, and interior lowlands on normal crust are missing. Pass 118: that thin
-   crust has no single carrier. Pass 119: normal-crust land's middle stands high on the field and thin L (lead). Pass 120: the margins'
-   thinning is back-arc extension and forearc erosion (pass 121, above). Thickening through Lamb's flat stretches
+   crust has no single carrier. Pass 119: normal-crust land's middle stands high on the field and thin L (lead). Passes 120–121: the margins'
+   thinning is back-arc extension and forearc erosion, both at Earth's rates; the support side is the lead. Thickening through Lamb's flat stretches
    (+13 km of mean L from collisions) is still real; read it with the spread.
 2. **Rough coastlines and missing inland lowlands.** C moved every "where it is" measure toward Earth (holes −49%,
    crossings −19%, low flat interior +3.8 points, far low land +6.6 on 2001–2006), but the gaps stay large (above).
