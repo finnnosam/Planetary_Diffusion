@@ -74,6 +74,33 @@ DATASETS = [
      'files': [], 'optional': True, 'folder': 'RiverATLAS_Data_v10_shp',
      'source': 'https://www.hydrosheds.org/hydroatlas', 'doi': '10.6084/m9.figshare.9890531',
      'used_by': 'drainage validation of the landscape stage (planned)'},
+    # Independent Moho estimates (downloaded by the user, 28 Nov 2026; journal 171), for Astra's tests 1 and 3 of
+    # journal 169; put on the n = 217 grid by outputs/planet-calibration/precheck-p122-moho/moho_on_grid.py
+    {'key': 'moho_usgs', 'name': 'Depth to Moho GeoTIFF grids for the US, Canada (Shen & Ritzwoller 2016; Zhang et al. '
+                                 '2019; Schetselaar & Snyder 2017) and Australia (AusMoho), USGS CMMI data release',
+     'files': ['moho/usgs_na_au/GeophysicsMoho_USCanada.zip', 'moho/usgs_na_au/GeophysicsMoho_Australia.zip',
+               'moho/usgs_na_au/GeophysicsMoho_USCanada_Australia.xml'],
+     'source': 'https://www.sciencebase.gov/catalog/item/61cdf5f9d34ed79293fc8712', 'doi': '10.5066/P970GDD5',
+     'used_by': 'independent crust thickness against CRUST1.0 (pass 122 onward)'},
+    {'key': 'moho_grad2009', 'name': 'Moho depth map of the European Plate (Grad, Tiira & ESC Working Group 2009), '
+                                     '0.1 deg netCDF with uncertainty',
+     'files': ['moho/europe_grad2009/Europe_moho_depth_2007.grd.gz', 'moho/europe_grad2009/Europe_moho_uncertainty_2007.grd.gz'],
+     'source': 'https://www.seismo.helsinki.fi/mohomap/', 'doi': '10.1111/j.1365-246X.2008.03919.x',
+     'used_by': 'independent crust thickness against CRUST1.0 (pass 122 onward; reliable inside 28-86 N, 40 W-70 E)'},
+    {'key': 'moho_ausmoho_points', 'name': 'AusMoho measured Moho points (Kennett et al. 2011; Moho-points19)',
+     'files': ['moho/ausmoho/Moho-points19.zip'],
+     'source': 'https://auspass.edu.au/research/AuSREM/AusMoho', 'doi': '10.25911/5cf751c17b3d4',
+     'used_by': 'independent crust thickness at measured points (pass 122 onward)'},
+    {'key': 'moho_alps_rf', 'name': 'Moho depths beneath the European Alps from receiver functions (ESSD 2023)',
+     'files': ['moho/alps_rf/moho_depths_all.csv'],
+     'source': 'https://zenodo.org/record/7695125',
+     'used_by': 'thick-crust check (pass 122 onward)'},
+    {'key': 'moho_szwillus2019', 'name': 'Global Moho depth from kriged active-source seismic data (Szwillus et al. '
+                                         '2019), Data Set S3, 1 deg, with uncertainty',
+     'files': ['moho/szwillus2019/jgrb53251-sup-0003-data_set_si-s03.txt'],
+     'source': 'https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2018JB016593 (Supporting Information, Data Set '
+               'S3; sha256 also recorded by github.com/compgeolab/szwillus-moho-depth)', 'doi': '10.1029/2018JB016593',
+     'used_by': 'global cross-check of crust thickness (shares source data with CRUST1.0)'},
 ]
 
 
