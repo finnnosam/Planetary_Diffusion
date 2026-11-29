@@ -19,12 +19,9 @@ datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed 
   +59 / +84; no terrain claim. The basement veto is `precheck-p115-basement/ocean_thin_net.py` (net of booked erosion).
 - **Pass 116 (diagnostic, user-asked, journal 162):** the late crust loss is booked erosion outrunning arcs; a 1 Gyr run
   stays clean, keeps 79% of its crystalline continent, plates 8 → 112, no new supercontinent (open problem 5).
-- **Pass 117 (journal 163):** the land's middle over its low side by column term against Earth: the Airy crust term
-  carries 355 of the 157 m excess. The low land is a coastal fringe on thin crust (81% within 150 km of water, Earth
-  45%); Earth's interior platforms on normal crust (thick lithosphere, sediment fill, a low residual) are missing.
-- **Pass 118 (evidence checkpoint, journal 164):** six observed replays (identical to the sweep) book the crust by
-  process on persistent parcels. The low land's thin crust has no single carrier: of the middle − low contrast
-  (5.59 km), subduction-zone changes 37%, rift stretching 22%, the start's own thin crust 20%, erosion 5%.
+- **Passes 117–118 (journals 163–164):** the land's lowest tenth is thin coastal crust (Airy term 355 of the 157 m
+  excess; 81% within 150 km of water, Earth 45%), with no single carrier (subduction-zone changes 37%, rifts 22%, the
+  start's thin crust 20%; observed replays identical to the sweep).
 - **Pass 119 (journal 165):** normal-crust (35–45 km) land's low tail stands 30 m (sem 21) above Earth's: fragile,
   decision 3. Reported lead: that land's median stands 166 m high on the dynamic field (+97 m where Earth's residual
   is −128) and thinner L (145 against 163 km), half Earth's sediment taking part back (the field thread, item 6).
