@@ -108,9 +108,10 @@ and writes the reasoning in the journal. Routine sweeps, tests and probes Claude
   Use the matching confirmation reference for confirmation seeds. Run fresh controls when a suitable reference
   is unavailable by retaining `--control` and omitting `--borrow-control`. Include `--identity` only when there
   is a reference to compare against.
-- The current default's references (pass 125: `merge_hidden` 'stack', with pass 115's overlap, plates and `therm_read`
-  'nearest') are `outputs/planet-calibration/sweep-20261129-105918/merge_hidden-stack` for development and
-  `outputs/planet-calibration/sweep-20261129-112544/merge_hidden-stack` for confirmation. The basement check is
+- The current default's references (pass 126: `isolated_hidden` 'keep' and `merge_hidden` 'stack', with pass 115's
+  overlap, plates and `therm_read` 'nearest') are
+  `outputs/planet-calibration/sweep-20261129-132032/isolated_hidden-keep` for development and
+  `outputs/planet-calibration/sweep-20261129-134835/isolated_hidden-keep` for confirmation. The basement check is
   `precheck-p115-basement/ocean_thin_net.py` (deficit below 7 km net of booked erosion), not pass 112's `ocean_thin.py`. Check [STATE](docs/planet-layer/STATE.md) for the adopted settings before choosing a reference.
 
 This PowerShell command replays the two-arm development comparison used to measure regular sweep wall time.

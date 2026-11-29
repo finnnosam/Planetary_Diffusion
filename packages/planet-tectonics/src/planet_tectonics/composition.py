@@ -473,6 +473,13 @@ class CompositionMixin:
             pl.under[own] = 0
             pl.under[hidden] += 1
             gone = hidden & (pl.under > p['hidden_steps'])
+            if p.get('isolated_hidden', 'consume') == 'keep' and gone.any():
+                # pass 126 (journal 179): a node due for consumption whose every raster neighbour is set and stays set is
+                # kept (plate_holes would refill it from a neighbour at once: consume-then-refill counted its crust twice)
+                nb = g.nbr
+                ok = nb >= 0
+                stay = pl.mask & ~gone
+                gone = gone & ~np.where(ok, stay[np.where(ok, nb, 0)], True).all(1)
             cc = gone & pl.cont & w['cont'][wn]
             np.add.at(dVc, wn[cc], pl.thick[cc].astype(np.float64)*a[cc])
             collided[wn[cc]] = True

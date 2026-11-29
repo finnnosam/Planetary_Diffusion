@@ -161,6 +161,41 @@ def test_merge_stacks_hidden_crust():
     assert abs((s1.ledger['merge']-s0.ledger['merge'])-vh) < 1e-6*vh
 
 
+def _hole_fills(rule, monkeypatch, steps=60):
+    """n 48, `steps` steps: the hole fills of nodes consumed in the same step (read from plate_holes' caller), those of
+    them enclosed only with a node set new this step, and the ledger's 'holes' entry."""
+    import sys
+    from planet_tectonics import composition, graphops
+    orig = graphops.plate_holes
+    refills, by_new = [], []
+
+    def wrapped(mask, nbr):
+        hole, src = orig(mask, nbr)
+        if hole.any():
+            loc = sys._getframe(1).f_locals
+            hn = np.flatnonzero(hole & loc['gone'])
+            nb = loc['g'].nbr[hn]
+            refills.append(hn.size)
+            by_new.append(int((np.where(nb >= 0, loc['new'][np.where(nb >= 0, nb, 0)], False)).any(1).sum()))
+        return hole, src
+    monkeypatch.setattr(composition, 'plate_holes', wrapped)
+    sim = P.PlateSim(CubeSphere(48), seed=3, params={'water_volume_km3': None, 'isolated_hidden': rule})
+    for _ in range(steps):
+        sim.step()
+    return sum(refills), sum(by_new), sim.ledger.get('holes', 0.)
+
+
+def test_isolated_hidden_nodes_are_kept_not_refilled(monkeypatch):
+    # pass 126 (journal 179): under 'consume' (as built) nodes consumed in a step are refilled by plate_holes in the same
+    # step (their crust booked out and copied back from a neighbour); under 'keep' a consumed node is refilled only
+    # when one of its neighbours was set new this step (the rule's stated exception)
+    n0, b0, h0 = _hole_fills('consume', monkeypatch)
+    n1, b1, h1 = _hole_fills('keep', monkeypatch)
+    assert n0 > 10*max(n1, 1)
+    assert n1 == b1
+    assert h1 < h0
+
+
 def test_sea_level_holds_the_water_inventory():
     g = CubeSphere(48)
     sim = P.PlateSim(g, seed=3, params={'erosion': False})

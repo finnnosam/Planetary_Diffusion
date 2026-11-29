@@ -649,6 +649,12 @@ PARAMS = {
     # tests on 2 of 3 with young-ocean offsets -356 / -307 m); 'node' reproduces the runs before it step by step
     'boundary_normal': 'ring',
     'hidden_steps': 3,             # overlapped crust is consumed only after this many steps under another plate
+    # isolated_hidden (pass 126, journal 179): a node due for consumption whose every raster neighbour is set and stays
+    # set. 'consume' (as built): consumed (booked out, mostly as collision volume) and refilled at once from a neighbour
+    # by plate_holes, counting its crust twice (0.88 of the 'holes' entry, +0.18 ... +0.37 km^3/yr on 1001-1006).
+    # 'keep': it keeps its column until a neighbour is consumed or unset. 'keep' adopted 29 Nov (defect fix; Isolated
+    # Hidden Sweep sweep-20261129-132032: every veto passes, the holes entry -88%; one-cell islands +36, the next problem)
+    'isolated_hidden': 'keep',
     # how a step's world increments return to the plate rasters (pass 107, journal 144; the trace of passes 105-106,
     # journal 143). 'read' (as built): each world node's increment goes to the plate node it read (the mean when two
     # world nodes read one), so the plate nodes no world node reads (~7% of continental nodes per step at n = 217) miss

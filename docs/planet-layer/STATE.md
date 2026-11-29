@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 29 Nov 2026, after pass 125 (journal 178).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 29 Nov 2026, after pass 126 (journal 179).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -23,18 +23,16 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Pass 124 (journal 177): `thickening_local_isostasy` built, off, not swept.** Seed 1033's pre-check failed V3
   (the merge term). On that seed the coast improved but the land's middle rose 340 → 568 m: belts at Airy erode a
   third as fast. Any future arm there needs the erosion and collapse terms fitted with the plate.
-- **Pass 125 (journal 178): `merge_hidden` 'stack' adopted (defect fix).** A merging plate's continental crust lying
-  under another plate (suture crust) was deleted with it: the whole merge loss, −0.03 … −0.24 km³/yr per seed, 4% of
-  the continent over 1 Gyr. It is now carried into the plate it lies under. Every veto passes on both seed sets;
-  terrain within the seeds' spread; highest node up to 8,187 m (seed 2005; watch the towers veto).
-- **Next (pass 126): the hole fill**, now the crust residual's largest term (+0.13 … +0.39 km³/yr per seed, +4.8% of
-  the continent over 1 Gyr): holes in a plate's raster are filled by copying a neighbour, in the ledger with no
-  process behind it. Trace where holes come from and what should fill them, rule first. Then a long pair (both
-  ledger fixes against the old default).
-  Behind it: test 3, the closed-basin comparison, the density–thickness relation from CRUST1.0's layer files
-  (`data/crust1/crust1.0/`, journal 176).
+- **Passes 125–126 (journals 178–179): two ledger defects fixed and adopted.** `merge_hidden` 'stack': a merging
+  plate's suture crust under another plate is carried into it, no longer deleted (−0.03 … −0.24 km³/yr per seed).
+  `isolated_hidden` 'keep': a node due for consumption inside its own plate keeps its column instead of being booked
+  out and refilled (+0.18 … +0.37). Both pass every veto on both seed sets; terrain within the seeds' spread. The
+  crust residual is now the update term alone (−0.07 … −0.17). Highest node up to 8,187 m once (seed 2005, pass 125).
+- **Next (pass 127): back to the land's high middle and its spread.** A measured density–thickness relation for
+  ordinary crust from CRUST1.0's layer files (`data/crust1/crust1.0/`, journal 176; type-assigned densities), rule
+  first; then test 3 and the closed-basin comparison. The long ledger pair (500 Myr+) waits (open problem 5 only).
 - A regular two-arm sweep borrowing five controls takes 23–25 min (launchers match `sweep-2026*`). Next pre-check
-  seed 1035. Last plate default change: pass 125 (`merge_hidden`). Seed 2001 was replayed once for
+  seed 1036. Last plate default change: pass 126 (`isolated_hidden`). Seed 2001 was replayed once for
   integrity (pass 115, user's leave) and stays a confirmation seed. Independent review done 28 Nov (`docs/review/2026-11-28-review.md`); next ~pass 136.
 
 ## The model
@@ -44,13 +42,13 @@ run): n = 217 (46 km), 1 Myr steps, 250 Myr from a supercontinent; values' sourc
 Since pass 112 the world reads the plate rasters by conservative remapping ('overlap'; thermal age at the nearest plate
 node since 115). The return is material-aware and closed per plate; the rift strains by the opened area. Elevation:
 thickened crust, its densified root and sediment on a Te 30 km plate; thinned crust, L and the field local.
-Merges carry the merging plate's
-hidden crust into the plate above (pass 125). Old runs read with `crust_review.PREDATING`.
+Merges carry hidden suture crust into
+the plate above; isolated hidden nodes keep their column (passes 125–126). Old runs read with `crust_review.PREDATING`.
 
 ## Scorecard against Earth (headline)
 
-Window rows: six development seeds, mean over the saved snapshots −40 … 0 Myr, pass 115's default; pass 125's merge fix moves
-none of them beyond the seeds' spread (`sweep-20261128-125543/therm_read-nearest`, `reviews/geography.txt`, `column_pair.txt`); in brackets C (pass 112's
+Window rows: six development seeds, mean over the saved snapshots −40 … 0 Myr, pass 115's default; passes 125–126's ledger fixes
+move none of them beyond the seeds' spread (`sweep-20261128-125543/therm_read-nearest`, `reviews/geography.txt`, `column_pair.txt`); in brackets C (pass 112's
 default) on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 27 Nov review on A, not yet re-read.
 
 | Measure | Model | Earth | |
