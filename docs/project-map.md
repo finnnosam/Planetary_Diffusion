@@ -108,7 +108,7 @@ working scripts: they live on the user's disk only and are not published (`.giti
 | `etopo_10m.tif` | ETOPO 2022 at 10′ (from the generator's `upstream/data/global`): the old 20 km toy data set |
 | `tectonicplates-master/` | Bird 2003: plates, boundaries, poles, orogens (orogen zones = Earth's young belts for erodibility) |
 | `octopus/crn_int_basins.json` | OCTOPUS v2.3 ¹⁰Be basin-averaged erosion rates (5,376 basins, polygons, EPSG:4326) |
-| `crust1/` | CRUST1.0 thickness, sediment, crust types; summary `crust1-continental-summary.json` |
+| `crust1/` | CRUST1.0 thickness, sediment, crust types; summary `crust1-continental-summary.json`; the full eight-layer model (`crust1.0/crust1.bnds`, `.rho`, `.vp`, `.vs`; journal 176) |
 | `EarthByte/` | Seton et al. 2020 ocean-floor age and spreading grids (`Grids/`: `age.2020.1.GTS2012.2m.grd` is classic netCDF, read by `scripts.earth_seafloor_age`; the `.nc` files are netCDF-4 / HDF5) and the Müller et al. 2019 rotation / isochron / ridge feature files (`FeatureData/`, GPlates `.rot` / `.gpml`, not read yet) |
 | `GlobSed/` | GlobSed total sediment thickness (Straume et al. 2019): `V3/GlobSed_package3/ArcGIS_ascii/globsed-v3.asc` (read by `scripts.earth_sediment`; the `.nc` files are HDF5) |
 | `RiverATLAS_Data_v10_shp/` | drainage validation (not used yet) |

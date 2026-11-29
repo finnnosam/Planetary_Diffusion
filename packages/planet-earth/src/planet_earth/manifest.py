@@ -28,7 +28,15 @@ DATASETS = [
      'files': ['crust1/crsthk.xyz', 'crust1/sedthk.xyz', 'crust1/CNtype1-1.txt', 'crust1/CNtype1_key.txt'],
      'source': 'https://igppweb.ucsd.edu/~gabi/crust1.html',
      'used_by': 'continental crust thickness, margins, crust types (planet_reviews.crust_review, margin_width, interior_probe)'},
-    {'key': 'crust1_summary', 'name': 'CRUST1.0 continental summary (derived on 23 Oct 2026, not a download)',
+    {'key': 'crust1_layers', 'name': 'CRUST1.0 full model: eight layers per 1 degree cell (boundaries, vp, vs, rho; '
+                                     'Laske et al. 2013)',
+     'files': ['crust1/crust1.0/crust1.bnds', 'crust1/crust1.0/crust1.rho', 'crust1/crust1.0/crust1.vp',
+               'crust1/crust1.0/crust1.vs', 'crust1/crust1.0/readme'],
+     'source': 'https://igppweb.ucsd.edu/~gabi/crust1.html (crust1.0.tar.gz, unpacked; the checksums pin this copy)',
+     'note': 'bnds: tops of water, ice, three sediments, three crystalline layers, and the Moho (km, negative down); its '
+             'crust (bottom of water to Moho) and sediment match crsthk.xyz / sedthk.xyz exactly (29 Nov)',
+     'used_by': 'the column density against crust thickness on ordinary crust (journal 176)'},
+    {'key': 'crust1_summary','name': 'CRUST1.0 continental summary (derived on 23 Oct 2026, not a download)',
      'files': ['crust1/crust1-continental-summary.json'], 'derived': True,
      'source': 'computed from CRUST1.0 crsthk.xyz and CNtype1-1.txt (continental types, cos-latitude weights)',
      'used_by': 'planet_reviews.crust_review (Earth line), tests/test_crust_reviews.py'},

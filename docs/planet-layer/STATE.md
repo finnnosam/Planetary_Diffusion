@@ -33,8 +33,8 @@ keep their raw definition; both readings are recomputed when an earlier decision
   its control (towers are the risk: the collapse flow was fitted with flexure on), then the sweep on 1001–1006 with the
   prediction written first (spread, middle, holes / islands / crossings, shore step) and 2001–2006 if adopted for
   terrain. Behind it: test 3 (the start's inherited CRUST1.0 quantiles) and the closed-basin comparison. A measured
-  density–thickness relation for ordinary crust needs CRUST1.0's layer files (`crust1.bnds`, `crust1.rho`): the
-  user's download, asked 29 Nov.
+  density–thickness relation for ordinary crust can now be read from CRUST1.0's layer files (`data/crust1/crust1.0/`,
+  journal 176; type-assigned densities, not independent), rule first, after the arm.
 - A regular two-arm sweep borrowing five controls takes 23–25 min (launchers match `sweep-2026*`). Next pre-check
   seed 1033. Last plate default change: pass 115. Seed 2001 was replayed once for integrity (pass 115, user's leave)
   and stays a confirmation seed. Independent review done 28 Nov (`docs/review/2026-11-28-review.md`); next ~pass 136.
