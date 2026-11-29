@@ -320,3 +320,5 @@ Pass 124 (29 Nov, journal 177): PARAMS `thickening_local_isostasy` (False; `surf
 Pass 125 (29 Nov, journal 178): PARAMS `merge_hidden` 'stack' (default; `EventsMixin._carry_hidden`), test `test_merge_stacks_hidden_crust`. Probes `outputs/planet-calibration/precheck-p125-merge/`: `merge_trace.py` (one observed replay: each merge's crust change split into hidden, ocean, sampling and fill), `run_all.py` (eight replays), `read_merge.py` (the shares against journal 178's rule).
 
 Pass 126 (29 Nov, journal 179): PARAMS `isolated_hidden` 'keep' (default; `composition._update_rasters` pass 1), test `test_isolated_hidden_nodes_are_kept_not_refilled`. Probes `outputs/planet-calibration/precheck-p126-holes/`: `hole_trace.py` (one observed replay: each hole fill's crust by how the hole came about), `run_all.py`, `read_holes.py`.
+
+Pass 127 (29 Nov, journal 180): no default changed. `outputs/planet-calibration/precheck-p127-layers/layered_law.py`: the column law on Earth's columns with CRUST1.0's layered crystalline density (`crust1.bnds`, `crust1.rho`), local and flexed, against pass 123's 'pressure' law (instrumented slopes, spread, thick roots).

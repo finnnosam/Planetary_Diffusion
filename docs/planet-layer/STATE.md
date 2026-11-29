@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 29 Nov 2026, after pass 126 (journal 179).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 29 Nov 2026, after pass 127 (journal 180).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -17,20 +17,20 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov).
-- **Recent:** passes 117–121: the lowest land is thin coastal crust from margin rules at Earth's rates. Passes
-  122–123 (Astra's tests 1–2): on Earth's columns the model's flexed law is too steep on ordinary crust and twice too
-  wide (IQR 1,450 against 655 m; local Airy cuts the excess 58%); thick roots undecided.
-- **Pass 124 (journal 177): `thickening_local_isostasy` built, off, not swept.** Seed 1033's pre-check failed V3
-  (the merge term). On that seed the coast improved but the land's middle rose 340 → 568 m: belts at Airy erode a
-  third as fast. Any future arm there needs the erosion and collapse terms fitted with the plate.
+- **Recent:** passes 122–123 (Astra's tests 1–2): on Earth's columns the model's flexed law is too steep on
+  ordinary crust and twice too wide (IQR 1,450 against 655 m). Pass 124: thickened crust at local Airy built, off, not
+  swept (pre-check V3; belts at Airy erode a third as fast and the land's middle rose on seed 1033).
 - **Passes 125–126 (journals 178–179): two ledger defects fixed and adopted.** `merge_hidden` 'stack': a merging
   plate's suture crust under another plate is carried into it, no longer deleted (−0.03 … −0.24 km³/yr per seed).
   `isolated_hidden` 'keep': a node due for consumption inside its own plate keeps its column instead of being booked
   out and refilled (+0.18 … +0.37). Both pass every veto on both seed sets; terrain within the seeds' spread. The
   crust residual is now the update term alone (−0.07 … −0.17). Highest node up to 8,187 m once (seed 2005, pass 125).
-- **Next (pass 127): back to the land's high middle and its spread.** A measured density–thickness relation for
-  ordinary crust from CRUST1.0's layer files (`data/crust1/crust1.0/`, journal 176; type-assigned densities), rule
-  first; then test 3 and the closed-basin comparison. The long ledger pair (500 Myr+) waits (open problem 5 only).
+- **Pass 127 (journal 180):** CRUST1.0's layered density does not explain the too-steep law: its marginal density
+  on ordinary crust is 2,846 kg/m³, the model's. Left: support not captured by the compensation, or shared thickness
+  errors.
+- **Next (pass 128): test 3, what the start inherits.** On saved start columns, replace only the CRUST1.0 target
+  quantiles with independently supported ones (ranks, L, sediment kept); read the immediate spread change, then the
+  thickness–L relation at start and end. Rule first. Then the closed-basin comparison. The long ledger pair waits.
 - A regular two-arm sweep borrowing five controls takes 23–25 min (launchers match `sweep-2026*`). Next pre-check
   seed 1036. Last plate default change: pass 126 (`isolated_hidden`). Seed 2001 was replayed once for
   integrity (pass 115, user's leave) and stays a confirmation seed. Independent review done 28 Nov (`docs/review/2026-11-28-review.md`); next ~pass 136.
