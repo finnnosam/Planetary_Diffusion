@@ -24,13 +24,16 @@ datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed 
   forearc erosion (35% each), rifts 22%. Both margin rules run at Earth's rate per unit of consumed ocean, and the
   back-arc's thin crust matches Earth's (excess 0.175 / 0.185). Normal-crust land's middle stands 166 m high on the
   dynamic field (+97 m where Earth's residual is −128) and thinner L (145 against 163 km): the support side is the lead.
-- **Next: the independent review** (CLAUDE.md; passes 116–121 without progress on the target), a fresh subagent
-  reading code and data before STATE and the journal; its findings go to the user. Earth map: `precheck-earth-map/`.
+- **Third independent review done (journal 168, `docs/review/2026-11-28-review.md`):** the column law on Earth's own
+  columns spreads land heights 1.5× too wide; one-cell holes are closed pits counted as seas; erosion keeps ~70% of
+  the coast's grid-scale noise on frozen plates. **Waiting on the user:** whether geography reads inland depressions
+  as lakes at their spill level on both surfaces. Next either way: the column on Earth as a standing review (rule
+  first; settle pass 77's L-removed slope against the review's p5c), then one column arm from measurement.
 - Speed: a regular two-arm, six-seed sweep with five borrowed controls takes about 23–25 minutes. Launchers must
   match `sweep-2026*` in `:latest` (gotchas).
 - Next unused pre-check seed: 1033. Last default change to the plate layer: pass 115 (`therm_read`). Confirmation seed
   2001 was replayed once for integrity only (pass 115, user's leave); it stays a confirmation seed.
-- Independent review: done 27 Nov (`docs/review/2026-11-27-review.md`); due now (after pass 121).
+- Independent review: done 28 Nov (`docs/review/2026-11-28-review.md`); next by about pass 136.
 
 ## The model
 
