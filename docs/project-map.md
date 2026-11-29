@@ -322,3 +322,5 @@ Pass 125 (29 Nov, journal 178): PARAMS `merge_hidden` 'stack' (default; `EventsM
 Pass 126 (29 Nov, journal 179): PARAMS `isolated_hidden` 'keep' (default; `composition._update_rasters` pass 1), test `test_isolated_hidden_nodes_are_kept_not_refilled`. Probes `outputs/planet-calibration/precheck-p126-holes/`: `hole_trace.py` (one observed replay: each hole fill's crust by how the hole came about), `run_all.py`, `read_holes.py`.
 
 Pass 127 (29 Nov, journal 180): no default changed. `outputs/planet-calibration/precheck-p127-layers/layered_law.py`: the column law on Earth's columns with CRUST1.0's layered crystalline density (`crust1.bnds`, `crust1.rho`), local and flexed, against pass 123's 'pressure' law (instrumented slopes, spread, thick roots).
+
+Pass 128 (29 Nov, journal 181): no default changed. `outputs/planet-calibration/precheck-p128-start/start_inherit.py`: CRUST1.0's reliability on the stable domain against the independent Moho sets (k = √(cov/var)), the starts of 1001–1006 with the stable quantiles narrowed by k, and the L–thickness slope at the start and at 0 Myr.
