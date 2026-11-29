@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 28 Nov 2026, after pass 118 (journal 164).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 28 Nov 2026, after pass 119 (journal 165).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -25,8 +25,13 @@ datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed 
 - **Pass 118 (evidence checkpoint, journal 164):** six observed replays (identical to the sweep) book the crust by
   process on persistent parcels. The low land's thin crust has no single carrier: of the middle − low contrast
   (5.59 km), subduction-zone changes 37%, rift stretching 22%, the start's own thin crust 20%, erosion 5%.
-- **Next (pass 119, by pass 118's rule): why normal 35–45 km land crust stands high.** Its low tail split by column
-  term (lithosphere, field and flexure, sediment) against Earth's 35–45 km land on the same law, rule first.
+- **Pass 119 (journal 165):** normal-crust (35–45 km) land's low tail stands 30 m (sem 21) above Earth's: fragile,
+  decision 3. Reported lead: that land's median stands 166 m high on the dynamic field (+97 m where Earth's residual
+  is −128) and thinner L (145 against 163 km), half Earth's sediment taking part back (the field thread, item 6).
+- **Next (pass 120, by pass 119's rule): split the subduction zone's rules on thin land** (arc addition, forearc
+  subduction erosion, margin shortening's moved crust, back-arc extension; −7.3 km together on land < 30 km), on the
+  observed replay (`precheck-p118-crust/crust_budget.py`), rule first. If it ends without an arm, run the independent
+  review next (four passes without progress on the target), with the field's placement as a question.
 - Speed: a regular two-arm, six-seed sweep with five borrowed controls takes about 23–25 minutes. Launchers must
   match `sweep-2026*` in `:latest` (gotchas).
 - Next unused pre-check seed: 1033. Last default change to the plate layer: pass 115 (`therm_read`). Confirmation seed
@@ -74,7 +79,7 @@ default) on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 2
 
 1. **The land's middle stands high and the interiors have lost their lowlands.** Pass 117 traced it to the low side's
    crust: the lowest land is thin coastal crust, and interior lowlands on normal crust are missing. Pass 118: that thin
-   crust has no single carrier; pass 119 reads the normal crust's height (above). Thickening through Lamb's flat stretches
+   crust has no single carrier. Pass 119: normal-crust land's middle stands high on the field and thin L (lead). Thickening through Lamb's flat stretches
    (+13 km of mean L from collisions) is still real; read it with the spread.
 2. **Rough coastlines and missing inland lowlands.** C moved every "where it is" measure toward Earth (holes −49%,
    crossings −19%, low flat interior +3.8 points, far low land +6.6 on 2001–2006), but the gaps stay large (above).
