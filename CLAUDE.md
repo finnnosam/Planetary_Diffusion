@@ -161,4 +161,4 @@ $reference = "outputs\planet-calibration\sweep-20261127-192554\$control"
   the plates' opened area"; the reasoning lives in the journal). Then push it to `origin main` (user, 26 Nov: every commit is pushed). The
   repo is public, so before pushing check that the commit holds only tracked kinds of file (no data, runs, arrays or
   secrets); if a push fails, say so to the user rather than forcing it.
-- One session can run a long time; a new one helps mainly when the work changes direction.
+- Recommend a new session when length becomes a detriment rather than an advantage.
