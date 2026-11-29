@@ -24,11 +24,11 @@ datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed 
   forearc erosion (35% each), rifts 22%. Both margin rules run at Earth's rate per unit of consumed ocean, and the
   back-arc's thin crust matches Earth's (excess 0.175 / 0.185). Normal-crust land's middle stands 166 m high on the
   dynamic field (+97 m where Earth's residual is −128) and thinner L (145 against 163 km): the support side is the lead.
-- **Third independent review done (journal 168, `docs/review/2026-11-28-review.md`):** the column law on Earth's own
-  columns spreads land heights 1.5× too wide; one-cell holes are closed pits counted as seas; erosion keeps ~70% of
-  the coast's grid-scale noise on frozen plates. **Waiting on the user:** whether geography reads inland depressions
-  as lakes at their spill level on both surfaces. Next either way: the column on Earth as a standing review (rule
-  first; settle pass 77's L-removed slope against the review's p5c), then one column arm from measurement.
+- **Third independent review (journals 168–169):** the assembled column, applied to Earth, predicts land heights 1.5×
+  too wide (the cause is not yet separated); one-cell holes may be a water convention. **Waiting on the user:** (a) add
+  "distance to marine water" (spill level) beside the raw reading; (b) an independent Moho download for Astra's tests 1
+  and 3. **Next (pass 122), needing neither:** Astra's test 2 (densification × L cap × four lithosphere products,
+  30–45 and 55–80 km apart) and the closed-basin comparison, each static and rule first.
 - Speed: a regular two-arm, six-seed sweep with five borrowed controls takes about 23–25 minutes. Launchers must
   match `sweep-2026*` in `:latest` (gotchas).
 - Next unused pre-check seed: 1033. Last default change to the plate layer: pass 115 (`therm_read`). Confirmation seed
