@@ -132,6 +132,35 @@ def test_merge_keeps_continental_volume():
     sim.step()
 
 
+def _merge_with_hidden(rule):
+    """n 48: the largest two plates, and a patch of the smaller plate's raster made continental (30 km, 500 m of
+    sediment) at nodes whose world position the larger plate owns (hidden under it); then merge."""
+    g = CubeSphere(48)
+    sim = P.PlateSim(g, seed=3, params={'erosion': False, 'mantle': False, 'merge_hidden': rule})
+    sim.step()
+    big, small = sorted(sim.plates, key=lambda q: -(sim.owner == q.id).sum())[:2]
+    own = sim.owner[sim._forward_nodes(small)]
+    patch = np.flatnonzero(own == big.id)[:40]
+    small.mask[patch] = True; small.cont[patch] = True
+    small.thick[patch] = 30000.; small.sed[patch] = 500.; small.rock[patch] = 0.
+    vh = float((g.area[patch]*30000.).sum()); sh = float((g.area[patch]*500.).sum())
+    sim.merge(big, small)
+    return sim, vh, sh, patch.size
+
+
+def test_merge_stacks_hidden_crust():
+    # pass 125 (journal 178): under 'stack' the small plate's continental crust hidden under the big plate is carried
+    # into the big plate's raster; under 'drop' (as built) it is deleted with the small plate
+    s0, vh, sh, n = _merge_with_hidden('drop')
+    s1, vh1, sh1, n1 = _merge_with_hidden('stack')
+    assert n == n1 >= 20 and vh == vh1
+    dv = s1.continental_volume()-s0.continental_volume()
+    ds = s1.continental_sediment_volume()-s0.continental_sediment_volume()
+    assert abs(dv-vh) < 1e-6*vh
+    assert abs(ds-sh) < 1e-6*sh
+    assert abs((s1.ledger['merge']-s0.ledger['merge'])-vh) < 1e-6*vh
+
+
 def test_sea_level_holds_the_water_inventory():
     g = CubeSphere(48)
     sim = P.PlateSim(g, seed=3, params={'erosion': False})

@@ -448,6 +448,13 @@ PARAMS = {
     # become one plate (as India is joining Eurasia); the smaller plate's crust moves into the larger plate's frame
     'merge_contact_km': 1000., 'merge_after_myr': 40.,
     'merge_max_ratio': .35, 'merge_max_area_mkm2': 150.,   # docking: a smaller block onto a bigger one, size-capped
+    # merge_hidden (pass 125, journal 178): the merging small plate's continental crust that lies under another plate
+    # (suture crust, 32-41 km thick, almost all under the plate it merges into). 'drop' (as built): deleted with the
+    # small plate, 101-118% of the ledger's merge loss on 1001-1006 (-0.03 ... -0.21 km^3/yr). 'stack': carried into
+    # that plate's raster at its world position (stacked on continental crust, taking oceanic or empty nodes, as _weld).
+    # 'stack' adopted 29 Nov (defect fix; Merge Hidden Sweep sweep-20261129-105918: every veto passes, the merge entry
+    # +0.006 ... +0.028 km^3/yr; terrain within the seeds' spread)
+    'merge_hidden': 'stack',
     # plate pieces (item B-b, thirty-seventh pass). A plate's world territory can fall into separate pieces (a plate
     # growing inside another cuts its host in two; overrides at trenches); with 'shared' (as built) every piece keeps
     # the plate's one Euler pole, thousands of km away: 6-13% of the surface at 0 Myr, 35-53% of all boundary and half

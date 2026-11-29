@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 29 Nov 2026, after pass 124 (journal 177).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 29 Nov 2026, after pass 125 (journal 178).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -17,25 +17,25 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov).
-- **Recent:** pass 115 adopted `therm_read` 'nearest'; passes 117–121: the lowest land is thin coastal crust from
-  margin rules at Earth's rates; independent Moho on the grid (journals 171, 173); pass 122: test 1 undecided.
-- **Pass 123 (journal 175), Astra's test 2:** on Earth's columns the model's flexed law is too steep on ordinary
-  crust (−113 / −77 m/km; no listed term explains it) and twice too wide (IQR 1,450 against 655 m; local Airy cuts
-  the excess 58%). Thick roots: nothing decided.
-- **Pass 124 (journal 177): `thickening_local_isostasy` built, off, not swept.** It puts thickened crust and its
-  densified root at local Airy. The pre-check on seed 1033 fails V3 on the arm (crust residual −0.27 against −0.08
-  km³/yr, in the merge term), so by the rule the sweep did not run (`Thick Local Sweep.cmd` kept, marked not run).
-  On that seed the coast improves, but the land's middle rises 340 → 568 m: belts at Airy erode a third as fast and
-  crust over 45 km grows 0.110 → 0.173. In the running model the plate's tall belts also keep the crust thin through
-  erosion. Any future arm there needs the erosion and collapse terms fitted with the plate.
-- **Next (pass 125): the merge term**, the failing veto. Continental crust goes unbooked when plates merge, on every
-  control seed (−0.03 … −0.24 km³/yr over the whole run) and more under thicker crust. Trace which merge step loses
-  crystalline volume and whether it scales with the thickness that meets, rule first. It is an integrity defect in
-  today's default too. Behind it: test 3, the closed-basin comparison, and the density–thickness relation from
-  CRUST1.0's layer files (`data/crust1/crust1.0/`, journal 176; type-assigned densities), rule first.
+- **Recent:** passes 117–121: the lowest land is thin coastal crust from margin rules at Earth's rates. Passes
+  122–123 (Astra's tests 1–2): on Earth's columns the model's flexed law is too steep on ordinary crust and twice too
+  wide (IQR 1,450 against 655 m; local Airy cuts the excess 58%); thick roots undecided.
+- **Pass 124 (journal 177): `thickening_local_isostasy` built, off, not swept.** Seed 1033's pre-check failed V3
+  (the merge term). On that seed the coast improved but the land's middle rose 340 → 568 m: belts at Airy erode a
+  third as fast. Any future arm there needs the erosion and collapse terms fitted with the plate.
+- **Pass 125 (journal 178): `merge_hidden` 'stack' adopted (defect fix).** A merging plate's continental crust lying
+  under another plate (suture crust) was deleted with it: the whole merge loss, −0.03 … −0.24 km³/yr per seed, 4% of
+  the continent over 1 Gyr. It is now carried into the plate it lies under. Every veto passes on both seed sets;
+  terrain within the seeds' spread; highest node up to 8,187 m (seed 2005; watch the towers veto).
+- **Next (pass 126): the hole fill**, now the crust residual's largest term (+0.13 … +0.39 km³/yr per seed, +4.8% of
+  the continent over 1 Gyr): holes in a plate's raster are filled by copying a neighbour, in the ledger with no
+  process behind it. Trace where holes come from and what should fill them, rule first. Then a long pair (both
+  ledger fixes against the old default).
+  Behind it: test 3, the closed-basin comparison, the density–thickness relation from CRUST1.0's layer files
+  (`data/crust1/crust1.0/`, journal 176).
 - A regular two-arm sweep borrowing five controls takes 23–25 min (launchers match `sweep-2026*`). Next pre-check
-  seed 1034. Last plate default change: pass 115. Seed 2001 was replayed once for integrity (pass 115, user's leave)
-  and stays a confirmation seed. Independent review done 28 Nov (`docs/review/2026-11-28-review.md`); next ~pass 136.
+  seed 1035. Last plate default change: pass 125 (`merge_hidden`). Seed 2001 was replayed once for
+  integrity (pass 115, user's leave) and stays a confirmation seed. Independent review done 28 Nov (`docs/review/2026-11-28-review.md`); next ~pass 136.
 
 ## The model
 
@@ -44,12 +44,13 @@ run): n = 217 (46 km), 1 Myr steps, 250 Myr from a supercontinent; values' sourc
 Since pass 112 the world reads the plate rasters by conservative remapping ('overlap'; thermal age at the nearest plate
 node since 115). The return is material-aware and closed per plate; the rift strains by the opened area. Elevation:
 thickened crust, its densified root and sediment on a Te 30 km plate; thinned crust, L and the field local.
-Old runs read with `crust_review.PREDATING`.
+Merges carry the merging plate's
+hidden crust into the plate above (pass 125). Old runs read with `crust_review.PREDATING`.
 
 ## Scorecard against Earth (headline)
 
-Window rows: six development seeds, mean over the saved snapshots −40 … 0 Myr, **the new default**
-(`sweep-20261128-125543/therm_read-nearest`, `reviews/geography.txt`, `column_pair.txt`); in brackets C (pass 112's
+Window rows: six development seeds, mean over the saved snapshots −40 … 0 Myr, pass 115's default; pass 125's merge fix moves
+none of them beyond the seeds' spread (`sweep-20261128-125543/therm_read-nearest`, `reviews/geography.txt`, `column_pair.txt`); in brackets C (pass 112's
 default) on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 27 Nov review on A, not yet re-read.
 
 | Measure | Model | Earth | |

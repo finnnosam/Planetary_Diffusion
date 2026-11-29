@@ -114,7 +114,9 @@ class EventsMixin:
         if self.p['continental_sediment']:
             np.add.at(big.sed, k[both], small.sed[j[both]])
             np.add.at(big.rock, k[both], small.rock[j[both]])
-        a_big, a_small = g.area[self.owner == big.id].sum(), g.area[self.owner == small.id].sum()
+        if self.p.get('merge_hidden', 'drop') == 'stack':
+            self._carry_hidden(small)
+        a_big, a_small =g.area[self.owner == big.id].sum(), g.area[self.owner == small.id].sum()
         self._set_omega(big, (self._omega_vec(big)*a_big+self._omega_vec(small)*a_small)/(a_big+a_small))
         self.owner = np.where(self.owner == small.id, big.id, self.owner)
         self.plates = [q for q in self.plates if q is not small]
@@ -122,6 +124,45 @@ class EventsMixin:
         self.sed_ledger['merge'] += self.continental_sediment_volume()-vs0
         self.events.append({'t': self.t, 'kind': 'merge', 'plate': int(big.id), 'merged': int(small.id),
                             'area_mkm2': float(a_small/1e12)})
+
+
+    def _carry_hidden(self, small):
+        """merge_hidden 'stack' (pass 125, journal 178): before `small` is deleted, each of its continental nodes whose
+        world position another plate P owns (crust underthrust at the suture, almost all under the plate it merges into)
+        goes into P's raster at that world position (P's node nearest the small node's world position in P's frame, the
+        forward map's inverse). On P's continental crust it stacks (thickness, sediment, lithified sediment); on P's
+        oceanic crust or an empty node it takes the node (every field), as _weld does. Several small nodes on one P node:
+        the first takes or stacks, the rest stack. Volumes carry through the change of node area (x a(j) / a(k))."""
+        g = self.g
+        own = self.owner[self._forward_nodes(small)]
+        hid = np.flatnonzero(small.mask & small.cont & (own != small.id) & (own >= 0))
+        if not hid.size:
+            return
+        byid = {q.id: q for q in self.plates}
+        names = ('cont', 'thick', 'born', 'orog', 'sed', 'slab', 'therm', 'rock')
+        for pid in np.unique(own[hid]):
+            P = byid.get(int(pid))
+            if P is None or P is small:
+                continue
+            js = hid[own[hid] == pid]
+            kp = fields.nearest_nodes(g, (g.xyz[js]@small.Q.T)@P.Q)
+            f = g.area[js]/g.area[kp]
+            first = np.zeros(js.size, bool)
+            first[np.unique(kp, return_index=True)[1]] = True
+            take = first & ~(P.mask[kp] & P.cont[kp])
+            kt, jt = kp[take], js[take]
+            for name in names:
+                getattr(P, name)[kt] = getattr(small, name)[jt]
+            for name in ('thick', 'sed', 'rock'):
+                arr = getattr(P, name)
+                arr[kt] = (getattr(small, name)[jt]*f[take]).astype(arr.dtype)
+            P.mask[kt] = True
+            P.under[kt] = 0
+            st = ~take
+            np.add.at(P.thick, kp[st], (small.thick[js[st]]*f[st]).astype(P.thick.dtype))
+            if self.p['continental_sediment']:
+                np.add.at(P.sed, kp[st], (small.sed[js[st]]*f[st]).astype(P.sed.dtype))
+                np.add.at(P.rock, kp[st], (small.rock[js[st]]*f[st]).astype(P.rock.dtype))
 
 
     # ------------------------------------------------------------------ plate pieces (B-b)
