@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 28 Nov 2026, after pass 115 (journals 160–161).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 28 Nov 2026, after pass 116 (journal 162).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -22,7 +22,10 @@ datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed 
   booked erosion of a young rift's ridge crust standing above sea (−485 km³; 0 on the other 23 runs), not the return.
   The basement veto is now `precheck-p115-basement/ocean_thin_net.py` (deficit net of booked erosion; return's clamp 0),
   and it passes on every seed of both sets.
-- **Next (pass 116): the land's middle stands high and the interiors lost their lowlands.** Under the new default the
+- **Pass 116 (diagnostic, asked by the user):** the late crust loss is booked crystalline erosion outrunning arc
+  addition and sediment return. A 1 Gyr run on today's default (`Billion Year Run.cmd`, seed 1001) stays clean, keeps
+  79% of its crystalline continent, multiplies its plates 8 → 112 and never re-forms a supercontinent (open problem 5).
+- **Next (pass 117): the land's middle stands high and the interiors lost their lowlands.** Under the new default the
   land median is 536 m (Earth 380; `three_factor`: the spread term carries 88% of the excess), the land on the datum
   stands 100–280 m above Earth's from the 3% to the 14% rank, and low land among far land is 6.1% (Earth 19.4). Split
   the land's height above its median by column term, paired against Earth's column on the same law
@@ -72,7 +75,7 @@ default) on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 2
 
 ## Open problems (plate stage), in order
 
-1. **The land's middle stands high and the interiors have lost their lowlands** (pass 116, above). The datum level
+1. **The land's middle stands high and the interiors have lost their lowlands** (pass 117, above). The datum level
    is back at A's, so the excess is in the spread of heights, not the level. Thickening through Lamb's flat stretches
    (+13 km of mean L from collisions) is still real; read it with the spread.
 2. **Rough coastlines and missing inland lowlands.** C moved every "where it is" measure toward Earth (holes −49%,
@@ -88,8 +91,11 @@ default) on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 2
 4. **The ocean basin.** Too much young floor while ridge length matches Earth's. Integrate normal opening × ridge
    length against the created area and the age cohorts first. The deep floor is too smooth within age: a separate
    problem, with no further age–depth fit. All ocean–ocean convergence is trench (instant initiation).
-5. **Late crust loss in long runs**: a lifetime constraint of its own. Book collision, rifting and sediment-to-crust
-   conversions by interval on the two 500 Myr series (both run on the old default A) before any longer run.
+5. **Long runs** (pass 116, journal 162). The crust loss is booked: crystalline erosion rises with the collisions while
+   arcs add about a third of Earth's ~3 km³/yr (−3% at 250 Myr, −21% at 1 Gyr on today's default). Plates multiply
+   without bound (8 → 112 in 1 Gyr), and nothing gathers continents once the breakup schedule holds Earth's present rate.
+   Self-made lithosphere stays thin within 1 Gyr (the age table's shape). Leads, nothing built: arc crustal addition
+   against Earth's, the split and piece rules against merging, what closes oceans. 2.7 Gyr needs a secular model (user).
 6. Parked: the dynamic topography's placement; the passive edge (0.56× Earth's length) and the breakup lottery; the
    plate pieces' T2 / T3 / T4 marked FAIL under C (scored).
 
