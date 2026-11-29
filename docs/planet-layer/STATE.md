@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 28 Nov 2026, after pass 122 (journal 174).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 29 Nov 2026, after pass 123 (journal 175).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -17,33 +17,36 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov).
-- **Recent:** pass 115 adopted `therm_read` 'nearest' (basement veto `precheck-p115-basement/ocean_thin_net.py`);
-  passes 117–121: the lowest land is thin coastal crust from margin rules at Earth's rates; normal-crust land's middle
-  stands 166 m high, mostly on thinner L (journals 163–169). Third review (journals 168–169): the column on Earth's
-  columns spreads land heights 1.5× too wide. Marine-water reading added (journal 170). Independent Moho on the grid,
-  `outputs/planet-reference/moho-independent-n217.npz` (journals 171, 173; 48.7% of Earth's 30–45 km land, 63.6% of
-  its 55–80 km land, mostly maps).
-- **Pass 122 (journal 174), Astra's test 1:** undecided. Sorting by an independent Moho removes most of p5c's
-  too-steep residual trend on the lower 48's low cells (R 0.27) but not on Australia's measured points (0.71); with
-  the independent estimate's own noise allowed for (post hoc), the measured points keep the whole slope. Observed
-  height rises 10–40 m/km on ordinary crust against the law's 70–90 m/km.
-- **Next (pass 123), static, rule first:** Astra's test 2 (densification × L cap × four lithosphere products, 30–45
-  and 55–80 km apart, with the thick-root data, saying how much rests on points against maps), with the attenuation
-  factor λ and R / λ standard (`gotchas.md`); then the closed-basin comparison; then test 3 (the start's inherited
-  CRUST1.0 quantiles).
+- **Recent:** pass 115 adopted `therm_read` 'nearest'. Passes 117–121: the lowest land is thin coastal crust from
+  margin rules at Earth's rates (journals 163–169). Third review (168–169); marine-water reading (170); independent
+  Moho on the grid, `outputs/planet-reference/moho-independent-n217.npz` (171, 173). Pass 122 (174), Astra's test 1:
+  undecided whether CRUST1.0's thickness errors make the law look too steep.
+- **Pass 123 (journal 175), Astra's test 2, with the model's own Te 30 km plate added:** on Earth's columns the
+  model's law is too steep on ordinary crust (instrumented residual slope −113 / −77 m/km, lower 48 / AusMoho
+  points). Densification, the L cap, four lithosphere products and the compensation each move it by less than half:
+  added ordinary crust stands about half Airy height on Earth. The law is also twice too wide (IQR 1,450 against
+  655 m), and local Airy cuts that excess by 58%, on continuous independent maps too. The plate treats every thickened
+  column as a top load, so narrow thickness keeps most of its height. Thick roots: nothing decided.
+- **Next (pass 124): build the arm "thickened crust at local Airy"** (the counterpart of `thinning_local_isostasy`;
+  the densified root goes with its crust; sediment and ocean loads keep the plate). Mechanism: crust thickens in weak,
+  deforming belts, where its root forms in local balance. Tests, then the full-length pre-check on seed 1033 beside
+  its control (towers are the risk: the collapse flow was fitted with flexure on), then the sweep on 1001–1006 with the
+  prediction written first (spread, middle, holes / islands / crossings, shore step) and 2001–2006 if adopted for
+  terrain. Behind it: test 3 (the start's inherited CRUST1.0 quantiles) and the closed-basin comparison. A measured
+  density–thickness relation for ordinary crust needs CRUST1.0's layer files (`crust1.bnds`, `crust1.rho`): the
+  user's download, asked 29 Nov.
 - A regular two-arm sweep borrowing five controls takes 23–25 min (launchers match `sweep-2026*`). Next pre-check
   seed 1033. Last plate default change: pass 115. Seed 2001 was replayed once for integrity (pass 115, user's leave)
   and stays a confirmation seed. Independent review done 28 Nov (`docs/review/2026-11-28-review.md`); next ~pass 136.
 
 ## The model
 
-`PARAMS` in `packages/planet-tectonics/src/planet_tectonics/params.py` are the current model: a bare
-`simulate_plates` run is it. n = 217 (46 km), 1 Myr steps, 250 Myr from a supercontinent. Where each value comes from:
-`docs/planet-parameter-audit.md`. The settings by area and their dates: the archived STATE §3. Since pass 112 the
-world grid reads the plate rasters by first-order conservative remapping ('overlap'), except the lithosphere's thermal
-age, read at the nearest plate node since pass 115. The return is material-aware: a loss is taken only from material
-above each node's floor, gains and losses are closed per plate without a uniform offset, and any shortfall is booked.
-The rift strains by the area the plates open. Old runs read with `crust_review.PREDATING` 'nearest' / 'world' / 'remap'.
+`PARAMS` in `packages/planet-tectonics/src/planet_tectonics/params.py` are the model (a bare `simulate_plates`
+run): n = 217 (46 km), 1 Myr steps, 250 Myr from a supercontinent; values' sources in `docs/planet-parameter-audit.md`.
+Since pass 112 the world reads the plate rasters by conservative remapping ('overlap'; thermal age at the nearest plate
+node since 115). The return is material-aware and closed per plate; the rift strains by the opened area. Elevation:
+thickened crust, its densified root and sediment on a Te 30 km plate; thinned crust, L and the field local.
+Old runs read with `crust_review.PREDATING`.
 
 ## Scorecard against Earth (headline)
 
@@ -73,21 +76,20 @@ default) on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 2
 
 ## Open problems (plate stage), in order
 
-1. **The land's middle stands high and the interiors have lost their lowlands.** Pass 117 traced it to the low side's
-   crust: the lowest land is thin coastal crust, and interior lowlands on normal crust are missing. Pass 118: that thin
-   crust has no single carrier. Pass 119: normal-crust land's middle stands high on the field and thin L (lead). Passes 120–121: the margins'
-   thinning is back-arc extension and forearc erosion, both at Earth's rates; the support side is the lead. Thickening through Lamb's flat stretches
-   (+13 km of mean L from collisions) is still real; read it with the spread.
+1. **The land's middle stands high and the interiors have lost their lowlands.** The lowest land is thin coastal
+   crust from margin rules at Earth's rates (passes 117–121); normal-crust land stands high on the support side. Pass
+   123: on Earth's own columns the model's flexed law is twice too wide and too steep on ordinary crust; thickened
+   crust as a top load on the Te 30 km plate is the largest widening (the pass 124 arm).
 2. **Rough coastlines and missing inland lowlands.** C moved every "where it is" measure toward Earth (holes −49%,
    crossings −19%, low flat interior +3.8 points, far low land +6.6 on 2001–2006), but the gaps stay large (above).
    Part of the far-lowland gain rests on C's low lithosphere term: the pass 114 arm takes back 2.4–3.8 points of it.
-   C's shoreline costs went with the thermal-age fix (shore step 239 m, shallow water 5.8%); one-cell holes rose to 245
-   (Earth 13). Read inland distance with both water definitions side by side.
+   C's shoreline costs went with the thermal-age fix (shore step 239 m, shallow water 5.8%); one-cell holes 245 (Earth
+   13). Flexure carries the node-scale coast features (pass 107). Read both water definitions side by side.
 3. **Plateaus: thick crust stands low and the thickest roots are missing.** There is more 60–65 km crust than on Earth,
    standing 1.2 km lower; there are no 70–80 km cells (Earth 0.81 Mkm²); 45–50 km crust already stands higher than
    Earth's. Pick the broadest sustained collision by its incoming volume and duration before reading elevation. Book
-   flux, root growth, spreading, foundering (65 km, τ 10 Myr) and the 'pressure' density (an upper bound). It shares
-   the vertical-support question with item 1. Not a Tibet per seed.
+   flux, root growth, spreading, foundering (65 km, τ 10 Myr) and the 'pressure' density (an upper bound). On Earth's
+   columns the shortfall depends on the lithosphere product as much as on densification (pass 123). Not a Tibet per seed.
 4. **The ocean basin.** Too much young floor while ridge length matches Earth's. Integrate normal opening × ridge
    length against the created area and the age cohorts first. The deep floor is too smooth within age: a separate
    problem, with no further age–depth fit. All ocean–ocean convergence is trench (instant initiation).
@@ -101,11 +103,9 @@ default) on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 2
 
 ## Later stages (recorded, not worked on now; journal 151 §6, `planet-ideal-flow.md` S4 / S7)
 
-- **Landscape: the largest loss in the finished terrain.** On seed 1001's chain, places above 3 km on the plate
-  parent stand at 4,448 m with forcing alone and 638 m finished. On Earth the law overpredicts basin denudation 11.4×
-  (8.4× without the slope cap), and the present erodibility is applied through all 30 Myr. First, when the stage
-  resumes: test the incision law on Earth (the 11.5 km cell's spatial support; residuals by runoff and steepness), then
-  replay the belts at parcel-time erodibility on two seeds.
+- **Landscape: the largest loss in the finished terrain** (seed 1001: places above 3 km on the parent go to 4,448 m
+  with forcing alone, 638 m finished; on Earth the law overpredicts basin denudation 11.4×). First, when it resumes:
+  test the incision law on Earth, then replay the belts at parcel-time erodibility on two seeds.
 - **A secular model for very long runs (user, 28 Nov: "at some later time")**: a cooling mantle and growing continents,
   for a 2.7 Gyr run from the start of global plate tectonics (journal 162 §3). Deferred, not rejected.
 - **Meso:** to be redone; freeze Earth's test regions, classes and preprocessing first.

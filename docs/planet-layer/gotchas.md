@@ -234,6 +234,15 @@ item when the code no longer allows the trap.
   slope error reads as R ≈ λ (0.4–0.9 on the Moho sets here), not 1. λ assumes classical error; kriged maps
   (Szwillus) are smoothed, not noisy. Elevation-cut cells flatten the observed slope: read all elevations beside
   them. The USGS US–Canada Moho composite is depth below the surface (its metadata).
+- **The model's law is the flexed one** (pass 123, journal 175). `surface.elevation` puts thickened crust, the
+  densified root and dry sediment on a Te 30 km plate (flexural parameter 67 km); only thinned crust, the lithosphere
+  term and the field are local. A top load narrower than a few flexural parameters keeps most of its thickness as height,
+  so the flexed law is steeper and wider than local Airy (IQR on Earth's columns 1,450 against 985 m; observed 655).
+  p5c's local reading is not the model's law. Check a flexed column with an exact Airy "plate" (deflection = load / ρ),
+  not a thin Te at the same lmax (the grid cannot resolve a thin plate's degrees).
+- **Never substitute patchwork thickness under a flexed plate** (pass 123, journal 175 §3 Q4). Independent points put
+  into isolated cells of CRUST1.0's field become narrow loads the plate holds up at nearly their full extra thickness
+  (D −2,142 m on the points against +628 locally). Substitute continuous maps over whole regions, or read locally.
 - **Medians at 0 Myr and means over a window answer different questions.** The reviews report six-seed medians at
   0 Myr; STATE and `geography` report six-seed means over −40 … 0 Myr. Don't compare the two directly.
 
