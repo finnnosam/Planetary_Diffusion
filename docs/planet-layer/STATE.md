@@ -17,24 +17,18 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov).
-- **Pass 115 adopted `therm_read` 'nearest'** as a defect fix (user, 28 Nov; journals 160–161): Thermal Read Sweep
-  `sweep-20261128-125543` / `-134224`, land +1.4 points, shore step −128 / −122 m; far low land −3.8 / −2.4, holes
-  +59 / +84; no terrain claim. The basement veto is `precheck-p115-basement/ocean_thin_net.py` (net of booked erosion).
-- **Pass 116 (diagnostic, user-asked, journal 162):** the late crust loss is booked erosion outrunning arcs; a 1 Gyr run
-  stays clean, keeps 79% of its crystalline continent, plates 8 → 112, no new supercontinent (open problem 5).
-- **Passes 117–121 (journals 163–167), evidence checkpoints on the land's high middle:** the lowest land is thin
-  coastal crust (81% within 150 km of water, Earth 45%), thinned mostly at active margins by back-arc extension and
-  forearc erosion (35% each), rifts 22%. Both margin rules run at Earth's rate per unit of consumed ocean, and the
-  back-arc's thin crust matches Earth's (excess 0.175 / 0.185). Normal-crust land's middle stands 166 m high on the
-  dynamic field (+97 m where Earth's residual is −128) and thinner L (145 against 163 km): the support side is the lead.
-- **Third independent review (journals 168–169):** the assembled column, applied to Earth, predicts land heights 1.5×
-  too wide (the cause is not yet separated); the marine-water reading is now in the geography review beside the raw one
-  (user's decision, journal 170). Independent Moho data are on the grid (journal 171,
-  `outputs/planet-reference/moho-independent-n217.npz`). **Next (pass 122):** Astra's test 1 on ordinary crust (journal 172: lower 48 first, then the AusMoho points
-  weighted; low-elevation cells at 1°; bins, then substitution; no densification arm until thick-root data exist) with Astra's test 2 (densification × L cap × four lithosphere products,
-  30–45 and 55–80 km apart) and the closed-basin comparison, each static and rule first.
-- **Thick-root data (journal 173):** South America (Rivadeneyra-Vera 2019) and China (He 2014) are on the grid; coverage
-  of Earth's 55–80 km land 1.5% → 63.6%, mostly from maps (354 Andean, 89 Tibetan points ≥ 55 km).
+- **Recent:** pass 115 adopted `therm_read` 'nearest' (defect fix; basement veto `precheck-p115-basement/
+  ocean_thin_net.py`); pass 116's 1 Gyr diagnostic (journal 162); passes 117–121 found the lowest land is thin coastal
+  crust from margin rules that run at Earth's rates, and normal-crust land's middle 166 m high, mostly on thinner L
+  (Astra: not all dynamic topography; journals 163–169).
+- **Third independent review (journals 168–169):** the assembled column on Earth's columns predicts land heights 1.5×
+  too wide (cause not separated). The marine-water reading is in the geography review (journal 170). Independent Moho
+  data are on the grid, `outputs/planet-reference/moho-independent-n217.npz` (journals 171, 173): 48.7% of Earth's
+  30–45 km land, 63.6% of its 55–80 km land (mostly maps; 354 Andean and 89 Tibetan points ≥ 55 km).
+- **Next (pass 122), static, rules first:** Astra's test 1 on ordinary crust (journal 172: lower 48 first, then the
+  weighted AusMoho points; low-elevation cells at 1°; bins by the independent estimate, then substitution); test 2
+  (densification × L cap × four lithosphere products, 30–45 and 55–80 km apart, now with the thick-root data, saying
+  how much rests on points against maps); then the closed-basin comparison.
 - Speed: a regular two-arm, six-seed sweep with five borrowed controls takes about 23–25 minutes. Launchers must
   match `sweep-2026*` in `:latest` (gotchas).
 - Next unused pre-check seed: 1033. Last default change to the plate layer: pass 115 (`therm_read`). Confirmation seed
