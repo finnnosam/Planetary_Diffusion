@@ -95,7 +95,7 @@ default) on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 2
    arcs add about a third of Earth's ~3 km³/yr (−3% at 250 Myr, −21% at 1 Gyr on today's default). Plates multiply
    without bound (8 → 112 in 1 Gyr), and nothing gathers continents once the breakup schedule holds Earth's present rate.
    Self-made lithosphere stays thin within 1 Gyr (the age table's shape). Leads, nothing built: arc crustal addition
-   against Earth's, the split and piece rules against merging, what closes oceans. 2.7 Gyr needs a secular model (user).
+   against Earth's, the split and piece rules against merging, what closes oceans. 2.7 Gyr needs a secular model.
 6. Parked: the dynamic topography's placement; the passive edge (0.56× Earth's length) and the breakup lottery; the
    plate pieces' T2 / T3 / T4 marked FAIL under C (scored).
 
@@ -106,6 +106,8 @@ default) on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 2
   (8.4× without the slope cap), and the present erodibility is applied through all 30 Myr. First, when the stage
   resumes: test the incision law on Earth (the 11.5 km cell's spatial support; residuals by runoff and steepness), then
   replay the belts at parcel-time erodibility on two seeds.
+- **A secular model for very long runs (user, 28 Nov: "at some later time")**: a cooling mantle and growing continents,
+  for a 2.7 Gyr run from the start of global plate tectonics (journal 162 §3). Deferred, not rejected.
 - **Meso:** to be redone; freeze Earth's test regions, classes and preprocessing first.
 
 Corrections queued from the 22 Nov review: `gotchas.md`, last section.
