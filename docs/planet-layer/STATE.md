@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 28 Nov 2026, after pass 121 (journal 167).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 28 Nov 2026, after pass 122 (journal 174).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -17,23 +17,23 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov).
-- **Recent:** pass 115 adopted `therm_read` 'nearest' (defect fix; basement veto `precheck-p115-basement/
-  ocean_thin_net.py`); pass 116's 1 Gyr diagnostic (journal 162); passes 117–121 found the lowest land is thin coastal
-  crust from margin rules that run at Earth's rates, and normal-crust land's middle 166 m high, mostly on thinner L
-  (Astra: not all dynamic topography; journals 163–169).
-- **Third independent review (journals 168–169):** the assembled column on Earth's columns predicts land heights 1.5×
-  too wide (cause not separated). The marine-water reading is in the geography review (journal 170). Independent Moho
-  data are on the grid, `outputs/planet-reference/moho-independent-n217.npz` (journals 171, 173): 48.7% of Earth's
-  30–45 km land, 63.6% of its 55–80 km land (mostly maps; 354 Andean and 89 Tibetan points ≥ 55 km).
-- **Next (pass 122), static, rules first:** Astra's test 1 on ordinary crust (journal 172: lower 48 first, then the
-  weighted AusMoho points; low-elevation cells at 1°; bins by the independent estimate, then substitution); test 2
-  (densification × L cap × four lithosphere products, 30–45 and 55–80 km apart, now with the thick-root data, saying
-  how much rests on points against maps); then the closed-basin comparison.
-- Speed: a regular two-arm, six-seed sweep with five borrowed controls takes about 23–25 minutes. Launchers must
-  match `sweep-2026*` in `:latest` (gotchas).
-- Next unused pre-check seed: 1033. Last default change to the plate layer: pass 115 (`therm_read`). Confirmation seed
-  2001 was replayed once for integrity only (pass 115, user's leave); it stays a confirmation seed.
-- Independent review: done 28 Nov (`docs/review/2026-11-28-review.md`); next by about pass 136.
+- **Recent:** pass 115 adopted `therm_read` 'nearest' (basement veto `precheck-p115-basement/ocean_thin_net.py`);
+  passes 117–121: the lowest land is thin coastal crust from margin rules at Earth's rates; normal-crust land's middle
+  stands 166 m high, mostly on thinner L (journals 163–169). Third review (journals 168–169): the column on Earth's
+  columns spreads land heights 1.5× too wide. Marine-water reading added (journal 170). Independent Moho on the grid,
+  `outputs/planet-reference/moho-independent-n217.npz` (journals 171, 173; 48.7% of Earth's 30–45 km land, 63.6% of
+  its 55–80 km land, mostly maps).
+- **Pass 122 (journal 174), Astra's test 1:** undecided. Sorting by an independent Moho removes most of p5c's
+  too-steep residual trend on the lower 48's low cells (R 0.27) but not on Australia's measured points (0.71); with
+  the independent estimate's own noise allowed for (post hoc), the measured points keep the whole slope. Observed
+  height rises 10–40 m/km on ordinary crust against the law's 70–90 m/km.
+- **Next (pass 123), static, rule first:** Astra's test 2 (densification × L cap × four lithosphere products, 30–45
+  and 55–80 km apart, with the thick-root data, saying how much rests on points against maps), with the attenuation
+  factor λ and R / λ standard (`gotchas.md`); then the closed-basin comparison; then test 3 (the start's inherited
+  CRUST1.0 quantiles).
+- A regular two-arm sweep borrowing five controls takes 23–25 min (launchers match `sweep-2026*`). Next pre-check
+  seed 1033. Last plate default change: pass 115. Seed 2001 was replayed once for integrity (pass 115, user's leave)
+  and stays a confirmation seed. Independent review done 28 Nov (`docs/review/2026-11-28-review.md`); next ~pass 136.
 
 ## The model
 

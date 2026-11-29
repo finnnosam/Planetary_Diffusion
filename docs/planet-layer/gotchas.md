@@ -228,6 +228,12 @@ item when the code no longer allows the trap.
   stands 1.2 km lower there, while its 45–50 km crust is already higher than Earth's. A datum shift or general
   thickening moves the wrong part of the distribution. Compare at matched thickness on common 1° support, since
   CRUST1.0 gives one column per 1° cell.
+- **Sorting by a second noisy estimate attenuates the slope** (pass 122, journal 174 §3). To test whether a
+  residual trend against CRUST1.0's thickness is made by sorting on CRUST1.0's error, regress the residual on an
+  independent estimate, then divide by λ = cov(CRUST1.0, independent) / var(independent). Without that, a true
+  slope error reads as R ≈ λ (0.4–0.9 on the Moho sets here), not 1. λ assumes classical error; kriged maps
+  (Szwillus) are smoothed, not noisy. Elevation-cut cells flatten the observed slope: read all elevations beside
+  them. The USGS US–Canada Moho composite is depth below the surface (its metadata).
 - **Medians at 0 Myr and means over a window answer different questions.** The reviews report six-seed medians at
   0 Myr; STATE and `geography` report six-seed means over −40 … 0 Myr. Don't compare the two directly.
 
