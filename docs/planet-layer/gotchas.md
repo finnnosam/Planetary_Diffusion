@@ -240,6 +240,10 @@ item when the code no longer allows the trap.
   so the flexed law is steeper and wider than local Airy (IQR on Earth's columns 1,450 against 985 m; observed 655).
   p5c's local reading is not the model's law. Check a flexed column with an exact Airy "plate" (deflection = load / ρ),
   not a thin Te at the same lmax (the grid cannot resolve a thin plate's degrees).
+- **A static column finding does not carry into the running model unchanged** (pass 124, journal 177). On Earth's
+  frozen columns the plate widens the height spread. In a run, local Airy lowers the belts, erosion falls by two thirds,
+  the crust thickens and the land's middle rises (seed 1033). Erosion, the collapse flow and the plate were fitted
+  together: read an elevation-rule arm with its erosion feedback, on a full-length run.
 - **Never substitute patchwork thickness under a flexed plate** (pass 123, journal 175 §3 Q4). Independent points put
   into isolated cells of CRUST1.0's field become narrow loads the plate holds up at nearly their full extra thickness
   (D −2,142 m on the points against +628 locally). Substitute continuous maps over whole regions, or read locally.

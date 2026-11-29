@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 29 Nov 2026, after pass 123 (journal 175).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 29 Nov 2026, after pass 124 (journal 177).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -17,26 +17,24 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov).
-- **Recent:** pass 115 adopted `therm_read` 'nearest'. Passes 117–121: the lowest land is thin coastal crust from
-  margin rules at Earth's rates (journals 163–169). Third review (168–169); marine-water reading (170); independent
-  Moho on the grid, `outputs/planet-reference/moho-independent-n217.npz` (171, 173). Pass 122 (174), Astra's test 1:
-  undecided whether CRUST1.0's thickness errors make the law look too steep.
-- **Pass 123 (journal 175), Astra's test 2, with the model's own Te 30 km plate added:** on Earth's columns the
-  model's law is too steep on ordinary crust (instrumented residual slope −113 / −77 m/km, lower 48 / AusMoho
-  points). Densification, the L cap, four lithosphere products and the compensation each move it by less than half:
-  added ordinary crust stands about half Airy height on Earth. The law is also twice too wide (IQR 1,450 against
-  655 m), and local Airy cuts that excess by 58%, on continuous independent maps too. The plate treats every thickened
-  column as a top load, so narrow thickness keeps most of its height. Thick roots: nothing decided.
-- **Next (pass 124): build the arm "thickened crust at local Airy"** (the counterpart of `thinning_local_isostasy`;
-  the densified root goes with its crust; sediment and ocean loads keep the plate). Mechanism: crust thickens in weak,
-  deforming belts, where its root forms in local balance. Tests, then the full-length pre-check on seed 1033 beside
-  its control (towers are the risk: the collapse flow was fitted with flexure on), then the sweep on 1001–1006 with the
-  prediction written first (spread, middle, holes / islands / crossings, shore step) and 2001–2006 if adopted for
-  terrain. Behind it: test 3 (the start's inherited CRUST1.0 quantiles) and the closed-basin comparison. A measured
-  density–thickness relation for ordinary crust can now be read from CRUST1.0's layer files (`data/crust1/crust1.0/`,
-  journal 176; type-assigned densities, not independent), rule first, after the arm.
+- **Recent:** pass 115 adopted `therm_read` 'nearest'; passes 117–121: the lowest land is thin coastal crust from
+  margin rules at Earth's rates; independent Moho on the grid (journals 171, 173); pass 122: test 1 undecided.
+- **Pass 123 (journal 175), Astra's test 2:** on Earth's columns the model's flexed law is too steep on ordinary
+  crust (−113 / −77 m/km; no listed term explains it) and twice too wide (IQR 1,450 against 655 m; local Airy cuts
+  the excess 58%). Thick roots: nothing decided.
+- **Pass 124 (journal 177): `thickening_local_isostasy` built, off, not swept.** It puts thickened crust and its
+  densified root at local Airy. The pre-check on seed 1033 fails V3 on the arm (crust residual −0.27 against −0.08
+  km³/yr, in the merge term), so by the rule the sweep did not run (`Thick Local Sweep.cmd` kept, marked not run).
+  On that seed the coast improves, but the land's middle rises 340 → 568 m: belts at Airy erode a third as fast and
+  crust over 45 km grows 0.110 → 0.173. In the running model the plate's tall belts also keep the crust thin through
+  erosion. Any future arm there needs the erosion and collapse terms fitted with the plate.
+- **Next (pass 125): the merge term**, the failing veto. Continental crust goes unbooked when plates merge, on every
+  control seed (−0.03 … −0.24 km³/yr over the whole run) and more under thicker crust. Trace which merge step loses
+  crystalline volume and whether it scales with the thickness that meets, rule first. It is an integrity defect in
+  today's default too. Behind it: test 3, the closed-basin comparison, and the density–thickness relation from
+  CRUST1.0's layer files (`data/crust1/crust1.0/`, journal 176; type-assigned densities), rule first.
 - A regular two-arm sweep borrowing five controls takes 23–25 min (launchers match `sweep-2026*`). Next pre-check
-  seed 1033. Last plate default change: pass 115. Seed 2001 was replayed once for integrity (pass 115, user's leave)
+  seed 1034. Last plate default change: pass 115. Seed 2001 was replayed once for integrity (pass 115, user's leave)
   and stays a confirmation seed. Independent review done 28 Nov (`docs/review/2026-11-28-review.md`); next ~pass 136.
 
 ## The model
@@ -79,7 +77,8 @@ default) on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 2
 1. **The land's middle stands high and the interiors have lost their lowlands.** The lowest land is thin coastal
    crust from margin rules at Earth's rates (passes 117–121); normal-crust land stands high on the support side. Pass
    123: on Earth's own columns the model's flexed law is twice too wide and too steep on ordinary crust; thickened
-   crust as a top load on the Te 30 km plate is the largest widening (the pass 124 arm).
+   crust as a top load on the Te 30 km plate is the largest widening; at local Airy (pass 124) the belts erode less
+   and the middle rises on seed 1033.
 2. **Rough coastlines and missing inland lowlands.** C moved every "where it is" measure toward Earth (holes −49%,
    crossings −19%, low flat interior +3.8 points, far low land +6.6 on 2001–2006), but the gaps stay large (above).
    Part of the far-lowland gain rests on C's low lithosphere term: the pass 114 arm takes back 2.4–3.8 points of it.

@@ -182,6 +182,12 @@ class SurfaceMixin:
         # thinning_local_isostasy: the thinned part (negative anomaly) of continental crust stands at its local Airy
         # level and is no load on the plate; the thickened part loads it as before
         thin = np.where(cont, np.minimum(anomaly, 0.), 0.) if p['thinning_local_isostasy'] else 0.
+        # thickening_local_isostasy (pass 124, journal 177): the thickened part (positive anomaly) of continental crust
+        # and its densified root stand at their local Airy level too, and are no load on the plate (crust thickens in
+        # weak deforming belts, where its root forms in local balance); sediment and ocean loads keep the plate
+        thick_local = p.get('thickening_local_isostasy', False)
+        if thick_local:
+            thin = thin+np.where(cont, np.maximum(anomaly, 0.), 0.)
         load = anomaly-thin
         # crust_density_rule 'pressure': the densified lower crust's excess mass (kg/m^2), a dry load on the plate; its
         # overburden is the column's own sediment (none without continental_sediment, which leaves that sediment out)
@@ -206,12 +212,14 @@ class SurfaceMixin:
         else:
             raise ValueError(f"water_load_rule {rule!r}: 'parts' or 'column'")
         dry = np.where(cont, rc*load+np.where(c_dry, cs_dry, 0.), np.where(above, rc*anomaly+sm_dry, 0.))
-        if dense is not None:
+        if dense is not None and not thick_local:
             dry = dry+dense
-        wet = np.where(cont, np.where(c_dry, 0., cs_wet), np.where(above, 0., (rc-rw)*anomaly+sm_wet))
+        wet =np.where(cont, np.where(c_dry, 0., cs_wet), np.where(above, 0., (rc-rw)*anomaly+sm_wet))
         defl = self.flex_dry.deflection(dry)+self.flex_wet.deflection(wet)
         z = np.where(cont, p['cont_ref_elev_m']+load+thin*(rm-rc)/rm+cs, floor+anomaly+sh)-defl
         z = z+np.where(wet_col & (own_airy < 0), own_airy*rw/(rm-rw), 0.)
+        if dense is not None and thick_local:
+            z = z-np.where(cont, dense/rm, 0.)          # the densified root's own (local) depression
         if p['lithosphere'] == 'thermal_age':            # C: the mantle lithosphere's thermal state, locally compensated
             dl = np.where(cont, elevation_term(self.t-w['therm'], p), 0.)
             z = z+np.where(z+dl+self.dyn < s0, dl*rm/(rm-rw), dl)   # water-loaded where the surface is under the sea

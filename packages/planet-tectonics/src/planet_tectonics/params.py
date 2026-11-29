@@ -45,6 +45,13 @@ PARAMS = {
     # stay flexural. On since 24 Oct (sweep-20261024-114002: passes the elevation tests on 3 seeds, 0% of young
     # coastal ocean above sea level vs 31-33% without)
     'thinning_local_isostasy': True,
+    # thickening_local_isostasy (pass 124, journal 177): the thickened part of continental crust (positive anomaly) and
+    # its densified root also stand at their local Airy level and are no load on the plate; sediment and ocean loads
+    # stay flexural. Crust thickens where it deforms, and a deforming belt is weak (small effective Te while it
+    # shortens), so its root forms in local balance. On Earth's own columns the flexed law spreads land heights 1,450 m
+    # (IQR) against 655 observed and 985 local (pass 123, journal 175: the plate keeps narrow thickness as height).
+    # False = as built (thickening flexural); built, off until its sweep
+    'thickening_local_isostasy': False,
     # water_load_rule (pass 94, journal 124): how a continental column's water load is decided. 'parts' (as built): three
     # decisions per node, the crust's own Airy depth water-loaded wherever it lies below sea level, the sediment dry
     # where its bulk top stands above the crust's water-loaded level, C by the final surface; on sediment-filled thinned

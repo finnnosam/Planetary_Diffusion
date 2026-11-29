@@ -322,6 +322,40 @@ def test_thinned_strip_stands_at_its_own_depth_and_does_not_lift_the_ocean():
     assert np.median(z0[front]+P.gdh1_depth(0.)) > 1000.
 
 
+def _belt_elevation(flag):
+    """n = 217, every continent at the reference column with no sediment, and a 100 km belt of 60 km crust 500-600 km
+    inland; the belt's own local Airy level (densified root included) and plain crust 100-200 km beside it."""
+    from planet_landscape import graph_landscape as gl
+    from planet_tectonics.deep_crust import densified_mass
+    g = CubeSphere(217)
+    sim = P.PlateSim(g, seed=1, params={'water_volume_km3': None, 'mantle': False, 'start_sediment': 'none',
+                                        'lithosphere': 'none', 'thickening_local_isostasy': flag})
+    w, p = sim.world, sim.p
+    d_ocean = gl.distance_to(~w['cont'], g.nbr, g.dist, 2000e3)
+    belt = w['cont'] & (d_ocean > 500e3) & (d_ocean <= 600e3)
+    w['thick'][w['cont']] = p['cont_ref_thick_m']; w['sed'][w['cont']] = 0.
+    w['thick'][belt] = 60000.
+    db = gl.distance_to(belt, g.nbr, g.dist, 2000e3)
+    side = w['cont'] & ~belt & (db > 100e3) & (db <= 200e3) & (d_ocean > 300e3)
+    z = sim.elevation()
+    rc, rm = p['rho_crust'], p['rho_mantle']
+    m = densified_mass(np.array([60000.]), np.array([0.]), np.array([True]), p)[0]
+    own = p['cont_ref_elev_m']+(60000.-p['cont_ref_thick_m'])*(rm-rc)/rm-m/rm
+    return z, belt, side, own, p['cont_ref_elev_m']
+
+
+def test_thickened_belt_stands_at_its_own_airy_level():
+    # pass 124 (journal 177): with thickening_local_isostasy a narrow thickened belt and its densified root stand at
+    # their local Airy level, and the plain crust beside it at the reference level
+    z, belt, side, own, ref = _belt_elevation(True)
+    assert belt.sum() > 500 and side.sum() > 500
+    assert abs(np.median(z[belt])-own) < 50.
+    assert abs(np.median(z[side])-ref) < 50.
+    # on the Te 30 km plate (as built) the plate keeps most of the narrow belt's thickness as height
+    z0, belt, side, own, ref = _belt_elevation(False)
+    assert np.median(z0[belt]) > own+5000.
+
+
 @pytest.mark.parametrize('rule', ['cover', 'bedrock'])
 def test_continental_sediment_layer_keeps_both_ledgers(monkeypatch, rule):
     # twentieth pass (tests fixed in the plan doc, nineteenth pass): deposits on continental crust go to the sediment
