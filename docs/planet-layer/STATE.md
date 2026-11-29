@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 28 Nov 2026, after pass 116 (journal 162).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 28 Nov 2026, after pass 117 (journal 163).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -14,22 +14,21 @@ datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed 
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov).
-- **Pass 115 adopted `therm_read` 'nearest'** (the thermal age read at the nearest plate node under 'overlap') as a
-  defect fix (user, 28 Nov). Thermal Read Sweep `sweep-20261128-125543` (development) / `-134224` (confirmation): L −17 /
-  −18.5 km, land +1.40 / +1.41 points, shore step −128 / −122 m, shallow water +2.1 / +2.3 points; far low land −3.8 /
-  −2.4 points, one-cell holes +59 / +84. No terrain claim: the frozen prediction failed on crossings and shore step.
-- Pass 114's basement veto had failed on seed 2001. An integrity-only replay of that seed (with the user's leave) showed
-  booked erosion of a young rift's ridge crust standing above sea (−485 km³; 0 on the other 23 runs), not the return.
-  The basement veto is now `precheck-p115-basement/ocean_thin_net.py` (deficit net of booked erosion; return's clamp 0),
-  and it passes on every seed of both sets.
-- **Pass 116 (diagnostic, asked by the user):** the late crust loss is booked crystalline erosion outrunning arc
-  addition and sediment return. A 1 Gyr run on today's default (`Billion Year Run.cmd`, seed 1001) stays clean, keeps
-  79% of its crystalline continent, multiplies its plates 8 → 112 and never re-forms a supercontinent (open problem 5).
-- **Next (pass 117): the land's middle stands high and the interiors lost their lowlands.** Under the new default the
-  land median is 536 m (Earth 380; `three_factor`: the spread term carries 88% of the excess), the land on the datum
-  stands 100–280 m above Earth's from the 3% to the 14% rank, and low land among far land is 6.1% (Earth 19.4). Split
-  the land's height above its median by column term, paired against Earth's column on the same law
-  (`precheck-p82-stepback`), rule first, and name the term before any arm.
+- **Pass 115 adopted `therm_read` 'nearest'** as a defect fix (user, 28 Nov; journals 160–161): Thermal Read Sweep
+  `sweep-20261128-125543` / `-134224`, land +1.4 points, shore step −128 / −122 m; far low land −3.8 / −2.4, holes
+  +59 / +84; no terrain claim. The basement veto is `precheck-p115-basement/ocean_thin_net.py` (net of booked erosion).
+- **Pass 116 (diagnostic, user-asked, journal 162):** the late crust loss is booked erosion outrunning arcs; a 1 Gyr run
+  stays clean, keeps 79% of its crystalline continent, plates 8 → 112, no new supercontinent (open problem 5).
+- **Pass 117 (evidence checkpoint, journal 163):** the land's middle over its low side, split by column term against
+  Earth on the same law (`precheck-p117-spread`). The excess is 157 m, and the Airy crust term carries 355 m of it
+  (225%, every seed; sediment −80, lithosphere −73). The planet's low land is a coastal fringe on thin crust: 81% of it
+  lies within 150 km of water (Earth 45%), and 32% stands on crust < 30 km (Earth 20%). Earth's interior platforms on
+  normal crust, held low by thick lithosphere, sediment fill and its residual, are missing. The far lows carry half of
+  Earth's sediment.
+- **Next (pass 118): trace the land's crust-thickness spread by process.** The question: where the low land's thin
+  crust comes from (rift and back-arc stretching, crystalline erosion, crust flow, the return), and why so little
+  35–45 km crust stands low. Book it on persistent parcels against the ledgers, as pass 113 did for L, rule first.
+  Read the far lows' sediment beside it.
 - Speed: a regular two-arm, six-seed sweep with five borrowed controls takes about 23–25 minutes. Launchers must
   match `sweep-2026*` in `:latest` (gotchas).
 - Next unused pre-check seed: 1033. Last default change to the plate layer: pass 115 (`therm_read`). Confirmation seed
@@ -75,8 +74,8 @@ default) on the same seeds. Rows marked ° are 0 Myr six-seed medians from the 2
 
 ## Open problems (plate stage), in order
 
-1. **The land's middle stands high and the interiors have lost their lowlands** (pass 117, above). The datum level
-   is back at A's, so the excess is in the spread of heights, not the level. Thickening through Lamb's flat stretches
+1. **The land's middle stands high and the interiors have lost their lowlands.** Pass 117 traced it to the low side's
+   crust: the lowest land is thin coastal crust, and interior lowlands on normal crust are missing (pass 118, above). Thickening through Lamb's flat stretches
    (+13 km of mean L from collisions) is still real; read it with the spread.
 2. **Rough coastlines and missing inland lowlands.** C moved every "where it is" measure toward Earth (holes −49%,
    crossings −19%, low flat interior +3.8 points, far low land +6.6 on 2001–2006), but the gaps stay large (above).
