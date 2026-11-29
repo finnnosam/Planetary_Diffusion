@@ -30,8 +30,8 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Third independent review (journals 168–169):** the assembled column, applied to Earth, predicts land heights 1.5×
   too wide (the cause is not yet separated); the marine-water reading is now in the geography review beside the raw one
   (user's decision, journal 170). Independent Moho data are on the grid (journal 171,
-  `outputs/planet-reference/moho-independent-n217.npz`). **Next (pass 122):** Astra's test 1 (independent thickness:
-  bins, then substitution) with Astra's test 2 (densification × L cap × four lithosphere products,
+  `outputs/planet-reference/moho-independent-n217.npz`). **Next (pass 122):** Astra's test 1 on ordinary crust (journal 172: lower 48 first, then the AusMoho points
+  weighted; low-elevation cells at 1°; bins, then substitution; no densification arm until thick-root data exist) with Astra's test 2 (densification × L cap × four lithosphere products,
   30–45 and 55–80 km apart) and the closed-basin comparison, each static and rule first.
 - Speed: a regular two-arm, six-seed sweep with five borrowed controls takes about 23–25 minutes. Launchers must
   match `sweep-2026*` in `:latest` (gotchas).
