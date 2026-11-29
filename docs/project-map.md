@@ -324,3 +324,5 @@ Pass 126 (29 Nov, journal 179): PARAMS `isolated_hidden` 'keep' (default; `compo
 Pass 127 (29 Nov, journal 180): no default changed. `outputs/planet-calibration/precheck-p127-layers/layered_law.py`: the column law on Earth's columns with CRUST1.0's layered crystalline density (`crust1.bnds`, `crust1.rho`), local and flexed, against pass 123's 'pressure' law (instrumented slopes, spread, thick roots).
 
 Pass 128 (29 Nov, journal 181): no default changed. `outputs/planet-calibration/precheck-p128-start/start_inherit.py`: CRUST1.0's reliability on the stable domain against the independent Moho sets (k = √(cov/var)), the starts of 1001–1006 with the stable quantiles narrowed by k, and the L–thickness slope at the start and at 0 Myr.
+
+Pass 129 (29 Nov, journal 182): no default changed. `outputs/planet-calibration/precheck-p129-basins/basins.py`: closed basins on Earth and the planet (priority flood), the sub-sea basin excess split into placement, frequency and depth at equal spill elevation and relief, raw and after coarsening; floors' distance from the open sea.

@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 29 Nov 2026, after pass 128 (journal 181).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 29 Nov 2026, after pass 129 (journal 182).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -28,9 +28,13 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Passes 127–128 (journals 180–181):** neither CRUST1.0's layered density (marginal 2,846 kg/m³, the model's)
   nor the start's inherited thickness spread (7% too wide; 2% of the start's land range) explains the wide, steep
   column. Reported lead: the planet's L rises 0.3–2.2 km per km of crust at 0 Myr against Earth's ~3–4.
-- **Next (pass 129): the closed-basin comparison** (Astra, journal 169 §4): closed basins on both grids, area and
-  floor-to-spill depth at equal spill elevation and relief, one-cell share, floors across sea level, and again after
-  equal coarsening. Rule first. Then the planet's thickness–L relation against Earth's on the same bins.
+- **Pass 129 (journal 182):** the raw holes excess is a terrain defect, not placement against sea. At Earth's
+  rates the planet's terrain would hold 36–54 sub-sea basins (Earth 32); it has 250–346, mostly because its low
+  basins near sea level are deeper (0.66) and more frequent (0.29). Basin counts, one-cell shares and depths
+  otherwise match Earth's.
+- **Next (pass 130): the erosion kernel's grid-scale churn on low ground** (Astra's p9: about 70% of grid-scale
+  features kept on frozen plates). Separate D8 single-flow routing, loose cover at threshold 0 and the Te 30 km
+  flexure on low basins, rule first. Then the planet's thickness–L relation against Earth's (pass 128's lead).
 - A regular two-arm sweep borrowing five controls takes 23–25 min (launchers match `sweep-2026*`). Next pre-check
   seed 1036. Last plate default change: pass 126 (`isolated_hidden`). Seed 2001 was replayed once for
   integrity (pass 115, user's leave) and stays a confirmation seed. Independent review done 28 Nov (`docs/review/2026-11-28-review.md`); next ~pass 136.
