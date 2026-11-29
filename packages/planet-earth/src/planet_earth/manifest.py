@@ -101,6 +101,21 @@ DATASETS = [
      'source': 'https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2018JB016593 (Supporting Information, Data Set '
                'S3; sha256 also recorded by github.com/compgeolab/szwillus-moho-depth)', 'doi': '10.1029/2018JB016593',
      'used_by': 'global cross-check of crust thickness (shares source data with CRUST1.0)'},
+    {'key': 'moho_sam2019', 'name': 'South America crustal thickness compilation and Moho map (Rivadeneyra-Vera et al. '
+                                    '2019, JGR; with Assumpcao et al. 2013 points)',
+     'files': ['moho/sam_rivadeneyra2019/Compilation_SAm2013.IXYEHU_ref_v2019Mar25.dat',
+               'moho/sam_rivadeneyra2019/Compilation_SAm2013-2018.IXYEHUku_ref_v2019Mar25.dat',
+               'moho/sam_rivadeneyra2019/Compilation_SAm2018_2019.IXYEHUku_ref_v2019Mar25.dat',
+               'moho/sam_rivadeneyra2019/RivadeneyraVera_etal_JGR2019Mar24.IXYEHU.dat',
+               'moho/sam_rivadeneyra2019/Moho_SAm_Rivadeneyra_etal_JGR_v2019Mar25.grd'],
+     'source': 'https://zenodo.org/records/2604359 (md5s as listed there)',
+     'used_by': 'thick-root (Andes) and ordinary crust thickness against CRUST1.0 (journal 173)'},
+    {'key': 'moho_china_he2014', 'name': 'Moho depth and Vp/Vs of continental China from receiver functions (He et al. '
+                                         '2014, GJI 199:1910; Table S2 stations, Table S3 0.5 deg map)',
+     'files': ['moho/Tibet_He2014/ggu365_Supplementary_Data.zip'],
+     'source': 'https://academic.oup.com/gji/article/199/3/1910/620419 (Supplementary Data)',
+     'doi': '10.1093/gji/ggu365',
+     'used_by': 'thick-root (Tibet) crust thickness against CRUST1.0 (journal 173)'},
 ]
 
 

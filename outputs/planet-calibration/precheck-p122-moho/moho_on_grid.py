@@ -78,9 +78,40 @@ for f in sorted((M/'ausmoho'/'points_x'/'Moho-points19').glob('H-*.xyz')):
                 la, lo, h = float(p[-4]), float(p[-3]), float(p[-2])
             except ValueError:
                 continue
-            pts.append((lo, la, h))
+            pts.append((lo, la, h, float(p[-1])))
 P = np.array(pts)
 out['ausmoho_pts'], out['ausmoho_pts_n'] = to_nodes(P[:, 0], P[:, 1], P[:, 2], np.ones(len(P)))
+# journal 172: the points' own uncertainty kept (inverse-variance weighted node mean beside the plain mean)
+out['ausmoho_pts_w'], _ = to_nodes(P[:, 0], P[:, 1], P[:, 2], 1./np.maximum(P[:, 3], .1)**2)
+
+
+def sam_points():
+    """Rivadeneyra-Vera et al. 2019's South America files (journal 173): ID lon lat elev(m) H(km) dH(km) ...; the first
+    line(s) are headers; elev is the station's, so H is read as thickness below the station (receiver functions)."""
+    rows = []
+    for f in sorted((M/'sam_rivadeneyra2019').glob('*.dat')):
+        for line in f.read_text(encoding='latin1').splitlines():
+            p = line.split()
+            if len(p) < 6:
+                continue
+            try:
+                lo, la, el, h, dh = (float(x) for x in p[1:6])
+            except ValueError:
+                continue
+            rows.append((lo, la, el, h, dh))
+    return np.array(rows)
+
+
+R = sam_points()
+out['sam_pts'], out['sam_pts_n'] = to_nodes(R[:, 0], R[:, 1], R[:, 3], np.ones(len(R)))
+out['sam_pts_w'], _ = to_nodes(R[:, 0], R[:, 1], R[:, 3], 1./np.maximum(R[:, 4], .1)**2)
+out['sam_pts_elev'], _ = to_nodes(R[:, 0], R[:, 1], R[:, 2], np.ones(len(R)))
+out['sam_grid'], out['sam_grid_n'] = raster(M/'sam_rivadeneyra2019'/'Moho_SAm_Rivadeneyra_etal_JGR_v2019Mar25.grd')
+TX = M/'Tibet_He2014'/'x'
+T2 = np.loadtxt(TX/'GJI-14-0450L_TableS2'/'GJI-14-0450L_Table S2.txt', skiprows=1)       # lat lon Moho Vp/Vs
+out['china_pts'], out['china_pts_n'] = to_nodes(T2[:, 1], T2[:, 0], T2[:, 2], np.ones(len(T2)))
+T3 = np.genfromtxt(TX/'GJI-14-0450L_TableS3'/'GJI-14-0450L_Table S3.txt')                  # lon lat Moho, 0.5 deg
+out['china_grid'], out['china_grid_n'] = to_nodes(T3[:, 0], T3[:, 1], T3[:, 2])
 A = np.loadtxt(M/'alps_rf'/'moho_depths_all.csv', delimiter=',', skiprows=1)
 out['alps_rf'], out['alps_rf_n'] = to_nodes(A[:, 0], A[:, 1], A[:, 2], np.ones(len(A)))
 S = np.loadtxt(M/'szwillus2019'/'jgrb53251-sup-0003-data_set_si-s03.txt', encoding='latin1')
@@ -98,9 +129,9 @@ out['szwillus'], out['szwillus_unc'] = H[lj, li], U[lj, li]
 f = OUTPUTS/'planet-reference'/'moho-independent-n217.npz'
 np.savez_compressed(f, **{k: np.asarray(v, np.float32 if not k.endswith('_n') else np.int32) for k, v in out.items()})
 print('wrote', f)
-for k in ('usgs_na', 'usgs_au', 'grad_eu', 'ausmoho_pts', 'alps_rf', 'szwillus'):
+for k in ('usgs_na', 'usgs_au', 'grad_eu', 'ausmoho_pts', 'ausmoho_pts_w', 'alps_rf', 'sam_pts', 'sam_grid', 'china_pts', 'china_grid', 'szwillus'):
     v = out[k]; ok = np.isfinite(v)
     print(f'{k:12} nodes {ok.sum():6d} ({100*g.area[ok].sum()/g.area.sum():5.2f}% of the globe); depth p10/p50/p90 '
           f'{np.nanpercentile(v, 10):5.1f} / {np.nanpercentile(v, 50):5.1f} / {np.nanpercentile(v, 90):5.1f} km')
-print(f'AusMoho points used: {len(P)}; Alps points: {len(A)}; Szwillus grid {lat_s.size} x {lon_s.size}, step {step} deg, '
+print(f'AusMoho points used: {len(P)}; Alps points: {len(A)}; South America points: {len(R)}; China stations: {len(T2)}, grid cells {np.isfinite(T3[:, 2]).sum()}; Szwillus grid {lat_s.size} x {lon_s.size}, step {step} deg, '
       f'latitudes {lat_s[0]} ... {lat_s[-1]}')
