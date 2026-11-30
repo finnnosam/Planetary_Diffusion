@@ -20,11 +20,9 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Recent:** passes 122–123 (Astra's tests 1–2): on Earth's columns the model's flexed law is too steep on
   ordinary crust and twice too wide (IQR 1,450 against 655 m). Pass 124: thickened crust at local Airy built, off, not
   swept (pre-check V3; belts at Airy erode a third as fast and the land's middle rose on seed 1033).
-- **Passes 125–126:** two ledger defects fixed and adopted (`merge_hidden` 'stack', `isolated_hidden` 'keep'); the
-  crust residual is now the update term alone. Highest node up to 8,187 m once (seed 2005).
-- **Passes 127–129:** neither CRUST1.0's layered density nor the start's inherited spread explains the wide, steep
-  column (lead: the planet's L rises 0.3–2.2 km per km of crust against Earth's ~3–4). The raw holes excess is a
-  terrain defect: deeper, more frequent low basins near sea level (250–346 sub-sea basins; Earth 32).
+- **Passes 125–129:** two ledger defects fixed (`merge_hidden` 'stack', `isolated_hidden` 'keep'); neither CRUST1.0's
+  layered density nor the start's spread explains the steep column (lead: the planet's L rises 0.3–2.2 km per km of
+  crust, Earth ~3–4); the raw holes excess is deeper low basins near sea level (250–346 sub-sea; Earth 32).
 - **Passes 130–131 (journals 183–184):** those deep low basins are dug by loose-cover erosion, not plate motion or
   flexure (frozen plates; holding cover by bedrock's threshold leaves 44–71 against 214–334). Their depth growth splits
   into the surface-to-column conversion (+1.61), the kernel's own pattern (+1.44) and between-step filling (−2.03):
