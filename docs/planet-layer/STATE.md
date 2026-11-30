@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 29 Nov 2026, after pass 129 (journal 182).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 29 Nov 2026, after pass 130 (journal 183).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -25,16 +25,17 @@ keep their raw definition; both readings are recomputed when an earlier decision
   `isolated_hidden` 'keep': a node due for consumption inside its own plate keeps its column instead of being booked
   out and refilled (+0.18 … +0.37). Both pass every veto on both seed sets; terrain within the seeds' spread. The
   crust residual is now the update term alone (−0.07 … −0.17). Highest node up to 8,187 m once (seed 2005, pass 125).
-- **Passes 127–128 (journals 180–181):** neither CRUST1.0's layered density (marginal 2,846 kg/m³, the model's)
-  nor the start's inherited thickness spread (7% too wide; 2% of the start's land range) explains the wide, steep
-  column. Reported lead: the planet's L rises 0.3–2.2 km per km of crust at 0 Myr against Earth's ~3–4.
-- **Pass 129 (journal 182):** the raw holes excess is a terrain defect, not placement against sea. At Earth's
-  rates the planet's terrain would hold 36–54 sub-sea basins (Earth 32); it has 250–346, mostly because its low
-  basins near sea level are deeper (0.66) and more frequent (0.29). Basin counts, one-cell shares and depths
-  otherwise match Earth's.
-- **Next (pass 130): the erosion kernel's grid-scale churn on low ground** (Astra's p9: about 70% of grid-scale
-  features kept on frozen plates). Separate D8 single-flow routing, loose cover at threshold 0 and the Te 30 km
-  flexure on low basins, rule first. Then the planet's thickness–L relation against Earth's (pass 128's lead).
+- **Passes 127–129 (journals 180–182):** neither CRUST1.0's layered density (marginal 2,846 kg/m³) nor the start's
+  inherited spread (7% too wide; 2% of its land range) explains the wide, steep column; the planet's L rises 0.3–2.2
+  km per km of crust against Earth's ~3–4 (lead). The raw holes excess is a terrain defect (deeper, more frequent low
+  basins near sea level), not placement: 250–346 sub-sea basins where Earth's mix gives 36–54 (Earth 32).
+- **Pass 130 (journal 183):** those deep low basins are dug by loose-cover entrainment at threshold 0. Over the last
+  40 Myr on frozen plates, holding cover by bedrock's threshold leaves 44–71 sub-sea basins (Earth 32) against
+  214–334; plate motion and the plate's flexure play no part.
+- **Next (pass 131): the cover kernel in closed depressions.** Which step of `erode_and_deposit_cover` lowers a pit's
+  floor (entrainment routed across the filled surface; the pit's deposition balance), then a rule from that
+  mechanism (what may leave a closed basin), rule first. 'cover' itself stays (pass 86: export). Then the planet's
+  thickness–L relation against Earth's (pass 128's lead).
 - A regular two-arm sweep borrowing five controls takes 23–25 min (launchers match `sweep-2026*`). Next pre-check
   seed 1036. Last plate default change: pass 126 (`isolated_hidden`). Seed 2001 was replayed once for
   integrity (pass 115, user's leave) and stays a confirmation seed. Independent review done 28 Nov (`docs/review/2026-11-28-review.md`); next ~pass 136.
