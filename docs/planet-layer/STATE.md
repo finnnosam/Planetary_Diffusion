@@ -32,6 +32,10 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Next (pass 132): book the kernel's change in bulk units** (the solid change whose bulk height change equals the
   kernel's dz; the kernel's loose cover in bulk units), as a defect fix: rule and tests first, pre-check (seed 1036),
   sweep. Then the planet's thickness–L relation against Earth's (pass 128's lead).
+- **For Astra (user, 29 Nov): bring the work since the third review once its stage is past**, likely after pass 132
+  settles the erosion item. By then the review's list (journal 168) is worked through: items 1 (column on Earth:
+  passes 122–123, 127–128), 3 (marine reading: journal 170), 4 (erosion churn: passes 130–132), and 2 tried (pass
+  124). Item 5 (field and layout) is not started. The two ledger fixes (passes 125–126) are also new to Astra.
 - A regular two-arm sweep borrowing five controls takes 23–25 min (launchers match `sweep-2026*`). Next pre-check
   seed 1036. Last plate default change: pass 126 (`isolated_hidden`). Seed 2001 was replayed once for
   integrity (pass 115, user's leave) and stays a confirmation seed. Independent review done 28 Nov (`docs/review/2026-11-28-review.md`); next ~pass 136.
