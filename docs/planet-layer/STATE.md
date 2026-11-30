@@ -25,12 +25,10 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Passes 127–129:** neither CRUST1.0's layered density nor the start's inherited spread explains the wide, steep
   column (lead: the planet's L rises 0.3–2.2 km per km of crust against Earth's ~3–4). The raw holes excess is a
   terrain defect: deeper, more frequent low basins near sea level (250–346 sub-sea basins; Earth 32).
-- **Pass 130 (journal 183):** those deep low basins are dug by loose-cover entrainment at threshold 0. Over the last
-  40 Myr on frozen plates, holding cover by bedrock's threshold leaves 44–71 sub-sea basins (Earth 32) against
-  214–334; plate motion and the plate's flexure play no part.
-- **Pass 131 (journal 184):** the digging splits into the surface-to-column conversion (+1.61 of the basins' depth
-  growth), the kernel's own pattern (+1.44) and the between-step processes filling back (−2.03). The conversion books
-  the kernel's surface change as solid sediment thickness, exaggerating relief.
+- **Passes 130–131 (journals 183–184):** those deep low basins are dug by loose-cover erosion, not plate motion or
+  flexure (frozen plates; holding cover by bedrock's threshold leaves 44–71 against 214–334). Their depth growth splits
+  into the surface-to-column conversion (+1.61), the kernel's own pattern (+1.44) and between-step filling (−2.03):
+  the kernel's surface change is booked as solid sediment thickness, exaggerating relief.
 - **Next (pass 132): book the kernel's change in bulk units** (the solid change whose bulk height change equals the
   kernel's dz; the kernel's loose cover in bulk units), as a defect fix: rule and tests first, pre-check (seed 1036),
   sweep. Then the planet's thickness–L relation against Earth's (pass 128's lead).
