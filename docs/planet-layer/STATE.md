@@ -20,15 +20,11 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Recent:** passes 122–123 (Astra's tests 1–2): on Earth's columns the model's flexed law is too steep on
   ordinary crust and twice too wide (IQR 1,450 against 655 m). Pass 124: thickened crust at local Airy built, off, not
   swept (pre-check V3; belts at Airy erode a third as fast and the land's middle rose on seed 1033).
-- **Passes 125–126 (journals 178–179): two ledger defects fixed and adopted.** `merge_hidden` 'stack': a merging
-  plate's suture crust under another plate is carried into it, no longer deleted (−0.03 … −0.24 km³/yr per seed).
-  `isolated_hidden` 'keep': a node due for consumption inside its own plate keeps its column instead of being booked
-  out and refilled (+0.18 … +0.37). Both pass every veto on both seed sets; terrain within the seeds' spread. The
-  crust residual is now the update term alone (−0.07 … −0.17). Highest node up to 8,187 m once (seed 2005, pass 125).
-- **Passes 127–129 (journals 180–182):** neither CRUST1.0's layered density (marginal 2,846 kg/m³) nor the start's
-  inherited spread (7% too wide; 2% of its land range) explains the wide, steep column; the planet's L rises 0.3–2.2
-  km per km of crust against Earth's ~3–4 (lead). The raw holes excess is a terrain defect (deeper, more frequent low
-  basins near sea level), not placement: 250–346 sub-sea basins where Earth's mix gives 36–54 (Earth 32).
+- **Passes 125–126:** two ledger defects fixed and adopted (`merge_hidden` 'stack', `isolated_hidden` 'keep'); the
+  crust residual is now the update term alone. Highest node up to 8,187 m once (seed 2005).
+- **Passes 127–129:** neither CRUST1.0's layered density nor the start's inherited spread explains the wide, steep
+  column (lead: the planet's L rises 0.3–2.2 km per km of crust against Earth's ~3–4). The raw holes excess is a
+  terrain defect: deeper, more frequent low basins near sea level (250–346 sub-sea basins; Earth 32).
 - **Pass 130 (journal 183):** those deep low basins are dug by loose-cover entrainment at threshold 0. Over the last
   40 Myr on frozen plates, holding cover by bedrock's threshold leaves 44–71 sub-sea basins (Earth 32) against
   214–334; plate motion and the plate's flexure play no part.
