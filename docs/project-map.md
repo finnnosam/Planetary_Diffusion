@@ -328,3 +328,5 @@ Pass 128 (29 Nov, journal 181): no default changed. `outputs/planet-calibration/
 Pass 129 (29 Nov, journal 182): no default changed. `outputs/planet-calibration/precheck-p129-basins/basins.py`: closed basins on Earth and the planet (priority flood), the sub-sea basin excess split into placement, frequency and depth at equal spill elevation and relief, raw and after coarsening; floors' distance from the open sea.
 
 Pass 130 (29 Nov, journal 183): no default changed. `outputs/planet-calibration/precheck-p130-churn/`: `churn_trace.py` (one seed replayed to −40 Myr, then 40 frozen-plate steps under one arm: default, erosion off, bedrock threshold, local Airy), `run_all.py` (24 runs), `read_churn.py` (pass 129's sub-sea basins per arm against journal 183's rule).
+
+Pass 131 (29 Nov, journal 184): no default changed. `outputs/planet-calibration/precheck-p131-dig/`: `dig_trace.py` (one seed replayed to −40 Myr, then 40 frozen steps recording the kernel's intended and the realised surface change), `run_all.py`, `read_dig.py` (each sub-sea basin's depth growth split into kernel, conversion and between-step parts).

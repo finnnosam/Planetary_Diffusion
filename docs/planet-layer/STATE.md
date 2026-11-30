@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 29 Nov 2026, after pass 130 (journal 183).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 29 Nov 2026, after pass 131 (journal 184).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -28,10 +28,12 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Pass 130 (journal 183):** those deep low basins are dug by loose-cover entrainment at threshold 0. Over the last
   40 Myr on frozen plates, holding cover by bedrock's threshold leaves 44–71 sub-sea basins (Earth 32) against
   214–334; plate motion and the plate's flexure play no part.
-- **Next (pass 131): the cover kernel in closed depressions.** Which step of `erode_and_deposit_cover` lowers a pit's
-  floor (entrainment routed across the filled surface; the pit's deposition balance), then a rule from that
-  mechanism (what may leave a closed basin), rule first. 'cover' itself stays (pass 86: export). Then the planet's
-  thickness–L relation against Earth's (pass 128's lead).
+- **Pass 131 (journal 184):** the digging splits into the surface-to-column conversion (+1.61 of the basins' depth
+  growth), the kernel's own pattern (+1.44) and the between-step processes filling back (−2.03). The conversion books
+  the kernel's surface change as solid sediment thickness, exaggerating relief.
+- **Next (pass 132): book the kernel's change in bulk units** (the solid change whose bulk height change equals the
+  kernel's dz; the kernel's loose cover in bulk units), as a defect fix: rule and tests first, pre-check (seed 1036),
+  sweep. Then the planet's thickness–L relation against Earth's (pass 128's lead).
 - A regular two-arm sweep borrowing five controls takes 23–25 min (launchers match `sweep-2026*`). Next pre-check
   seed 1036. Last plate default change: pass 126 (`isolated_hidden`). Seed 2001 was replayed once for
   integrity (pass 115, user's leave) and stays a confirmation seed. Independent review done 28 Nov (`docs/review/2026-11-28-review.md`); next ~pass 136.
