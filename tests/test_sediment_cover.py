@@ -67,7 +67,8 @@ def test_plate_layer_cover_exports_more_and_keeps_the_ledger():
         # trajectory redeposits 0.853 per unit eroded against
         # 0.808 (journal 150 sec. 3); the subject is the cover rule's direction on the state it was set on
         sim = P.PlateSim(g, seed=5, params={'sediment_entrainment': rule, 'threads': 1, 'remap_rule': 'nearest',
-                                            'rift_area': 'world',   # burial needs 'cover'
+                                            'rift_area': 'world',   # burial needs 'cover'; both rules on the
+                                            'kernel_units': 'surface',   # as-built booking (pass 132)
                                             'sediment_rock': 'burial' if rule == 'cover' else 'none'})
         sim.state()
         v0 = sim.continental_volume()

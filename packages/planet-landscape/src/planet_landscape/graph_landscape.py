@@ -210,6 +210,123 @@ def erode_and_deposit_cover(z, zf, ocean, rec, rdist, stack, area, K, m, G, Sc, 
 
 
 @njit(cache=True)
+def column_solid(h, phi0, c):
+    """The column state F(h) of a node whose surface stands h (m) above its sediment base: the solid sediment held by
+    a bulk column h under the compaction law phi0 exp(-c z) (c per m) when h > 0, and h itself (crust cut) below."""
+    if h <= 0.:
+        return h
+    return h-phi0/c*(1.-np.exp(-c*h))
+
+
+@njit(cache=True)
+def column_bulk(y, phi0, c):
+    """column_solid's inverse: the height above the sediment base of a column in state y (Newton from the thin-cover
+    bound, as isostasy.bulk_thickness)."""
+    if y <= 0.:
+        return y
+    h = y/(1.-phi0)
+    for _ in range(50):
+        e = np.exp(-c*h)
+        f = h-phi0/c*(1.-e)-y
+        h = h-f/(1.-phi0*e)
+        if abs(f) < 1e-9:
+            break
+    return h
+
+
+@njit(cache=True)
+def erode_and_deposit_column(z, zf, ocean, rec, rdist, stack, area, K, m, G, Sc, dt, cell_area, lake_tol, iterations,
+                             theta, cover, hc, phi0, c, b_dep):
+    """erode_and_deposit_cover carrying solid volume (kernel_units 'column', pass 132). Heights are bulk; hc is each
+    node's surface above its sediment base (m), phi0 and c (per m) its compaction law, b_dep its bulk per solid for
+    deposits; cover is the loose cover's bulk. A node's change in the solve is solid F(hc + dz) - F(hc) (exact); the
+    flux qs is solid; deposition from it is G qs b_dep / A in bulk; lakes fill with solid at b_dep. Returns also the
+    solid change per node (m)."""
+    n = z.shape[0]
+    lake = (zf-z) > lake_tol
+    zn = z.copy()
+    qs = np.zeros(n)
+    for it in range(iterations):
+        qs[:] = 0.
+        for k in range(stack.shape[0]-1, -1, -1):
+            i = stack[k]; j = rec[i]
+            if j != i:
+                ds = column_solid(hc[i]+zn[i]-z[i], phi0[i], c[i])-column_solid(hc[i], phi0[i], c[i])
+                qs[j] += max(0., qs[i]-ds*cell_area[i])
+        for k in range(stack.shape[0]):
+            i = stack[k]; j = rec[i]
+            if j == i or ocean[i] or lake[i]:
+                continue
+            if ocean[j]:
+                base = 0.
+            elif lake[j]:
+                base = max(zf[j], zn[j])
+            else:
+                base = zn[j]
+            f = K[i]*area[i]**m*dt/rdist[i]
+            dep = G*qs[i]*b_dep[i]/area[i]
+            v = (z[i]+dep+f*base+K[i]*dt*theta)/(1.+f)
+            if theta > 0. and area[i]**m*(v-base)/rdist[i] <= theta:
+                v = z[i]+dep                             # below threshold: deposition only
+            if theta > 0. and cover[i] > 0.:             # loose cover: entrained without bedrock's threshold
+                v0 = (z[i]+dep+f*base)/(1.+f)
+                v = min(v, max(v0, z[i]-cover[i]))
+            v = min(v, base+Sc*rdist[i])
+            zn[i] = v
+    eroded = np.maximum(z-zn, 0.)
+    deposited = np.maximum(zn-z, 0.)
+    solid = np.zeros(n)
+    out = np.zeros(n)
+    for k in range(stack.shape[0]-1, -1, -1):
+        i = stack[k]; j = rec[i]
+        y0 = column_solid(hc[i], phi0[i], c[i])
+        ds = column_solid(hc[i]+zn[i]-z[i], phi0[i], c[i])-y0
+        if ds > 0. and ds*cell_area[i] > out[i]:     # a node lays down at most the solid that reaches it
+            ds = max(out[i], 0.)/cell_area[i]
+            zn[i] = z[i]+column_bulk(y0+ds, phi0[i], c[i])-hc[i]
+            deposited[i] = zn[i]-z[i]
+        solid[i] = ds
+        out[i] -= ds*cell_area[i]
+        if out[i] > 0.:
+            d = 0.
+            if lake[i]:
+                d = min(out[i], (zf[i]-zn[i])*cell_area[i]/b_dep[i])
+            zn[i] += d*b_dep[i]/cell_area[i]; deposited[i] += d*b_dep[i]/cell_area[i]; out[i] -= d
+            solid[i] += d/cell_area[i]
+        else:
+            out[i] = 0.
+        if j != i:
+            out[j] += out[i]
+    sea_in = np.where(ocean, out, 0.)
+    return zn, eroded, deposited, sea_in, solid
+
+
+@njit(cache=True)
+def diffuse_column(z, domain, kd, dt, nbr, dist, axis, cell_area, b_ero, b_dep):
+    """diffuse() carrying solid (kernel_units 'column'): each edge's bulk flux by the law is solid at its source's bulk
+    per solid b_ero and is laid down at the receiver's (b_dep where the node gains, b_ero where it loses). Returns the
+    new surface and the solid change per node (m)."""
+    n = z.shape[0]
+    out = z.copy()
+    solid = np.zeros(n)
+    for i in range(n):
+        if not domain[i]:
+            continue
+        s = 0.
+        for k in range(nbr.shape[1]):
+            j = nbr[i, k]
+            if j < 0 or not axis[i, k] or not domain[j]:
+                continue
+            d = dist[i, k]
+            f = kd*(z[j]-z[i])/d*(np.sqrt(cell_area[i]*cell_area[j])/d)
+            s += f/b_ero[j] if f > 0. else f/b_ero[i]
+        ds = dt*s/cell_area[i]
+        solid[i] = ds
+        out[i] = z[i]+ds*(b_dep[i] if ds > 0. else b_ero[i])
+    return out, solid
+
+
+@njit(cache=True)
 def distance_to(source, nbr, dist, cutoff=np.inf):
     """Graph distance (m) from every node to the nearest source node (multi-source Dijkstra). Nodes farther than
     cutoff keep 1e15 (exact below the cutoff: every prefix of a shortest path is shorter than the path)."""
@@ -444,7 +561,7 @@ def diffuse_variable(z, domain, kappa, dt, nbr, dist, axis, cell_area):
 
 
 def surface_step(g, z, sea_seed, edge_outlets, fallback, K, p, dt, h_min, bound, tick=None, start=None, keep_deep=False,
-                 wedge_top=None, cover=None):
+                 wedge_top=None, cover=None, column=None):
     """One step of the surface processes on a graph, without tectonic forcing or flexure: open sea, priority flood,
     D8 routing, Yuan erosion-deposition with lakes, marine sediment (deltas, graded shelves), hillslope and marine
     diffusion. Returns the new surface and the routing state. Used by GraphLandscape and the plate layer.
@@ -453,7 +570,14 @@ def surface_step(g, z, sea_seed, edge_outlets, fallback, K, p, dt, h_min, bound,
     wedge_top: the margin wedge's ceiling beyond the shelf (marine_sediment_kept; None = off). With keep_deep, also
     returns 'wedge_m3', the volume deposited beyond the shelf on the wedge, per node.
     cover: loose sediment per node (m; None = none): entrained without the incision threshold down to its base
-    (erode_and_deposit_cover)."""
+    (erode_and_deposit_cover).
+    column: None, or (kernel_units 'column', pass 132) a dict of node arrays hc (surface above the sediment base, m),
+    phi0, c (compaction law, c per m), b_ero, b_dep (bulk per solid where the node loses / gains): the processes move
+    solid volume (cover is then the loose cover's bulk; 'deep_m3' and 'wedge_m3' are solid), and the result has
+    'solid', the solid change per node (m; the caller resets the surface to its column)."""
+    if column is not None:
+        return _surface_step_column(g, z, sea_seed, edge_outlets, fallback, K, p, dt, h_min, bound, tick, start,
+                                    keep_deep, wedge_top, cover, column)
     c = time.perf_counter() if start is None else start
     tick = tick or (lambda key, c0: time.perf_counter())
     ocean = connected_ocean(z, sea_seed, g.nbr)
@@ -493,6 +617,55 @@ def surface_step(g, z, sea_seed, edge_outlets, fallback, K, p, dt, h_min, bound,
     if keep_deep:
         out['deep_m3'] = deep
         out['wedge_m3'] = (np.where((d_land > p['shelf_width']) & (sea_in <= 0.), marine, 0.)*g.area
+                           if wedge_top is not None else np.zeros(g.size))
+    return out
+
+
+def _surface_step_column(g, z, sea_seed, edge_outlets, fallback, K, p, dt, h_min, bound, tick, start, keep_deep,
+                         wedge_top, cover, column):
+    """surface_step carrying solid volume (see its column argument). The bulk per solid of each process is the one at
+    the step's start (a linearisation inside the step; mass is exact)."""
+    if cover is None:
+        raise ValueError("column units need a cover (sediment_entrainment 'cover')")
+    c = time.perf_counter() if start is None else start
+    tick = tick or (lambda key, c0: time.perf_counter())
+    hc, phi0, cc = column['hc'], column['phi0'], column['c']
+    b_ero, b_dep = column['b_ero'], column['b_dep']
+    ocean = connected_ocean(z, sea_seed, g.nbr)
+    outlets = ocean | edge_outlets if edge_outlets is not None else ocean
+    zf = priority_flood(z, outlets, fallback, g.nbr, 1e-3)
+    rec, dist, stack = route(zf, outlets, g.nbr, g.dist)
+    area = accumulate(rec, stack, g.area)
+    c = tick('routing', c)
+    zn, eroded, deposited, sea_in, solid = erode_and_deposit_column(
+        z, zf, ocean, rec, dist, stack, area, K, p['m'], p['G'], p['Sc'], dt, g.area, p['lake_tolerance'], 6,
+        float(p.get('theta', 0.)), np.asarray(cover, np.float64), hc, phi0, cc, b_dep)
+    c = tick('erosion', c)
+    a_dep = g.area/b_dep                              # solid volume per metre of bulk deposit
+    d_land = distance_to(~ocean, g.nbr, g.dist, p['shelf_width'])
+    marine, deep = marine_sediment_kept(zn, ocean, sea_in, g.nbr, g.dist, a_dep, p['shelf_depth'], p['shelf_gradient'],
+                                        d_land, p['shelf_width'], wedge_top)
+    zn = zn+marine; deposited = deposited+marine
+    solid = solid+marine/b_dep
+    c = tick('marine', c)
+    land = ~ocean
+    zn, s_land = diffuse_column(zn, land, p['Kd'], dt, g.nbr, g.dist, g.axis, g.area, b_ero, b_dep)
+    solid = solid+s_land
+    before = zn.copy()
+    sea = (~land) & (zn > -1000)
+    sub = max(1, int(np.ceil(p['Kd_marine']*dt/h_min**2/.2)), int(np.ceil(p['Kd_marine']*dt*bound/.9)))
+    if p['Kd_marine'] > 0.:
+        for _ in range(sub):
+            zn, s_sea = diffuse_column(zn, sea, p['Kd_marine'], dt/sub, g.nbr, g.dist, g.axis, g.area, b_ero, b_dep)
+            solid = solid+s_sea
+    moved = zn-before
+    deposited = deposited+np.maximum(moved, 0.); eroded = eroded+np.maximum(-moved, 0.)
+    c = tick('diffusion', c)
+    out = {'z': zn, 'eroded': eroded, 'deposited': deposited, 'ocean': ocean, 'outlet': outlets, 'zf': zf, 'rec': rec,
+           'dist': dist, 'stack': stack, 'area': area, 'clock': c, 'solid': solid}
+    if keep_deep:
+        out['deep_m3'] = deep
+        out['wedge_m3'] = (np.where((d_land > p['shelf_width']) & (sea_in <= 0.), marine, 0.)*a_dep
                            if wedge_top is not None else np.zeros(g.size))
     return out
 

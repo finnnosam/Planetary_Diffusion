@@ -109,7 +109,17 @@ PARAMS = {
     # 1994; Bjorlykke 1999: mechanical compaction to 2-3 km, chemical below), at Earth's mean sedimentary-basin gradient
     # ~30 C/km from a 10 C surface: 2.0 km (measured onset, assumed gradient; mudrocks are compacted to rock by then)
     'rock_depth_m': 2000.,
-    'stable_erodibility': .15,     # old crust relative to fresh orogens (as the test bed)
+    # kernel_units (pass 132, journal 186): how the erosion kernels' change is booked into the column. 'surface' (as
+    # built): the kernels are closed in surface (bulk) volume and a node's surface change is booked as solid sediment,
+    # so with sediment_compaction the column moves by that solid's bulk height (up to 1 / (1 - phi0) = 2.3x on thin
+    # continental cover) and the kernel's loose cover is a solid thickness used as a height (pass 131: this carries
+    # +1.61 of the low basins' digging). 'column': every surface process carries solid volume, its laws act on the
+    # bulk surface, and each node's surface is reset to its column (the model's own compaction law) after every
+    # process: the surface before isostasy is the one the kernels set and the solid ledger closes. No new number.
+    # Default 'column' since pass 132 (Kernel Units Sweep: every veto passes; holes, islands, crossings, shore step and
+    # sub-sea basins fall on both seed sets). 'surface' replays runs made before 2 Dec.
+    'kernel_units': 'column',
+    'stable_erodibility': .15,    # old crust relative to fresh orogens (as the test bed)
     'orogen_erodibility_tau_myr': 50.,
     # which crust resets the orogeny clock (erodibility 1, decaying with orogen_erodibility_tau_myr) (twenty-fourth
     # pass). The 46 km erosion law was calibrated with erodibility 1 inside Bird's (2003) orogens (16% of Earth's land,

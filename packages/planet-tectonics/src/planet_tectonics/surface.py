@@ -6,7 +6,7 @@ import numpy as np
 from planet_landscape import graph_landscape as gl
 from planet_tectonics import shelf as shelf_mod
 
-from planet_tectonics.isostasy import ocean_depth, sea_level_for_volume, sediment_column
+from planet_tectonics.isostasy import bulk_thickness, ocean_depth, sea_level_for_volume, sediment_column
 from planet_tectonics.lithosphere import elevation_term
 from planet_tectonics.deep_crust import densified_mass
 
@@ -26,6 +26,10 @@ class SurfaceMixin:
         continental_sediment continental crust too: deposits > 0, erosion of the sediment first). Their sum times area
         is 0 (surface_step is closed)."""
         g, p, w = self.g, self.p, self.world
+        if p['kernel_units'] == 'column':
+            return self._erode_column(thick)
+        if p['kernel_units'] != 'surface':
+            raise ValueError(f"kernel_units {p['kernel_units']!r}: 'surface' or 'column'")
         z0 = self.elevation(thick, w['sed'])
         self.z_last = z0                                 # dyn_rule 'slabs' water-loads the flow where this is < 0
         lp = {**gl.DEFAULTS, 'K': gl.DEFAULTS['K']*p['erosion_K_factor'], 'Sc': p['erosion_Sc'],
@@ -120,6 +124,123 @@ class SurfaceMixin:
                 'ocean_crust_eroded_subaerial_normal_m3', 0.)+float((e_oc*a)[normal].sum())
             e_cont = e_cont+e_oc
         return e_cont, dsed
+
+
+    def _erode_column(self, thick):
+        """_erode with the surface processes carrying solid volume (kernel_units 'column', pass 132, journal 186).
+        Each node's column state y within the step is its solid sediment (m), or below the sediment's base minus the
+        crust cut; its surface is the base plus the bulk height of y under the model's compaction law. Every process
+        moves solid; its laws act on the bulk surface; after every process the surface is reset to the column. At the
+        end the sediment is max(y, 0) and the crust change min(y, 0): the surface before isostasy is the one the
+        kernels set, and the solid ledger closes exactly."""
+        g, p, w = self.g, self.p, self.world
+        if p['sediment_entrainment'] != 'cover' or not p['continental_sediment'] or not p['ocean_crust_erosion']:
+            raise ValueError("kernel_units 'column' needs sediment_entrainment 'cover', continental_sediment and "
+                             "ocean_crust_erosion")
+        if p['sediment_rock'] not in ('none', 'burial'):
+            raise ValueError(f"sediment_rock {p['sediment_rock']!r}: 'none' or 'burial'")
+        cont = w['cont']
+        z0 = self.elevation(thick, w['sed'])
+        self.z_last = z0
+        lp = {**gl.DEFAULTS, 'K': gl.DEFAULTS['K']*p['erosion_K_factor'], 'Sc': p['erosion_Sc'],
+              'Kd': gl.DEFAULTS['Kd']*p['erosion_Kd_factor'], 'open_edges': False, 'theta': p['erosion_theta']}
+        if p['marine_diffusion'] == 'none':
+            lp['Kd_marine'] = 0.
+        elif p['marine_diffusion'] != 'uniform':
+            raise ValueError(f"marine_diffusion {p['marine_diffusion']!r}: 'uniform' or 'none'")
+        since = np.where(np.isnan(w['orog']), np.inf, self.t-w['orog'])
+        erod = p['stable_erodibility']+(1-p['stable_erodibility'])*np.exp(-np.clip(since, 0, None)/p['orogen_erodibility_tau_myr'])
+        K = lp['K']*np.where(cont, erod, 1.)
+        seed = z0 < -1500.
+        dt = p['dt_myr']*1e6/p['erosion_substeps']
+        fallback = np.ones(g.size, bool)
+        keep = p['keep_deep_sediment']
+        deep = np.zeros(g.size)
+        wedge_top = self._wedge_top(thick) if p['margin_wedge'] else None
+        if p['sediment_compaction']:
+            phi0 = np.where(cont, p['phi0_continent'], p['phi0_ocean'])
+            c_km = np.where(cont, p['compaction_c_continent_per_km'], p['compaction_c_ocean_per_km'])
+        else:                                        # sediment at its bulk: one metre of solid is one of surface
+            phi0 = np.zeros(g.size)
+            c_km = np.full(g.size, p['compaction_c_continent_per_km'])
+        c_m = c_km/1e3
+        sed0 = np.maximum(w['sed'], 0.)
+        y = sed0.copy()                              # the column state (solid sediment, or minus the crust cut)
+        base = z0-sediment_column(w['sed'], cont, p)[0]
+        rock = np.clip(w['rock'], 0., sed0) if p['sediment_rock'] == 'burial' else np.zeros(g.size)
+
+        def surface_of(y):
+            return base+np.where(y > 0., bulk_thickness(y, phi0, c_km), y)
+
+        def per_solid(z):                            # bulk per solid where a node loses / gains
+            hc = z-base
+            at = 1./(1.-phi0*np.exp(-c_m*np.maximum(hc, 0.)))
+            return hc, np.where(hc > 0., at, 1.), np.where(hc >= 0., at, 1.)
+
+        z = surface_of(y)
+        for _ in range(p['erosion_substeps']):
+            hc, b_ero, b_dep = per_solid(z)
+            cover = bulk_thickness(np.maximum(y, 0.)-rock, phi0, c_km)
+            r = gl.surface_step(g, z, seed, None, fallback, K, lp, dt, self.h_min, self.bound, keep_deep=keep,
+                                wedge_top=wedge_top, cover=cover,
+                                column={'hc': hc, 'phi0': phi0, 'c': c_m, 'b_ero': b_ero, 'b_dep': b_dep})
+            y = y+r['solid']
+            z = surface_of(y)
+            if wedge_top is not None:
+                self.erosion_totals['margin_wedge_m3'] = self.erosion_totals.get('margin_wedge_m3', 0.)+float(
+                    r['wedge_m3'].sum())
+            if keep and r['deep_m3'].any():          # turbidites (solid volume) fill the sea-floor lows
+                deep += r['deep_m3']
+                _, _, b_dep = per_solid(z)
+                a_dep = g.area/b_dep
+                if wedge_top is None:
+                    zf = gl.fill_and_spill(z, r['deep_m3'], g.nbr, a_dep)
+                else:
+                    zf, wv = gl.fill_and_spill(z, r['deep_m3'], g.nbr, a_dep, wedge_top, return_wedge=True)
+                    self.erosion_totals['margin_wedge_m3'] += float(wv.sum())
+                    self.erosion_totals['margin_wedge_spill_m3'] = self.erosion_totals.get(
+                        'margin_wedge_spill_m3', 0.)+float(wv.sum())
+                y = y+(zf-z)/b_dep
+                z = surface_of(y)
+            if p['shelf_kappa_m2_yr'] > 0:
+                ocean = gl.connected_ocean(z, seed, g.nbr)
+                hc, b_ero, b_dep = per_solid(z)
+                avail = np.where(cont, 1e9, np.maximum(hc, 0.))
+                _, _, off, s = shelf_mod.shelf_step_column(g, z, ocean, avail, p['shelf_kappa_m2_yr'],
+                                                           p['shelf_wave_base_m'], p['cliff_retreat_m_yr'], dt,
+                                                           b_ero, b_dep, edges=self._shelf_edges)
+                self.erosion_totals['shelf_off_land_m3'] = self.erosion_totals.get('shelf_off_land_m3', 0.)+off
+                y = y+s
+                z = surface_of(y)
+            rock = np.minimum(rock, np.maximum(y, 0.))   # a cut below the loose cover takes the rock
+        self.erosion_totals['deep_sea_sediment_m3'] = self.erosion_totals.get('deep_sea_sediment_m3', 0.)+float(deep.sum())
+        self.rock_after_erosion = rock if p['sediment_rock'] == 'burial' else None
+        dz = z-z0
+        self.erode_dz = dz                           # the kernels' surface change this step (before isostasy)
+        a = g.area
+        dz_cont = np.where(cont, dz, 0.)
+        self.erosion_totals['continental_eroded_m3'] += float((np.minimum(dz_cont, 0)*a).sum())
+        self.erosion_totals['continental_deposited_m3'] += float((np.maximum(dz_cont, 0)*a).sum())
+        self.erosion_totals['continental_deposited_submerged_m3'] = self.erosion_totals.get(
+            'continental_deposited_submerged_m3', 0.)+float((np.maximum(dz_cont, 0)*a)[z0 <= 0].sum())
+        dsed = np.maximum(y, 0.)-w['sed']
+        cut = np.minimum(y, 0.)
+        e_cont = np.where(cont, cut, 0.)
+        self.erosion_totals['continental_sediment_m3'] = self.erosion_totals.get('continental_sediment_m3', 0.)+float(
+            (dsed*a)[cont].sum())
+        dsed_oc = np.where(cont, 0., dsed)
+        self.erosion_totals['continental_crust_eroded_m3'] = self.erosion_totals.get('continental_crust_eroded_m3', 0.)+float(
+            (e_cont*a).sum())
+        self.erosion_totals['ocean_sediment_m3'] += float((dsed_oc*a).sum())
+        e_oc = np.where(cont, 0., np.maximum(cut, -thick))
+        self.erosion_totals['ocean_crust_eroded_m3'] = self.erosion_totals.get('ocean_crust_eroded_m3', 0.)+float(
+            (e_oc*a).sum())
+        self.erosion_totals['ocean_crust_eroded_subaerial_m3'] = self.erosion_totals.get(
+            'ocean_crust_eroded_subaerial_m3', 0.)+float((e_oc*a)[z0 > 0].sum())
+        normal = (z0 > 0) & (thick < p['ocean_thick_m']+1000.)
+        self.erosion_totals['ocean_crust_eroded_subaerial_normal_m3'] = self.erosion_totals.get(
+            'ocean_crust_eroded_subaerial_normal_m3', 0.)+float((e_oc*a)[normal].sum())
+        return e_cont+e_oc, dsed
 
 
     def _wedge_top(self, thick):

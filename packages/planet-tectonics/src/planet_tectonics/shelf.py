@@ -184,3 +184,121 @@ def shelf_step(g, z, ocean, avail, kappa_wave, wave_base, cliff_retreat, dt, max
         active_edges = tuple(values[active] for values in edges)
     return _transport(z, avail, ocean, *active_edges, g.area, float(kappa_wave), float(wave_base),
                       float(cliff_retreat), float(dt))
+
+
+def shelf_step_column(g, z, ocean, avail, kappa_wave, wave_base, cliff_retreat, dt, b_ero, b_dep, max_depth=None, *,
+                      edges=None):
+    """shelf_step carrying solid volume (kernel_units 'column', pass 132): each edge's bulk flux by the law is solid at
+    its donor's bulk per solid b_ero; a node's net solid change is laid down at b_dep where it gains and taken at b_ero
+    where it loses. avail stays bulk. Returns (z, avail, solid volume moved off land in m^3, solid change per node in
+    m)."""
+    z = np.asarray(z, np.float64).copy()
+    ocean = np.asarray(ocean, dtype=np.bool_)
+    avail = np.asarray(avail, np.float64).copy()
+    max_depth = 12.*wave_base if max_depth is None else max_depth
+    coast = ~ocean & _touching(ocean, g.nbr, g.axis)
+    core = (ocean & (z > -max_depth)) | coast
+    if not core.any():
+        return z, avail, 0., np.zeros(g.size)
+    domain = core | (ocean & _touching(core, g.nbr, g.axis))
+    if edges is None:
+        active_edges = _edges(domain, g.nbr, g.dist, g.axis, g.area)
+    else:
+        ei, ej, _, _ = edges
+        active = domain[ei] & domain[ej]
+        active_edges = tuple(values[active] for values in edges)
+    return _transport_column(z, avail, ocean, *active_edges, g.area, float(kappa_wave), float(wave_base),
+                             float(cliff_retreat), float(dt), np.asarray(b_ero, np.float64),
+                             np.asarray(b_dep, np.float64))
+
+
+@njit(cache=True)
+def _transport_column(z, avail, sea, ei, ej, ew, ed, cell_area, kw, hwb, rc, dt, b_ero, b_dep):
+    """_transport carrying solid (see shelf_step_column)."""
+    n = z.shape[0]
+    m = ei.shape[0]
+    csum = np.zeros(n)
+    for e in range(m):
+        i = ei[e]; j = ej[e]
+        kmax = kw if (sea[i] and sea[j]) else rc*ed[e]
+        c = kmax*ew[e]/ed[e]
+        csum[i] += c*b_dep[i]/cell_area[i]; csum[j] += c*b_dep[j]/cell_area[j]
+    cmax = 0.
+    for i in range(n):
+        if csum[i] > cmax:
+            cmax = csum[i]
+    nsub = max(1, int(np.ceil(dt*cmax/.9)))
+    h = dt/nsub
+    q = np.empty(m)
+    out = np.zeros(n)
+    net = np.zeros(n)
+    solid = np.zeros(n)
+    off_land = 0.
+    for _ in range(nsub):
+        for i in range(n):
+            out[i] = 0.
+            net[i] = 0.
+        for e in range(m):
+            i = ei[e]; j = ej[e]
+            if sea[i] and sea[j]:
+                depth = -.5*(z[i]+z[j])
+                if depth < 0.:
+                    depth = 0.
+                kap = kw*np.exp(-depth/hwb)
+            elif sea[i] or sea[j]:
+                s = i if sea[i] else j
+                l = j if sea[i] else i
+                if z[l] <= z[s]:
+                    q[e] = 0.
+                    continue
+                ds = -z[s]
+                if ds < 0.:
+                    ds = 0.
+                face = z[l]+min(ds, hwb)
+                f = rc*(1.-np.exp(-ds/hwb))*face*ew[e]*h
+                if l == j:
+                    f = -f
+                f = f/b_ero[l]                            # solid from the donor (the land node)
+                q[e] = f
+                if f > 0.:
+                    out[i] += f
+                else:
+                    out[j] -= f
+                continue
+            else:
+                q[e] = 0.
+                continue
+            f = kap*ew[e]*(z[i]-z[j])/ed[e]*h
+            f = f/b_ero[i] if f > 0. else f/b_ero[j]       # solid from the donor
+            q[e] = f
+            if f > 0.:
+                out[i] += f
+            else:
+                out[j] -= f
+        for e in range(m):                                # donors give at most the solid they hold
+            f = q[e]
+            if f == 0.:
+                continue
+            i = ei[e]; j = ej[e]
+            dn = i if f > 0. else j
+            have = avail[dn]*cell_area[dn]/b_ero[dn]
+            if out[dn] > have:
+                f = f*have/out[dn]
+            q[e] = f
+        for e in range(m):
+            f = q[e]
+            if f == 0.:
+                continue
+            i = ei[e]; j = ej[e]
+            net[i] -= f; net[j] += f
+            if f > 0. and not sea[i]:
+                off_land += f
+            elif f < 0. and not sea[j]:
+                off_land -= f
+        for i in range(n):
+            if net[i] == 0.:
+                continue
+            ds = net[i]/cell_area[i]
+            dz = ds*(b_dep[i] if ds > 0. else b_ero[i])
+            z[i] += dz; avail[i] += dz; solid[i] += ds
+    return z, avail, off_land, solid

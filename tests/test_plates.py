@@ -308,8 +308,10 @@ def test_edge_collapse_run_keeps_the_ledger():
     assert abs((sim.continental_volume()-v0)-sum(sim.ledger.values())) < 2e-3*v0
 
 
-# sediment_rock 'burial' (the default since journal 129) needs the cover law: under 'bedrock' the layer is all loose
-_ROCK = {'cover': {}, 'bedrock': {'sediment_rock': 'none'}}
+# sediment_rock 'burial' (the default since journal 129) needs the cover law: under 'bedrock' the layer is all loose.
+# These tests check the as-built booking against the bulk kernels' own totals (erode_and_deposit[_cover]), so they
+# pin kernel_units 'surface'; 'column' (the default since pass 132, journal 186) is tested in test_kernel_column.py
+_ROCK = {'cover': {'kernel_units': 'surface'}, 'bedrock': {'sediment_rock': 'none', 'kernel_units': 'surface'}}
 
 
 @pytest.mark.parametrize('rule', ['cover', 'bedrock'])
