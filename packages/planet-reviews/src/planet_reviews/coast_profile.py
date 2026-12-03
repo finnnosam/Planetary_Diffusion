@@ -15,6 +15,7 @@ continent rises far more than Earth and has no interior lowland. Test fixed 1 No
 """
 import argparse
 import json
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -128,9 +129,14 @@ def main(argv=None):
             combos.append((d.name, sorted(d.glob('seed*'))))
         else:
             combos += [(c.name, sorted(c.glob('seed*'))) for c in sorted(d.iterdir()) if c.is_dir() and any(c.glob('seed*/snapshots'))]
+
+    @cache
+    def seed_profile(seed_dir):
+        return planet(g, seed_dir)
+
     out = {'earth': e}
     for name, seeds in combos:
-        ps = [planet(g, s) for s in seeds]
+        ps = [seed_profile(s.resolve()) for s in seeds]
         m = mean_profile(ps)
         m['seeds'] = {s.name: {'rise_m': p['rise_m'], 'lowland_far': p['lowland_far']} for s, p in zip(seeds, ps)}
         m['passes'] = bool(m['rise_m'] <= RISE_FACTOR_MAX*e['rise_m'])

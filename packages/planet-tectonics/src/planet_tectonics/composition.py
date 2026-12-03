@@ -88,8 +88,6 @@ class CompositionMixin:
 
     def _world_from(self, idx, claimed, record=True):
         g, p = self.g, self.p
-        K = len(self.plates)
-        cols = np.arange(g.size)
         cont_k = np.stack([pl.cont[idx[k]] for k, pl in enumerate(self.plates)])
         age_k = np.stack([self.t-pl.born[idx[k]] for k, pl in enumerate(self.plates)])
         share = np.array([(g.area*(pl.mask & pl.cont)).sum() for pl in self.plates])/g.area.sum()
@@ -105,16 +103,28 @@ class CompositionMixin:
         self.owner = pid[slot]
         if p['compose_map'] == 'matched':
             self._match_reads(idx, slot, gap)
-            cont_k = np.stack([pl.cont[idx[k]] for k, pl in enumerate(self.plates)])
         elif p['compose_map'] != 'nearest':
             raise ValueError(f"compose_map {p['compose_map']!r}: 'nearest' or 'matched'")
-        wcont = np.where(gap, False, cont_k[slot, cols])
-        wthick = np.where(gap, p['ocean_thick_m'], np.stack([pl.thick[idx[k]] for k, pl in enumerate(self.plates)])[slot, cols]).astype(np.float64)
-        wborn = np.where(gap, self.t, np.stack([pl.born[idx[k]] for k, pl in enumerate(self.plates)])[slot, cols]).astype(np.float64)
-        worog = np.where(gap, np.nan, np.stack([pl.orog[idx[k]] for k, pl in enumerate(self.plates)])[slot, cols]).astype(np.float64)
-        wsed = np.where(gap, 0., np.stack([pl.sed[idx[k]] for k, pl in enumerate(self.plates)])[slot, cols]).astype(np.float64)
-        wtherm = np.where(gap, np.nan, np.stack([pl.therm[idx[k]] for k, pl in enumerate(self.plates)])[slot, cols]).astype(np.float64)
-        wrock = np.where(gap, 0., np.stack([pl.rock[idx[k]] for k, pl in enumerate(self.plates)])[slot, cols]).astype(np.float64)
+        # Match the plate raster's scalar promotion at gaps before widening to world precision.
+        thick_dtype = np.result_type(self.plates[0].thick.dtype, p['ocean_thick_m'])
+        born_dtype = np.result_type(self.plates[0].born.dtype, self.t)
+        wthick = np.full(g.size, thick_dtype.type(p['ocean_thick_m']), dtype=np.float64)
+        wborn = np.full(g.size, born_dtype.type(self.t), dtype=np.float64)
+        wcont = np.zeros(g.size, bool)
+        worog = np.full(g.size, np.nan)
+        wsed = np.zeros(g.size)
+        wtherm = np.full(g.size, np.nan)
+        wrock = np.zeros(g.size)
+        for k, pl in enumerate(self.plates):
+            ws = np.flatnonzero((slot == k) & ~gap)
+            js = idx[k, ws]
+            wcont[ws] = pl.cont[js]
+            wthick[ws] = pl.thick[js]
+            wborn[ws] = pl.born[js]
+            worog[ws] = pl.orog[js]
+            wsed[ws] = pl.sed[js]
+            wtherm[ws] = pl.therm[js]
+            wrock[ws] = pl.rock[js]
         if p['therm_read'] not in ('remap', 'nearest'):
             raise ValueError(f"therm_read {p['therm_read']!r}: 'remap' or 'nearest'")
         if p['remap_rule'] in ('tent', 'overlap'):        # pass 108: interpolated / overlap read (see PARAMS)

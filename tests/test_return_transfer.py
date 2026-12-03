@@ -174,3 +174,20 @@ def test_matched_composition_reads_fewer_shared_nodes():
     sim.p['compose_map'] = 'bijective'
     with pytest.raises(ValueError):
         sim._world_from(*sim._claims())
+
+
+@pytest.mark.parametrize('compose', ['nearest', 'matched'])
+def test_world_reads_owner_fields_and_rounds_gap_values_like_plate_rasters(compose):
+    sim, _ = _moved_sim('read', compose=compose)
+    sim.p['ocean_thick_m'] = 7000.1234567
+    sim.t = -120.1234567
+    idx, claimed = sim._claims()
+    claimed[:, 0] = False
+    sim._world_from(idx, claimed)
+    cols = np.arange(sim.g.size)
+    for field, gap_value in [('cont', False), ('thick', sim.p['ocean_thick_m']), ('born', sim.t),
+                             ('orog', np.nan), ('therm', np.nan), ('sed', 0.), ('rock', 0.)]:
+        rasters = np.stack([getattr(pl, field)[idx[k]] for k, pl in enumerate(sim.plates)])
+        expected = np.where(sim.new_crust, gap_value, rasters[sim.owner_slot, cols])
+        expected = expected.astype(bool if field == 'cont' else np.float64)
+        np.testing.assert_array_equal(sim.world[field], expected, strict=True)

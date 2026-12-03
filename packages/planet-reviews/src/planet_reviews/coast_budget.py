@@ -28,6 +28,7 @@ its highs (+128 ... +197 m against the coast, six seeds, journal 79): continents
 """
 import argparse
 import json
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -175,9 +176,14 @@ def main(argv=None):
             combos.append((d.parent.name+'/'+d.name, sorted(d.glob('seed*'))))
         else:
             combos += [(c.name, sorted(c.glob('seed*'))) for c in sorted(d.iterdir()) if c.is_dir() and any(c.glob('seed*/snapshots'))]
+
+    @cache
+    def seed_budget(seed_dir):
+        return planet(g, seed_dir)
+
     out = {'earth': e, 'c1_band_m': c1_band(e), 'term_band_m': term_band(e)}
     for name, seeds in combos:
-        bs = [planet(g, s) for s in seeds]
+        bs = [seed_budget(s.resolve()) for s in seeds]
         m = mean_budget(bs)
         m['seeds'] = {s.name: {'c1_m': b['c1_m'], 'c1_nodyn_m': b['c1_nodyn_m'], 'rise_m': b['rise_m']}
                       for s, b in zip(seeds, bs)}
