@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 2 Dec 2026, after pass 133 (journal 188).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 2 Dec 2026, after pass 134 (journal 189).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -17,20 +17,21 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov).
-- **Recent (journals 175–184):** on Earth's columns the flexed law is too steep and twice too wide (122–123); local
-  Airy for thickened crust built, off (124); two ledger fixes (125–126); the column's steepness lead: the planet's L
-  rises 0.3–2.2 km per km of crust, Earth ~3–4 (127–128); the holes excess is deep low basins near sea level (129), dug by loose-cover erosion through booking the kernel's change as solid thickness (130–131).
-- **Pass 132 (journal 186): adopted `kernel_units` 'column'** (defect fix): holes, crossings, shore step and sub-sea
-  basins fall on both seed sets; inland lowlands unchanged; the land median rises 10–27 m.
-- **Pass 133 (journal 188, evidence checkpoint on Astra's question, journal 187):** the crust–lithosphere pairing is
-  not the cause. Within matched settings the planet pairs L with crust as strongly as Earth or more; re-paired to
-  Earth's correlation the median rises 40 m. Post hoc, Earth's L levels by setting are worth −33 m (the deep interior).
-- **Next (pass 134): pre-check `thickening_local_isostasy` on today's default** (seed 1037, control beside it), with
-  a prediction written first for belt erosion, retained thick crust and inland heights; its report carries Earth's
-  column ranges and ordinary-crust residual slopes (`precheck-p123-terms/test2_terms.py`; journal 187).
-- A regular two-arm sweep borrowing five controls takes 25–30 min ('column' runs ~15% longer; launchers match
-  `sweep-2026*`). Next pre-check seed 1037. Last default change: pass 132. Seed 2001 stays a confirmation seed (one
-  integrity replay, pass 115). Independent review done 28 Nov (`docs/review/2026-11-28-review.md`); next ~pass 136.
+- **Recent (journals 175–186):** flexed law too steep and wide on Earth's columns (122–123); ledger fixes (125–126);
+  deep low basins dug by booking the kernel's change as solid thickness (129–131); `kernel_units` 'column' adopted (132).
+- **Pass 133 (journal 188; corrected in 189 §0):** the crust–L pairing is not the cause (the planet's is already
+  stronger than Earth's). Secondary lead: Earth's L levels by setting are worth −33 m (the deep interior).
+- **Pass 134 (journal 189): local Airy for thickened crust not adopted.** Thick Local Sweep, `sweep-20261202-204309`
+  / `-211448`. Every veto passes, and the coast moves as predicted on 2001–2006: crossings −3.2, islands −38,
+  holes −53. But the land median rises 527 → 708 m (P4 predicted −30). Belt erosion falls by two thirds and thick
+  crust is kept. The retained crust raises the land by about a third each from spread, level and sea. Land +2 points;
+  lowlands, shore step and shallow seas move away from Earth. The option stays built and off.
+- **Next (pass 135): read the failed line P4, static, on pass 134's two sweeps.** Is the arm's extra land height on
+  the thick crust it keeps (belts, their margins) or on ordinary crust raised with it? How does belt erosion compare
+  with Earth's rates? Question and rule first. The answer chooses the erosion side or the column side; local Airy is
+  not re-aimed.
+- A two-arm sweep borrowing five controls takes 26–31 min. Next pre-check seed 1038. Last default change: pass 132.
+  Seed 2001 stays a confirmation seed. Independent review last 28 Nov; next due about pass 136 (133–134 changed nothing).
 
 ## The model
 
@@ -77,6 +78,7 @@ the same seeds. Rows marked ° are 0 Myr six-seed medians from the 27 Nov review
    crust as a top load on the Te 30 km plate is the largest widening; at local Airy (pass 124) the belts erode less
    and the middle rises on seed 1033. Pass 132's solid booking raised the median a little further (+10 / +27 m).
    Pass 133: the crust–L pairing within settings is not the cause (already stronger than Earth's).
+   Pass 134: local Airy on six seeds cuts belt erosion by two thirds and raises the median 150–180 m (not adopted).
 2. **Rough coastlines and missing inland lowlands.** C moved every "where it is" measure toward Earth (holes −49%,
    crossings −19%, low flat interior +3.8 points, far low land +6.6 on 2001–2006), but the gaps stay large (above).
    Part of the far-lowland gain rests on C's low lithosphere term: the pass 114 arm takes back 2.4–3.8 points of it.

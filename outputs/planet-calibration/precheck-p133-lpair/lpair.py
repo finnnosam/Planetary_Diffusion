@@ -1,4 +1,4 @@
-r"""Pass 133 (journal 188): the crust-lithosphere pairing on matched settings, Earth against the planet (step 1), and the
+r"""Pass 133 (journal 188; corrected in pass 134, journal 189 sec. 0): the crust-lithosphere pairing on matched settings, Earth against the planet (step 1), and the
 map's response when the planet's own L values are re-paired with its crust to Earth's within-setting correlation
 (step 2). The rule is in journal 188 sec. 1. Run from the repo root:
 
@@ -102,17 +102,58 @@ def earth_side():
     return out
 
 
-def repair(age, T, w, z_rho):
-    """Re-pair ages with crust to correlation z_rho, keeping the area-weighted age distribution and the residual."""
+def repair(age, T, w, z_rho, tol=5e-4):
+    """Re-pair ages with crust to correlation z_rho, keeping the area-weighted age distribution and the residual.
+    Pass 134 correction (journal 189 sec. 0, Astra's review of pass 133): the correlation reached after dealing out the
+    tied ages is checked, and the construction's correlation c is bisected until the reached one is within tol of
+    z_rho (or the nearest reachable end). Returns (new ages, the planet's own rho, the reached rho)."""
     zT = nscore(T, w); L = age                      # L is monotonic in age: ranks of age are ranks of L
     zL = nscore(L, w)
     rp = float(np.clip(rho(zT, zL, w), -.999, .999))
     eps = (zL-rp*zT)/np.sqrt(1-rp**2)
-    zn = z_rho*zT+np.sqrt(1-z_rho**2)*eps
-    o = np.argsort(zn, kind='stable'); cw = np.cumsum(w[o]); un = np.empty(zn.size); un[o] = (cw-.5*w[o])/cw[-1]
     oa = np.argsort(age, kind='stable'); ca = np.cumsum(w[oa]); ca = (ca-.5*w[oa])/ca[-1]
-    new = age[oa][np.clip(np.searchsorted(ca, un), 0, age.size-1)]
-    return new, rp
+
+    def deal(c):
+        zn = c*zT+np.sqrt(1-c**2)*eps
+        o = np.argsort(zn, kind='stable'); cw = np.cumsum(w[o]); un = np.empty(zn.size); un[o] = (cw-.5*w[o])/cw[-1]
+        new = age[oa][np.clip(np.searchsorted(ca, un), 0, age.size-1)]
+        return new, rho(zT, nscore(new, w), w)
+    lo, hi = -.999, .999
+    new_lo, r_lo = deal(lo); new_hi, r_hi = deal(hi)
+    if z_rho <= r_lo:
+        return new_lo, rp, r_lo
+    if z_rho >= r_hi:
+        return new_hi, rp, r_hi
+    new, r = deal(z_rho)
+    for _ in range(60):
+        if abs(r-z_rho) <= tol:
+            break
+        c = .5*(lo+hi)
+        new, r = deal(c)
+        if r < z_rho:
+            lo = c
+        else:
+            hi = c
+    return new, rp, r
+
+
+def relayer(zd, sea, dyn, cont, age, new_age, p):
+    """The elevation change when the lithosphere term changes, by the model's own rule (surface.py: the term is
+    water-loaded, x rho_m / (rho_m - rho_w), where the surface with the term and the dynamic field stands below the
+    previous sea s0; here the snapshot's sea). Pass 134 correction: the wet test is re-made with the new term rather
+    than taken from the old shoreline. The surface before the term, z_pre, is recovered from the old term and the
+    old test (wet if that reading is consistent, else dry)."""
+    rm, rw = p['rho_mantle'], p['rho_water']; f = rm/(rm-rw)
+    dl0 = np.where(cont, lt.elevation_term(age, p), 0.); dl1 = np.where(cont, lt.elevation_term(new_age, p), 0.)
+    pre_wet = zd-dyn-f*dl0                       # z_pre if the old term was water-loaded
+    pre_dry = zd-dyn-dl0
+    ok_wet = pre_wet+dl0+dyn < sea; ok_dry = pre_dry+dl0+dyn >= sea
+    zpre = np.where(ok_dry, pre_dry, pre_wet)
+    z1 = zpre+np.where(zpre+dl1+dyn < sea, f*dl1, dl1)+dyn
+    # neither reading reproduces the snapshot (the run's s0 is the previous step's sea): the old factor is kept
+    odd = ~ok_wet & ~ok_dry
+    z1 = np.where(odd, zd+(dl1-dl0)*np.where(zd < sea, f, 1.), z1)
+    return z1-zd
 
 
 def planet_seed(args):
@@ -137,16 +178,15 @@ def planet_seed(args):
         k = dom & (T >= 30) & (T < 45)
         r['pooled'] = relation(T, L, a, k); r['k_area'] = float(a[k].sum()); r['dom_area'] = float(a[dom].sum())
         # step 2: re-pair within each setting on all continental nodes with an age
-        new_age = age.copy(); rp = {}
+        new_age = age.copy(); rp = {}; reached = {}
         for b, ac in SETTINGS:
             s = dom & (band == b) & (act == ac)
             if s.sum() < 20:
                 continue
-            new_age[s], rp[(b, ac)] = repair(age[s], T[s], a[s], rho_e[(b, ac)])
-        r['rho_p_all'] = rp
-        dl0 = np.where(dom, lt.elevation_term(age, p), 0.); dl1 = np.where(dom, lt.elevation_term(new_age, p), 0.)
-        rm, rw = p['rho_mantle'], p['rho_water']
-        dz = (dl1-dl0)*np.where(zd < sea, rm/(rm-rw), 1.)
+            new_age[s], rp[(b, ac)], reached[(b, ac)] = repair(age[s], T[s], a[s], rho_e[(b, ac)])
+        r['rho_p_all'] = rp; r['rho_reached'] = reached
+        r['ident'] = float(np.abs(relayer(zd, sea, P['dyn'], cont, age, age, p)).max())
+        dz = relayer(zd, sea, P['dyn'], cont, age, new_age, p)
         V = float(np.sum(np.maximum(sea-zd, 0.)*a))
         s0 = sea_level_for_volume(zd, a, V); s1 = sea_level_for_volume(zd+dz, a, V)
         r['sea_check'] = s0-sea; r['dsea'] = s1-s0
@@ -212,10 +252,14 @@ def main():
               f'{mean(pl(b, ac, "slope", True)):+.2f} / {mean(pl(b, ac, "rho", True)):+.2f}')
 
     print('\n== Step 2: the planet\'s L re-paired to Earth\'s within-setting rho (all continental crust in the setting)')
-    print('setting | Earth rho_E | planet rho_P (six-seed mean of window means)')
+    print('setting | Earth rho_E | planet rho_P (six-seed mean of window means) | reached after re-pairing, every snapshot')
     for b, ac in SETTINGS:
         v = [np.mean([r['rho_p_all'][(b, ac)] for r in R[s] if (b, ac) in r['rho_p_all']]) for s in SEEDS]
-        print(f'  {NAMES[b]:>9s} km {"active" if ac else "stable"} | {E["rho_all"][(b, ac)]:+.2f} | {mean(v):+.2f}')
+        got = [r['rho_reached'][(b, ac)] for s in SEEDS for r in R[s] if (b, ac) in r['rho_reached']]
+        print(f'  {NAMES[b]:>9s} km {"active" if ac else "stable"} | {E["rho_all"][(b, ac)]:+.3f} | {mean(v):+.2f} | '
+              f'reached {min(got):+.3f} ... {max(got):+.3f} (largest miss {max(abs(x-E["rho_all"][(b, ac)]) for x in got):.4f})')
+    print(f'self-check: the elevation change with the ages unchanged, max |.| '
+          f'{max(r["ident"] for s in SEEDS for r in R[s]):.2e} m')
     print(f'self-check: the re-solved sea at the run\'s volume less the snapshot\'s sea, max |.| '
           f'{max(abs(r["sea_check"]) for s in SEEDS for r in R[s]):.3f} m')
     rows = []
