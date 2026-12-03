@@ -25,11 +25,9 @@ keep their raw definition; both readings are recomputed when an earlier decision
   2001–2006). Every surface process carries solid volume; heights follow the compaction law. On both seed sets holes
   fall by about 60, crossings by 8–9 per Mkm², the shore step by 45–50 m, sub-sea basins by about 30% (287 → 209; Earth
   32), and land far from water rises 3 points. Inland lowlands do not move; the land median rises 10–27 m.
-- **Next (pass 133): the planet's thickness–L relation against Earth's** (pass 128's lead; open problem 1, slightly
-  worse after pass 132).
-- **For Astra (user, 29 Nov): the work since the third review is ready to bring** (pass 132 settled the erosion
-  item). Of the review's list (journal 168) items 1, 3 and 4 are done, 2 tried (pass 124), 5 (field and layout) not
-  started; the ledger fixes (passes 125–126) are also new to Astra.
+- **Next (pass 133).** Test how much Earth's within-setting crust–lithosphere relation would lower the planet's
+  land median and restore low land far from marine water on pass 132's saved runs.
+  [Astra's follow-up and decision for pass 133](journal/187_2026-12-02_review-follow-up.md)
 - A regular two-arm sweep borrowing five controls takes 25–30 min ('column' runs ~15% longer; launchers match
   `sweep-2026*`). Next pre-check seed 1037. Last default change: pass 132. Seed 2001 stays a confirmation seed (one
   integrity replay, pass 115). Independent review done 28 Nov (`docs/review/2026-11-28-review.md`); next ~pass 136.
