@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 2 Dec 2026, after pass 134 (journal 189).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 2 Dec 2026, after pass 135 (journal 190).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -19,19 +19,20 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov).
 - **Recent (journals 175–186):** flexed law too steep and wide on Earth's columns (122–123); ledger fixes (125–126);
   deep low basins dug by booking the kernel's change as solid thickness (129–131); `kernel_units` 'column' adopted (132).
-- **Pass 133 (journal 188; corrected in 189 §0):** the crust–L pairing is not the cause (the planet's is already
-  stronger than Earth's). Secondary lead: Earth's L levels by setting are worth −33 m (the deep interior).
-- **Pass 134 (journal 189): local Airy for thickened crust not adopted.** Thick Local Sweep, `sweep-20261202-204309`
-  / `-211448`. Every veto passes, and the coast moves as predicted on 2001–2006: crossings −3.2, islands −38,
-  holes −53. But the land median rises 527 → 708 m (P4 predicted −30). Belt erosion falls by two thirds and thick
-  crust is kept. The retained crust raises the land by about a third each from spread, level and sea. Land +2 points;
-  lowlands, shore step and shallow seas move away from Earth. The option stays built and off.
-- **Next (pass 135): read the failed line P4, static, on pass 134's two sweeps.** Is the arm's extra land height on
-  the thick crust it keeps (belts, their margins) or on ordinary crust raised with it? How does belt erosion compare
-  with Earth's rates? Question and rule first. The answer chooses the erosion side or the column side; local Airy is
-  not re-aimed.
+- **Pass 133 (188):** the crust–L pairing is not the cause; lead: the deep interior's L level (−33 m).
+- **Pass 134 (189): local Airy for thickened crust not adopted** (`sweep-20261202-204309` / `-211448`): vetoes pass,
+  coast as predicted (crossings −3.2, islands −38, holes −53 on 2001–2006), but the land median 527 → 708 m
+  (P4: −30). Belt erosion −2/3, thick crust kept; lowlands, shore step, shallow seas worse. Built and off.
+- **Pass 135 (journal 190, evidence checkpoint):** the rise sits on ordinary-crust interiors, two thirds of it a sea
+  104 m lower (less sediment reaches the ocean). Belt erosion against OCTOPUS (Earth's orogens 305 m/Myr): control
+  ×0.47, local Airy ×0.17, both too slow. The control's rate has the wrong shape by height: a third of Earth's below
+  3 km, four times above.
+- **Next: the checkpoint goes to the user and Astra before any arm is built (Astra, review of `9efc451`).** Proposed
+  pass 136: the belt erosion law's form at 46 km (rate against height and slope; n > 1 or a channel–hillslope split),
+  tested first on Earth's surface on n = 217 against the OCTOPUS basins by height band and setting, then swept on
+  today's default. The independent review is due now, in a fresh chat (Astra).
 - A two-arm sweep borrowing five controls takes 26–31 min. Next pre-check seed 1038. Last default change: pass 132.
-  Seed 2001 stays a confirmation seed. Independent review last 28 Nov; next due about pass 136 (133–134 changed nothing).
+  Seed 2001 stays a confirmation seed. Independent review last 28 Nov; due now (133–135 changed nothing).
 
 ## The model
 
@@ -79,6 +80,7 @@ the same seeds. Rows marked ° are 0 Myr six-seed medians from the 27 Nov review
    and the middle rises on seed 1033. Pass 132's solid booking raised the median a little further (+10 / +27 m).
    Pass 133: the crust–L pairing within settings is not the cause (already stronger than Earth's).
    Pass 134: local Airy on six seeds cuts belt erosion by two thirds and raises the median 150–180 m (not adopted).
+   Pass 135: belts erode at half Earth's rate (a sixth under local Airy), wrong in shape by height.
 2. **Rough coastlines and missing inland lowlands.** C moved every "where it is" measure toward Earth (holes −49%,
    crossings −19%, low flat interior +3.8 points, far low land +6.6 on 2001–2006), but the gaps stay large (above).
    Part of the far-lowland gain rests on C's low lithosphere term: the pass 114 arm takes back 2.4–3.8 points of it.
