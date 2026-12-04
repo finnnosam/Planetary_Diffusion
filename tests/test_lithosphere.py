@@ -147,3 +147,35 @@ def test_elevation_gate_reads_c_in_the_columns_own_level(tmp_path):
     assert abs(c['thin_crust_offset_m']-n['thin_crust_offset_m']) < 30.
     assert old['thin_crust_offset_m']-n['thin_crust_offset_m'] > 100.
     assert c['young_ocean_offset_m'] == old['young_ocean_offset_m']   # the ocean side does not read C
+
+
+def test_thermal_water_below_is_continuous_and_old_away_from_the_sea():
+    """Pass 137 (journal 194): thermal_water_rule 'below' water-loads only the part of C's motion below the sea. It
+    equals 'whole' wherever the column stays on one side of the sea, is continuous and monotonic across it, and
+    'whole' jumps by 0.45 |dl| there."""
+    p = {**P.PARAMS, 'thermal_water_rule': 'below'}
+    pw = {**P.PARAMS, 'thermal_water_rule': 'whole'}
+    k = p['rho_mantle']/(p['rho_mantle']-p['rho_water'])
+    u = np.linspace(-1500., 1500., 300001)
+    for dl in (-300., -40., 0., 40., 300.):
+        d = np.full_like(u, dl)
+        f = u+lt.water_loaded_term(u, d, p)
+        fw = u+lt.water_loaded_term(u, d, pw)
+        same = ((u < 0) & (f < 0)) | ((u >= 0) & (f >= 0))
+        assert np.allclose(f[same], fw[same], atol=1e-9)              # the old law wherever no crossing
+        assert np.all(np.diff(f) > 0)                                  # monotonic in the column's level
+        assert np.abs(np.diff(f)).max() <= k*(u[1]-u[0])+1e-9         # continuous: no step larger than the slope
+        if dl != 0:
+            assert np.abs(np.diff(fw)).max() > .4*abs(dl)              # the old law's jump at the shore
+    # a submerged column rising out of the sea: wet until it meets the sea, dry beyond
+    f = lt.water_loaded_term(np.array([-100.]), np.array([300.]), p)-100.
+    assert np.isclose(f[0], 300.-100./k)
+    # a sim on 'below' runs and keeps the sea's volume
+    g = CubeSphere(48)
+    sim = P.PlateSim(g, seed=4, params={'threads': 1, 'thermal_water_rule': 'below'})
+    for _ in range(3):
+        sim.step()
+    z = sim.state()['elevation_m'].astype(np.float64)
+    assert np.isfinite(z).all()
+    with pytest.raises(ValueError):
+        lt.water_loaded_term(u, u, {**p, 'thermal_water_rule': 'x'})

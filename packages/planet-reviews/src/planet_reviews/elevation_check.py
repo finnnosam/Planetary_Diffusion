@@ -27,7 +27,7 @@ import numpy as np
 from planet_landscape import graph_landscape as gl
 
 from planet_tectonics import plates as P
-from planet_tectonics.lithosphere import elevation_term
+from planet_tectonics.lithosphere import elevation_term, water_loaded_term
 from planet_tectonics.deep_crust import densified_mass
 from planet_grid.sphere_graph import CubeSphere
 from planet_reviews import crust_review as cr
@@ -64,7 +64,7 @@ def snapshot_tests(path, g, p):
     own_cont = np.where(dry+da-sl < 0, (dry+da-sl)*rm/(rm-rw), dry+da-sl)
     if p.get('lithosphere', 'none') == 'thermal_age':     # C: as surface.elevation adds it (water-loaded under the sea)
         dl = np.where(cont, elevation_term(z['lithosphere_age_myr'].astype(np.float64), p), 0.)
-        own_cont = own_cont+np.where(own_cont+dl < 0, dl*rm/(rm-rw), dl)
+        own_cont = own_cont+water_loaded_term(own_cont, dl, p)      # the run's thermal_water_rule (pass 137)
     thin = cont & (T+cs < 30e3)
     return {'young_ocean_area': float(a[yo].sum()/a.sum()),
             'young_ocean_above_sea': float(a[yo & (e > 0)].sum()/max(a[yo].sum(), 1e-9)),

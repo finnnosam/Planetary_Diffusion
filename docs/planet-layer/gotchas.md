@@ -90,9 +90,12 @@ item when the code no longer allows the trap.
   from `surface()`. Old `precheck-*` scripts that read it the old way give the stored level now. The pass-105 trace's
   `quiet_state` is no longer needed (harmless).
 - **The committed map is one lagged solve, and the solve jumps at the sea** (journal 193, R3). One more solve on a
-  frozen state flips ~0.5–1 Mkm² of land and water for a sub-metre level change; it converges in 3–4 solves. Most of
-  it is the thermal term's water loading (the whole term × 1.45 where the air-loaded surface is below the sea, a jump
-  of 0.45 |dl| at the shore; open, pass 137); the rest the flexural `above` / `c_dry` switches.
+  frozen state flips ~0.5–1 Mkm² of land and water for a sub-metre level change; it converges in 3–4 solves. Three
+  switches at the sea jump: the thermal term's water loading (0.45 |dl|; `thermal_water_rule` 'below' built, off,
+  pass 137) carries a third to a half of it by area, the flexural `c_dry` / `above` switches the rest.
+- **Single-node crust spikes** (pass 137): continental nodes 20+ km thicker than all eight neighbours appear in
+  17–28 saved snapshots per seed in every run; one reached 50.8 km and 9,540 m (V5) on a diverged trajectory. A
+  changed trajectory can fail V5 through them without the change touching the crust.
 - **Net area can hide wrong crust under the remap** (journal 192): pure transform motion on n = 217 leaves
   0.6 Mkm² unclaimed and as much doubly claimed per Myr at oblique orientations; the unclaimed part is born as new
   ocean at age zero. Count gross created and consumed area and age resets, not the net.

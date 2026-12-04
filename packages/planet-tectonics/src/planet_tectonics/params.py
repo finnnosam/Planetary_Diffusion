@@ -739,6 +739,12 @@ PARAMS = {
     # no fitted number. Default 'thermal_age' since the sixty-ninth pass (journal 92; Craton Lithosphere Sweep
     # sweep-20261107-144712: passes every veto with the elevation gate reading C's term in the column's own level)
     'lithosphere': 'thermal_age',
+    # C's term under the sea (pass 137, journal 194; lithosphere.water_loaded_term). 'whole' (as built): the whole term
+    # is water-loaded (x rho_m / (rho_m - rho_w)) where the dry result lies below the sea, so the law jumps 0.45 |dl| at
+    # the shore (pass 136, journal 193: most of the land and water one more solve flips). 'below': only the part of the
+    # motion below the sea is water-loaded (local isostasy with the water depth's own load): the same away from the
+    # shore, continuous across it. No number
+    'thermal_water_rule': 'whole',
     # C at collisions (seventy-seventh pass, journal 101). 'reset' (as built, journal 78): a collision contact resets the
     # lithosphere's thermal age to 0 (L = lith_L0_km, thin and buoyant), so the thickest crust sits on the thinnest
     # lithosphere (pressure arm, 0 Myr: crust 45-55 km on L p50 105 km, 35-45 km on 134; L and crust thickness

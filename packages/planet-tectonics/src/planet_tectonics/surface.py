@@ -7,7 +7,7 @@ from planet_landscape import graph_landscape as gl
 from planet_tectonics import shelf as shelf_mod
 
 from planet_tectonics.isostasy import bulk_thickness, ocean_depth, sea_level_for_volume, sediment_column
-from planet_tectonics.lithosphere import elevation_term
+from planet_tectonics.lithosphere import elevation_term, water_loaded_term
 from planet_tectonics.deep_crust import densified_mass
 
 
@@ -358,7 +358,7 @@ class SurfaceMixin:
             z = z-np.where(cont, dense/rm, 0.)          # the densified root's own (local) depression
         if p['lithosphere'] == 'thermal_age':            # C: the mantle lithosphere's thermal state, locally compensated
             dl = np.where(cont, elevation_term(self.t-w['therm'], p), 0.)
-            z = z+np.where(z+dl+self.dyn < s0, dl*rm/(rm-rw), dl)   # water-loaded where the surface is under the sea
+            z = z+water_loaded_term(z, dl, p, self.dyn, s0)   # water-loaded under the sea (thermal_water_rule)
         elif p['lithosphere'] != 'none':
             raise ValueError(f"lithosphere {p['lithosphere']!r}: 'none' or 'thermal_age'")
         z = z+self.dyn                                    # dynamic topography: non-load surface motion

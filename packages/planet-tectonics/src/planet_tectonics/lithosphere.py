@@ -296,6 +296,26 @@ def elevation_term(age_myr, p):
     return np.where(np.isnan(age_myr), 0., dz)
 
 
+def water_loaded_term(z, dl, p, dyn=0., s0=0.):
+    """The surface change (m) when a locally compensated dry offset dl (elevation_term) is added to a column standing
+    at u = z + dyn - s0 (m, relative to the sea at s0 on z's datum, in balance with the water above it).
+    thermal_water_rule 'whole' (as built, journal 78): dl x rho_m / (rho_m - rho_w) where u + dl < 0, else dl.
+    'below' (pass 137, journal 194): only the part of the motion below the sea is water-loaded: with G(f) = f above
+    the sea and f / k below it (k = rho_m / (rho_m - rho_w): a metre of water depth loads the column by
+    rho_w / rho_m), the new surface is G^-1(G(u) + dl). Both agree wherever the column stays on one side of the sea;
+    'below' is continuous across it."""
+    rm, rw = p['rho_mantle'], p['rho_water']
+    rule = p.get('thermal_water_rule', 'whole')
+    if rule == 'whole':                                  # as built, operation for operation (bit-identical)
+        return np.where(z+dl+dyn < s0, dl*rm/(rm-rw), dl)
+    if rule != 'below':
+        raise ValueError(f"thermal_water_rule {rule!r}: 'whole' or 'below'")
+    k = rm/(rm-rw)
+    u = z+dyn-s0
+    y = np.where(u < 0, u/k, u)+dl
+    return np.where(y < 0, y*k, y)-u
+
+
 def stretched_age(age_myr, ratio, p):
     """Age after uniform stretching that leaves the crust at `ratio` (T_after / T_before) of its thickness: the
     lithosphere thins by the same factor and keeps the thermal age that thickness corresponds to (>= 0)."""
