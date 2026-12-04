@@ -25,12 +25,12 @@ def main():
         sim.step()
         if (i+1) % every:
             continue
-        w = sim.world; z = sim.elevation(); cont = w['cont']; T = w['thick']
+        w = sim.world; z, _, sl = sim.surface(); cont = w['cont']; T = w['thick']
         # local Airy elevation of a continental column (water-loaded below sea level), on the same datum as z
         dry = p['cont_ref_elev_m']+(T-p['cont_ref_thick_m'])*(rm-rc)/rm
-        airy = np.where(dry < 0, dry*rm/(rm-rw), dry)+sim.dyn-sim.sea_level
+        airy = np.where(dry < 0, dry*rm/(rm-rw), dry)+sim.dyn-sl
         age = sim.t-w['born']
-        ridge = -P.gdh1_depth(age)+(T-p['ocean_thick_m'])+w['sed']+sim.dyn-sim.sea_level
+        ridge = -P.gdh1_depth(age)+(T-p['ocean_thick_m'])+w['sed']+sim.dyn-sl
         rec = {'t': sim.t}
         for lo, hi in ((0, 20e3), (20e3, 30e3), (30e3, 36e3)):
             m = cont & (T >= lo) & (T < hi)

@@ -86,8 +86,8 @@ def test_isostatic_elevation_and_the_surface_follow_the_rule():
     out = {}
     for rule in ('gdh1', 'earth'):
         sim.p = {**sim.p, 'ocean_depth_rule': rule}
-        z = sim.elevation()                                             # relative to the sea it solves
-        out[rule] = (z+sim.sea_level, sim.sea_level)
+        z, _, level = sim.surface()                                     # relative to the sea it solves
+        out[rule] = (z+level, level)
         own = -P.ocean_depth(age, sim.p)+sh+sim.dyn                     # a plain floor node's own level on the datum
         assert abs(np.median((out[rule][0]-own)[plain])) < 30.          # its thin sediment's load and far flexure only
     lift = (out['earth'][0]-out['gdh1'][0])[plain]

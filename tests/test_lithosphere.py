@@ -65,15 +65,13 @@ def test_plate_layer_carries_and_resets_thermal_ages():
 def test_elevation_term_is_local_and_off_with_none():
     g = CubeSphere(48)                                                 # 'thermal_age' is PARAMS since pass 69
     sim = P.PlateSim(g, seed=3, params={'erosion': False, 'threads': 1, 'lithosphere': 'none'})   # exact compare on one thread (pass 57:
-    sim.elevation(); sp = sim.sea_level                    # all cores' flexure differs at ~1e-15 m between calls; the
-                                                           # loads read the previous sea level)
-    z0 = sim.elevation(); s0 = sim.sea_level
+    sp = sim.sea_level                                     # all cores' flexure differs at ~1e-15 m between calls; the
+                                                           # loads read the stored sea level, which reads leave alone
+    z0, _, s0 = sim.surface()
     sim.world['therm'] = np.where(sim.world['cont'], sim.t-3000., np.nan)
-    sim.sea_level = sp
     assert np.array_equal(sim.elevation(), z0)                         # 'none': the age does nothing
     sim.p['lithosphere'] = 'thermal_age'
-    sim.sea_level = sp
-    z1 = sim.elevation(); s1 = sim.sea_level
+    z1, _, s1 = sim.surface()
     dl = lt.elevation_term(np.full(g.size, 3000.), sim.p)
     dry = sim.world["cont"] & (z0+sp-s0 > 1200.)                      # still above the sea with the term
     assert np.allclose((z1+s1-(z0+s0))[dry], dl[dry])                # dry land moves by the term exactly
@@ -136,6 +134,11 @@ def test_elevation_gate_reads_c_in_the_columns_own_level(tmp_path):
     np.savez(tmp_path/'c.npz', **sim.state())
     pc = dict(sim.p)
     sim.p['lithosphere'] = 'none'
+    for _ in range(10):                                                # a hand change: solve it to its own sea level (pass
+        s0 = sim.sea_level                                             # 136: reads read; C off moves the sea ~65 m, and one
+        sim.commit_surface()                                           # lagged solve leaves ~30 m in the offset, journal 193)
+        if abs(sim.sea_level-s0) < .01:
+            break
     np.savez(tmp_path/'n.npz', **sim.state())
     pn = dict(sim.p)
     c, n = ec.snapshot_tests(tmp_path/'c.npz', g, pc), ec.snapshot_tests(tmp_path/'n.npz', g, pn)

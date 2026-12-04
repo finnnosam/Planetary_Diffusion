@@ -30,7 +30,7 @@ class SurfaceMixin:
             return self._erode_column(thick)
         if p['kernel_units'] != 'surface':
             raise ValueError(f"kernel_units {p['kernel_units']!r}: 'surface' or 'column'")
-        z0 = self.elevation(thick, w['sed'])
+        z0 = self._elevation_with_sediment(thick, w['sed'])[0]   # a solve of the step: stores its sea level
         self.z_last = z0                                 # dyn_rule 'slabs' water-loads the flow where this is < 0
         lp = {**gl.DEFAULTS, 'K': gl.DEFAULTS['K']*p['erosion_K_factor'], 'Sc': p['erosion_Sc'],
               'Kd': gl.DEFAULTS['Kd']*p['erosion_Kd_factor'], 'open_edges': False, 'theta': p['erosion_theta']}
@@ -140,7 +140,7 @@ class SurfaceMixin:
         if p['sediment_rock'] not in ('none', 'burial'):
             raise ValueError(f"sediment_rock {p['sediment_rock']!r}: 'none' or 'burial'")
         cont = w['cont']
-        z0 = self.elevation(thick, w['sed'])
+        z0 = self._elevation_with_sediment(thick, w['sed'])[0]   # a solve of the step: stores its sea level
         self.z_last = z0
         lp = {**gl.DEFAULTS, 'K': gl.DEFAULTS['K']*p['erosion_K_factor'], 'Sc': p['erosion_Sc'],
               'Kd': gl.DEFAULTS['Kd']*p['erosion_Kd_factor'], 'open_edges': False, 'theta': p['erosion_theta']}
@@ -284,11 +284,26 @@ class SurfaceMixin:
         sediment on continental crust adds its thickness and loads the plate (rho_sediment; against water where its
         top is below sea level). With sediment_compaction the sediment's height and mass are those of a compacting
         column (sediment_column): bulk height on the surface, solid mass and pore water in the load.
+
+        A read (pass 136, journal 193): it loads water by the stored sea level and returns the surface against the
+        level that holds the water volume, and stores nothing. surface() also returns that level.
         """
-        return self._elevation_with_sediment(thick, sed)[0]
+        return self.surface(thick, sed)[0]
 
     def _elevation_with_sediment(self, thick=None, sed=None):
-        """Evaluate elevation and return the bulk sediment thickness used to compute it."""
+        """A solve inside the physical step (the erosion kernels, the basin conversion, the step's committed end):
+        as surface(), and stores the level it finds as the sea level the next solve loads water by. Returns the
+        elevation and the bulk sediment thickness used to compute it."""
+        z, sh, level = self.surface(thick, sed)
+        if level is not None:
+            self.sea_level = level
+        return z, sh
+
+    def surface(self, thick=None, sed=None):
+        """A read: (elevation relative to sea level, bulk sediment thickness, sea level on the datum) of the given or
+        current columns. Loads sit under water by the stored sea level (the previous solve's: one lagged iterate per
+        solve); the returned level holds water_volume_km3 below the surface it computes (None, and the elevation on
+        the datum, when water_volume_km3 is None). Changes nothing on the instance."""
         p, w = self.p, self.world
         thick = w['thick'] if thick is None else thick
         sed = w['sed'] if sed is None else sed
@@ -348,6 +363,6 @@ class SurfaceMixin:
             raise ValueError(f"lithosphere {p['lithosphere']!r}: 'none' or 'thermal_age'")
         z = z+self.dyn                                    # dynamic topography: non-load surface motion
         if p['water_volume_km3'] is None:
-            return z, sh
-        self.sea_level = sea_level_for_volume(z, self.g.area, p['water_volume_km3']*1e9)
-        return z-self.sea_level, sh
+            return z, sh, None
+        level = sea_level_for_volume(z, self.g.area, p['water_volume_km3']*1e9)
+        return z-level, sh, level

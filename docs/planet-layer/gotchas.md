@@ -80,10 +80,19 @@ item when the code no longer allows the trap.
 
 ## Watch-points and known defects (STATE §6 as of pass 110, unchanged)
 
-- **Reading the state moves the sea level** (Codex review, journal 192; open until pass 136). `PlateSim.state()`
-  runs the elevation routine, which loads water by the previous sea level and writes a new one back, so two reads of
-  one fixed state differ (235,000 km² of land and water flipped at 0 Myr on seed 1001). Until it is fixed, compare
-  only states read the same number of times, and do not read the sea level of a replay against a saved snapshot.
+- **Reading the state used to move the sea level; since pass 136 it does not** (journal 193). `state()`,
+  `elevation()` and `surface()` are reads; the step ends with `commit_surface()`, the solve `state()` used to make
+  after every step, so sweep runs (read once per step) are bit-identical to before and runs read any number of times
+  follow the same trajectory. Two consequences: (1) after changing the world or `sim.p` by hand, call
+  `commit_surface()` before `state()`, or `state()` returns the old map; a hand change that moves the sea a lot (C
+  off: ~65 m) needs a few commits to reach its own level, one lagged solve leaves ~30 m in a thin-crust offset;
+  (2) `sim.sea_level` after `sim.elevation()` is the stored level, not the one that elevation solved: take the level
+  from `surface()`. Old `precheck-*` scripts that read it the old way give the stored level now. The pass-105 trace's
+  `quiet_state` is no longer needed (harmless).
+- **The committed map is one lagged solve, and the solve jumps at the sea** (journal 193, R3). One more solve on a
+  frozen state flips ~0.5–1 Mkm² of land and water for a sub-metre level change; it converges in 3–4 solves. Most of
+  it is the thermal term's water loading (the whole term × 1.45 where the air-loaded surface is below the sea, a jump
+  of 0.45 |dl| at the shore; open, pass 137); the rest the flexural `above` / `c_dry` switches.
 - **Net area can hide wrong crust under the remap** (journal 192): pure transform motion on n = 217 leaves
   0.6 Mkm² unclaimed and as much doubly claimed per Myr at oblique orientations; the unclaimed part is born as new
   ocean at age zero. Count gross created and consumed area and age resets, not the net.

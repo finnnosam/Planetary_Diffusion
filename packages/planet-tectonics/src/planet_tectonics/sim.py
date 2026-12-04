@@ -98,6 +98,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         elif self.p['start_poles'] != 'random':
             raise ValueError(f"start_poles {self.p['start_poles']!r}: 'random' or 'forces'")
         self.area0 = float(graph.area[self.world['cont']].sum())
+        self.commit_surface()                            # the start's sea level and map (pass 136)
 
 
     # ------------------------------------------------------------------ stepping
@@ -227,6 +228,17 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         self._update_motion()
         self._merge_events()
         self._split_events()
+        self.commit_surface()
+
+
+    def commit_surface(self):
+        """The step's committed surface (pass 136, journal 193): one solve on the finished step, loads under water by
+        the level of the step's last solve, storing the sea level that holds the water volume; the map and the bulk
+        sediment it returns are what state() reads until the next step. It is the solve state() made after every
+        step before pass 136, so a run read once per step (scripts.simulate_plates) is unchanged and a run read any
+        number of times follows that same trajectory. Call it again after changing the world or the parameters by hand."""
+        z, sh = self._elevation_with_sediment()
+        self._surface = (self.t, z, sh)
 
 
     def _feed_slab_record(self, dt):
@@ -258,10 +270,15 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
 
     # ------------------------------------------------------------------ outputs
     def state(self):
-        """World fields at the current time (node vectors)."""
+        """World fields at the current time (node vectors). A read: the elevation is the step's committed surface
+        (commit_surface), and nothing on the instance changes (pass 136)."""
         w = self.world
         ocean_age = np.where(w['cont'], np.nan, self.t-w['born'])
-        elev, sediment_bulk = self._elevation_with_sediment()
+        t, elev, sediment_bulk = self._surface
+        sea = getattr(self, 'sea_level', 0.)
+        if t != self.t:                                  # the world was stepped by hand past the last commit
+            elev, sediment_bulk, sea = self.surface()
+            sea = 0. if sea is None else sea
         out = {'time_myr': self.t, 'plate_id': self.owner.astype(np.int32), 'continental': w['cont'],
                 'crust_thickness_m': w['thick'].astype(np.float32), 'crust_age_myr': (self.t-w['born']).astype(np.float32),
                 'ocean_age_myr': ocean_age.astype(np.float32), 'orogeny_age_myr': (self.t-w['orog']).astype(np.float32),
@@ -271,7 +288,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
                 'elevation_m': elev.astype(np.float32), 'sediment_m': w['sed'].astype(np.float32),
                 'sediment_bulk_m': sediment_bulk.astype(np.float32),
                 'dynamic_topography_m': self.dyn.astype(np.float32), 'new_crust': self.new_crust,
-                'sea_level_m': np.float32(getattr(self, 'sea_level', 0.)),
+                'sea_level_m': np.float32(sea),
                 'tectonic_thickening_m': getattr(self, 'tectonic', np.zeros(self.g.size)).astype(np.float32)}
         if self.p['sediment_rock'] != 'none':           # the sediment's lithified part, solid m
             out['sediment_rock_m'] = w['rock'].astype(np.float32)

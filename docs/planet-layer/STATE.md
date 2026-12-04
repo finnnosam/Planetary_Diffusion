@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 3 Dec 2026, after pass 135, Astra's review and the Codex review (journals 190–192).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 3 Dec 2026, after pass 136 (journal 193; the Codex review is journal 192).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -17,23 +17,24 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov).
-- **Recent (journals 186–191):** `kernel_units` 'column' adopted (132); crust–L pairing not the cause (133); local
-  Airy for thickened crust not adopted, built and off (134: coast as predicted, land median 527 → 708 m); its rise is
-  ordinary-crust interiors over a sea 104 m lower (135). Belt erosion's level against OCTOPUS depends on the height
-  weights (145, 261 or 1,016 against ~270–305 m/Myr; 191); robust: a third of Earth's below 3 km, four times above.
-- **Codex review (192, tectonics focus; `reviews/2026-12-03-codex/`, local only).** Ridges open 3.92 against Earth's
-  2.93 km²/yr (length +12%, rate +19%); too much young and too much >180 Myr floor. Land median 593 against 379 m and
-  52% more sea-level crossings (seed 1001). Two defects: `state()` moves the sea level on every read; pure transform
-  motion makes and resets crust on the overlap remap. It did not take up the erosion question.
-- **Next: pass 136, the sea-level read (defect fix, tests first).** Measure whether an extra `state()` per step changes
-  a trajectory; then commit the sea level once per physical step and make every read leave the state unchanged. The
-  review's acceptance tests: repeated reads identical, extra reads leave the next state identical, water volume kept
-  (residual in m³). Sweep 1001–1006 for the vetoes if trajectories change; new references if so.
-- **Then:** 137 the two-plate transform fixtures on the remap (gross created / consumed area, age resets); 138 the
-  opening budget by plate pair (length law against torque law on the same geometry; against Bird); then the joint
-  binning of continental columns (crystalline × sediment × thermal age × margin distance against CRUST1.0 / ETOPO) and
-  Astra's erosion test (`_erode_column` on Earth over the OCTOPUS footprints, gross apart from net; journal 191).
-  Queued with the next tooling change: source revision in run files; borrow check requires every field, time, sidecar.
+- **Recent (186–192):** `kernel_units` 'column' adopted (132); local Airy for thickened crust built and off (134;
+  its rise is interiors over a lower sea, 135); belt erosion against OCTOPUS depends on the height weights (191).
+  Codex review (192; `reviews/2026-12-03-codex/`, local): ridges open 3.92 against Earth's 2.93 km²/yr; land median
+  593 against 379 m and 52% more sea-level crossings (seed 1001); two defects: the sea-level read (fixed, 136) and
+  crust made under pure transform motion on the overlap remap (138). It did not take up the erosion question.
+- **Pass 136 (193): reading is a read.** `state()`, `elevation()`, `surface()` store nothing; the step ends with
+  `commit_surface()`. Sweep runs bit-identical, so no sweep; references and default unchanged. Found on the way: one
+  more solve flips 0.5–1 Mkm² for a sub-metre level change, mostly the thermal term's water loading, applied whole
+  where the air-loaded surface is below the sea: a jump of 0.45 |dl| (median ~100–160 m) at the shore.
+- **Next: pass 137, that term's continuous water loading (defect fix, tests first).** Water-load only the part of the
+  term's motion below the sea (as the crust's own wet rule does). Tests: continuous across the sea, unchanged away
+  from it. Write the prediction for the coast measures (shore step, crossings, holes / islands, land fraction) before
+  a development sweep 1001–1006 for the vetoes; new references if adopted. Then measure the two flexural switches
+  (`above`, `c_dry`) the same way (`precheck-p136-sealevel/decomp.py`).
+- **Then:** 138 the two-plate transform fixtures on the remap (gross created / consumed area, age resets); 139 the
+  opening budget by plate pair (length law against torque law; against Bird); then the joint binning of continental
+  columns against CRUST1.0 / ETOPO and Astra's erosion test (journal 191). Queued with the next tooling change: source
+  revision in run files; borrow check requires every field, time, sidecar.
 - A two-arm sweep borrowing five controls takes 26–31 min. Next pre-check seed 1038. Last default change: pass 132.
   Seed 2001 stays a confirmation seed. Independent review last 3 Dec (Codex); the next is due by about pass 150.
 
@@ -82,21 +83,20 @@ the same seeds. Rows marked ° are 0 Myr six-seed medians from the 27 Nov review
    the crust–L pairing (133). Local Airy cuts belt erosion by two thirds and raises the median 150–180 m (134, off).
    Belt erosion is wrong in shape by height (135, 191). Codex (192): 84% of the excess crossings lie between two
    continental nodes; next test is the joint binning of columns against CRUST1.0 / ETOPO.
-2. **Rough coastlines and missing inland lowlands.** C moved every "where it is" measure toward Earth (holes −49%,
-   crossings −19%, low flat interior +3.8 points, far low land +6.6 on 2001–2006), but the gaps stay large (above).
-   Part of the far-lowland gain rests on C's low lithosphere term: the pass 114 arm takes back 2.4–3.8 points of it.
-   Pass 132's solid booking cut holes, crossings, sub-sea basins and the shore step (198 m) by a fifth to a third;
-   the 209 sub-sea basins (Earth 32) are no longer the conversion's work. Flexure carries the node-scale coast features
-   (pass 107). Read both water definitions side by side.
+2. **Rough coastlines and missing inland lowlands.** C and pass 132's solid booking moved every "where it is" measure
+   toward Earth, but the gaps stay large (above); part of C's far-lowland gain rests on its low lithosphere term (114).
+   The 209 sub-sea basins (Earth 32) are not the conversion's work; flexure carries the node-scale coast (107). The
+   thermal term's water loading jumps 0.45 |dl| at the shore (136): a candidate for the steep shore step and the
+   crossings; 137 makes it continuous. Read both water definitions side by side.
 3. **Plateaus: thick crust stands low and the thickest roots are missing.** There is more 60–65 km crust than on Earth,
    standing 1.2 km lower; there are no 70–80 km cells (Earth 0.81 Mkm²); 45–50 km crust already stands higher than
    Earth's. Pick the broadest sustained collision by its incoming volume and duration before reading elevation. Book
    flux, root growth, spreading, foundering (65 km, τ 10 Myr) and the 'pressure' density (an upper bound). On Earth's
    columns the shortfall depends on the lithosphere product as much as on densification (pass 123). Not a Tibet per seed.
 4. **The ocean basin.** Ridges open too much: 3.92 against 2.93 km²/yr on seed 1001 (length +12%, full rate +19%;
-   journal 192 corrects "ridge length matches"). Too much floor under 10 Myr and too much over 180 Myr. Pass 138
+   journal 192 corrects "ridge length matches"). Too much floor under 10 Myr and too much over 180 Myr. Pass 139
    splits the opening by plate pair and motion law, and old floor at trenches against old floor available. The deep
-   floor is too smooth within age: a separate problem, with no further age–depth fit. All ocean–ocean convergence is trench (instant initiation).
+   floor is too smooth within age (no further age–depth fit). All ocean–ocean convergence is trench.
 5. **Long runs** (pass 116, journal 162). Crystalline erosion rises with the collisions while arcs add a third of
    Earth's ~3 km³/yr (crust −3% at 250 Myr, −21% at 1 Gyr); plates multiply without bound (8 → 112 in 1 Gyr); nothing
    gathers continents; self-made lithosphere stays thin. Leads, nothing built: arc addition, split and piece rules
@@ -106,12 +106,9 @@ the same seeds. Rows marked ° are 0 Myr six-seed medians from the 27 Nov review
 
 ## Later stages (recorded, not worked on now; journal 151 §6, `planet-ideal-flow.md` S4 / S7)
 
-- **Landscape: the largest loss in the finished terrain** (seed 1001: places above 3 km on the parent go to 4,448 m
-  with forcing alone, 638 m finished; on Earth the law overpredicts basin denudation 11.4×). First, when it resumes:
-  test the incision law on Earth, then replay the belts at parcel-time erodibility on two seeds.
-- **A secular model for very long runs (user, 28 Nov: "at some later time")**: a cooling mantle and growing continents,
-  for a 2.7 Gyr run from the start of global plate tectonics (journal 162 §3). Deferred, not rejected.
-- **Meso:** to be redone; freeze Earth's test regions, classes and preprocessing first.
+- **Landscape: the largest loss in the finished terrain** (seed 1001: 4,448 m with forcing alone, 638 m finished);
+  first test the incision law on Earth, then replay the belts at parcel-time erodibility. Its handoff lacks a thermal
+  term (Codex 5a). **Secular model** for 2.7 Gyr runs: deferred (user, 28 Nov). **Meso:** to be redone (5d).
 
 Corrections queued from the 22 Nov review: `gotchas.md`, last section.
 

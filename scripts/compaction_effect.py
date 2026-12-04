@@ -44,8 +44,7 @@ def state_into(sim, z):
 
 def measure(sim, g, compaction):
     sim.p['sediment_compaction'] = compaction
-    z = sim.elevation()
-    sl = sim.sea_level
+    z, _, sl = sim.surface()                             # a read (pass 136): the level it solves, not the stored one
     zd = z+sl                                            # on the datum
     a = g.area
     deep = zd < -FLOOR_BELOW_M

@@ -45,14 +45,14 @@ def main():
         if (i+1) % every:
             continue
         w = sim.world
-        z = sim.elevation()
+        z, _, sl = sim.surface()                         # a read (pass 136) and the level it solves
         cont = w['cont']
         anomaly, age, d_cont, d_ocean = parts(sim)
         sub = (~cont) & (z > 0)
         d = gl.distance_to(cont, g.nbr, g.dist, 400e3)
         near = (d < 200e3)
         # continental crust within 150 km of each subaerial ocean node: mean thickness
-        rec = {'t': sim.t, 'sea_level_m': float(sim.sea_level),
+        rec = {'t': sim.t, 'sea_level_m': float(sl),
                'ocean_subaerial_area_frac': float(a[sub].sum()/a.sum()),
                'ocean_area_frac': float(a[~cont].sum()/a.sum())}
         if sub.any():

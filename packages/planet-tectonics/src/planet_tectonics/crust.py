@@ -124,7 +124,7 @@ class CrustMixin:
         dT = np.zeros(g.size); dS = np.zeros(g.size)
         if not p['basin_to_continent']:
             return dT, dS
-        z = self.elevation()
+        z = self._elevation_with_sediment()[0]          # a solve of the step: stores its sea level
         conv = (~w['cont']) & ((w['sed'] > p['basin_to_continent_sed_m']) | ((w['sed'] > 500.) & (z > 0)))
         if not conv.any():
             return dT, dS
