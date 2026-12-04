@@ -28,8 +28,8 @@ keep their raw definition; both readings are recomputed when an earlier decision
   (52–93 m/Myr); the control reads 145, 261 or 1,016 against Earth's ~270–305 depending on the height weights, so
   journal 190's "both too slow" is withdrawn for design. Robust: by height the control is a third of Earth's below
   3 km and four times above, and its belts have less ground above 3 km (6% against 15%).
-- **Next: the independent review, with the erosion question as its focus, in a fresh chat** (user, 3 Dec: not in
-  the working session; Astra asks for it now). Then pass 136
+- **Next: the independent review, with the erosion question as its focus, in a fresh chat** on `reviews/README.md`
+  (brief written 3 Dec in `reviews/BRIEF.md`; user: not in the working session). Then pass 136
   (Astra): the column-aware kernel (`_erode_column`) on Earth's surface on n = 217 over the OCTOPUS footprints (the
   polygon sampler), gross removal apart from net loss. If the reversal by height survives: how erosion depends on
   slope and relief at 46 km. If not: how much high, steep terrain the belts hold. No arm before that.
@@ -122,6 +122,6 @@ Corrections queued from the 22 Nov review: `gotchas.md`, last section.
 | working rules | `CLAUDE.md` (repo root) |
 | decisions (one row each), the journal (one file per pass), traps | `decisions.md` and archives, `journal/`, `gotchas.md` |
 | code, scripts, data, commands | `docs/project-map.md` |
-| the independent reviews (22 and 27 Nov) and their probes | `docs/review/`, `outputs/review-astra/` (`2026-11-27/` for the second) |
+| independent reviews: the harness (procedure, brief) and new reviews | `reviews/` (`README.md`, `BRIEF.md`, `YYYY-MM-DD/`); earlier ones in `docs/review/`, `outputs/review-astra/` |
 | probes of each pass | `outputs/planet-calibration/precheck-pNNN-*/` (the pass's journal names its folder) |
 | sweeps and their reviews | `outputs/planet-calibration/sweep-*/`, `reviews/` inside; one root `.cmd` each |

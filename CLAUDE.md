@@ -61,9 +61,11 @@ target but worsens the datum level, the target decides; the regression becomes t
 - **A pass ends** with something built and swept, adopted, or a finished evidence checkpoint (a causal comparison read
   against a question fixed beforehand, whose result names the next arm). "Implemented correctly; geography benefit
   unresolved" is an allowed ending: the option stays built and off. Don't re-aim a built candidate: sweep it.
-- **Independent review** every ~15 passes, or when several passes go by without progress on the target: start a fresh
-  subagent that reads code and data **before** STATE and the journal (as `docs/review/2026-11-review.md` did), and
-  bring its findings to the user. This replaces the old self-run step-back.
+- **Independent review** every ~15 passes, or when several passes go by without progress on the target. Reviews run in
+  a fresh chat the user opens on [reviews/README.md](reviews/README.md), never inside a working session (user, 3 Dec).
+  When one falls due, rewrite [reviews/BRIEF.md](reviews/BRIEF.md) (today's runs and the focus question, stated
+  neutrally, without the project's current answer), commit it, and tell the user it is ready. When the report comes
+  back, record it in a journal entry and act on it. This replaces the old self-run step-back.
 - **Avoid:** learned planners above ~100 km (mechanism above ~100 km, learning below); artificial constraints (locks,
   frozen signs, projections, mean conservation); scale hacks; reading a band selected on elevation as the cause of its
   own excess; judging on land median alone or on one seed; a conditional texture score without its qualifying area.
