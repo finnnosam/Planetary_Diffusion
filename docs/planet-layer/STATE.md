@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 3 Dec 2026, after pass 135 and Astra's review (journals 190–191).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 3 Dec 2026, after pass 135, Astra's review and the Codex review (journals 190–192).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -17,24 +17,25 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov).
-- **Recent (journals 175–186):** flexed law too steep and wide on Earth's columns (122–123); ledger fixes (125–126);
-  deep low basins dug by booking the kernel's change as solid thickness (129–131); `kernel_units` 'column' adopted (132).
-- **Pass 133 (188):** the crust–L pairing is not the cause; lead: the deep interior's L level (−33 m).
-- **Pass 134 (189): local Airy for thickened crust not adopted** (`sweep-20261202-204309` / `-211448`): vetoes pass,
-  coast as predicted (crossings −3.2, islands −38, holes −53 on 2001–2006), but the land median 527 → 708 m
-  (P4: −30). Belt erosion −2/3, thick crust kept; lowlands, shore step, shallow seas worse. Built and off.
-- **Pass 135 (190) and Astra's review (191):** the rise sits on ordinary-crust interiors, two thirds of it a sea
-  104 m lower (less sediment reaches the ocean). Belt erosion against OCTOPUS: local Airy too slow on every weighting
-  (52–93 m/Myr); the control reads 145, 261 or 1,016 against Earth's ~270–305 depending on the height weights, so
-  journal 190's "both too slow" is withdrawn for design. Robust: by height the control is a third of Earth's below
-  3 km and four times above, and its belts have less ground above 3 km (6% against 15%).
-- **Next: the independent review, with the erosion question as its focus, in a fresh chat** on `reviews/README.md`
-  (user: not in the working session). Then pass 136
-  (Astra): the column-aware kernel (`_erode_column`) on Earth's surface on n = 217 over the OCTOPUS footprints (the
-  polygon sampler), gross removal apart from net loss. If the reversal by height survives: how erosion depends on
-  slope and relief at 46 km. If not: how much high, steep terrain the belts hold. No arm before that.
+- **Recent (journals 186–191):** `kernel_units` 'column' adopted (132); crust–L pairing not the cause (133); local
+  Airy for thickened crust not adopted, built and off (134: coast as predicted, land median 527 → 708 m); its rise is
+  ordinary-crust interiors over a sea 104 m lower (135). Belt erosion's level against OCTOPUS depends on the height
+  weights (145, 261 or 1,016 against ~270–305 m/Myr; 191); robust: a third of Earth's below 3 km, four times above.
+- **Codex review (192, tectonics focus; `reviews/2026-12-03-codex/`, local only).** Ridges open 3.92 against Earth's
+  2.93 km²/yr (length +12%, rate +19%); too much young and too much >180 Myr floor. Land median 593 against 379 m and
+  52% more sea-level crossings (seed 1001). Two defects: `state()` moves the sea level on every read; pure transform
+  motion makes and resets crust on the overlap remap. It did not take up the erosion question.
+- **Next: pass 136, the sea-level read (defect fix, tests first).** Measure whether an extra `state()` per step changes
+  a trajectory; then commit the sea level once per physical step and make every read leave the state unchanged. The
+  review's acceptance tests: repeated reads identical, extra reads leave the next state identical, water volume kept
+  (residual in m³). Sweep 1001–1006 for the vetoes if trajectories change; new references if so.
+- **Then:** 137 the two-plate transform fixtures on the remap (gross created / consumed area, age resets); 138 the
+  opening budget by plate pair (length law against torque law on the same geometry; against Bird); then the joint
+  binning of continental columns (crystalline × sediment × thermal age × margin distance against CRUST1.0 / ETOPO) and
+  Astra's erosion test (`_erode_column` on Earth over the OCTOPUS footprints, gross apart from net; journal 191).
+  Queued with the next tooling change: source revision in run files; borrow check requires every field, time, sidecar.
 - A two-arm sweep borrowing five controls takes 26–31 min. Next pre-check seed 1038. Last default change: pass 132.
-  Seed 2001 stays a confirmation seed. Independent review last 28 Nov; the next is due, in a fresh chat.
+  Seed 2001 stays a confirmation seed. Independent review last 3 Dec (Codex); the next is due by about pass 150.
 
 ## The model
 
@@ -77,12 +78,10 @@ the same seeds. Rows marked ° are 0 Myr six-seed medians from the 27 Nov review
 
 1. **The land's middle stands high and the interiors have lost their lowlands.** The lowest land is thin coastal
    crust from margin rules at Earth's rates (passes 117–121); normal-crust land stands high on the support side. Pass
-   123: on Earth's own columns the model's flexed law is twice too wide and too steep on ordinary crust; thickened
-   crust as a top load on the Te 30 km plate is the largest widening; at local Airy (pass 124) the belts erode less
-   and the middle rises on seed 1033. Pass 132's solid booking raised the median a little further (+10 / +27 m).
-   Pass 133: the crust–L pairing within settings is not the cause (already stronger than Earth's).
-   Pass 134: local Airy on six seeds cuts belt erosion by two thirds and raises the median 150–180 m (not adopted).
-   Pass 135: belt erosion is wrong in shape by height; its level against Earth depends on the weighting (191).
+   123: on Earth's own columns the flexed law is twice too wide and too steep on ordinary crust. Not the cause:
+   the crust–L pairing (133). Local Airy cuts belt erosion by two thirds and raises the median 150–180 m (134, off).
+   Belt erosion is wrong in shape by height (135, 191). Codex (192): 84% of the excess crossings lie between two
+   continental nodes; next test is the joint binning of columns against CRUST1.0 / ETOPO.
 2. **Rough coastlines and missing inland lowlands.** C moved every "where it is" measure toward Earth (holes −49%,
    crossings −19%, low flat interior +3.8 points, far low land +6.6 on 2001–2006), but the gaps stay large (above).
    Part of the far-lowland gain rests on C's low lithosphere term: the pass 114 arm takes back 2.4–3.8 points of it.
@@ -94,9 +93,10 @@ the same seeds. Rows marked ° are 0 Myr six-seed medians from the 27 Nov review
    Earth's. Pick the broadest sustained collision by its incoming volume and duration before reading elevation. Book
    flux, root growth, spreading, foundering (65 km, τ 10 Myr) and the 'pressure' density (an upper bound). On Earth's
    columns the shortfall depends on the lithosphere product as much as on densification (pass 123). Not a Tibet per seed.
-4. **The ocean basin.** Too much young floor while ridge length matches Earth's. Integrate normal opening × ridge
-   length against the created area and the age cohorts first. The deep floor is too smooth within age: a separate
-   problem, with no further age–depth fit. All ocean–ocean convergence is trench (instant initiation).
+4. **The ocean basin.** Ridges open too much: 3.92 against 2.93 km²/yr on seed 1001 (length +12%, full rate +19%;
+   journal 192 corrects "ridge length matches"). Too much floor under 10 Myr and too much over 180 Myr. Pass 138
+   splits the opening by plate pair and motion law, and old floor at trenches against old floor available. The deep
+   floor is too smooth within age: a separate problem, with no further age–depth fit. All ocean–ocean convergence is trench (instant initiation).
 5. **Long runs** (pass 116, journal 162). Crystalline erosion rises with the collisions while arcs add a third of
    Earth's ~3 km³/yr (crust −3% at 250 Myr, −21% at 1 Gyr); plates multiply without bound (8 → 112 in 1 Gyr); nothing
    gathers continents; self-made lithosphere stays thin. Leads, nothing built: arc addition, split and piece rules
@@ -122,6 +122,6 @@ Corrections queued from the 22 Nov review: `gotchas.md`, last section.
 | working rules | `CLAUDE.md` (repo root) |
 | decisions (one row each), the journal (one file per pass), traps | `decisions.md` and archives, `journal/`, `gotchas.md` |
 | code, scripts, data, commands | `docs/project-map.md` |
-| independent reviews: the harness (procedure, brief) and new reviews | `reviews/` (`README.md`, `BRIEF.md`, `YYYY-MM-DD/`); earlier ones in `docs/review/`, `outputs/review-astra/` |
+| independent reviews: the procedure and new reviews (local only) | `reviews/` (`README.md`, `TEMPLATE.md`, `YYYY-MM-DD-reviewer/`); earlier ones in `docs/review/`, `outputs/review-astra/` |
 | probes of each pass | `outputs/planet-calibration/precheck-pNNN-*/` (the pass's journal names its folder) |
 | sweeps and their reviews | `outputs/planet-calibration/sweep-*/`, `reviews/` inside; one root `.cmd` each |

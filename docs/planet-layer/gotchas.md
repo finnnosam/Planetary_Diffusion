@@ -80,6 +80,14 @@ item when the code no longer allows the trap.
 
 ## Watch-points and known defects (STATE §6 as of pass 110, unchanged)
 
+- **Reading the state moves the sea level** (Codex review, journal 192; open until pass 136). `PlateSim.state()`
+  runs the elevation routine, which loads water by the previous sea level and writes a new one back, so two reads of
+  one fixed state differ (235,000 km² of land and water flipped at 0 Myr on seed 1001). Until it is fixed, compare
+  only states read the same number of times, and do not read the sea level of a replay against a saved snapshot.
+- **Net area can hide wrong crust under the remap** (journal 192): pure transform motion on n = 217 leaves
+  0.6 Mkm² unclaimed and as much doubly claimed per Myr at oblique orientations; the unclaimed part is born as new
+  ocean at age zero. Count gross created and consumed area and age resets, not the net.
+
 - **The thermal age is a bad state variable where Lamb's L is flat** (pass 111, journal 150). `lith_frame` 'lamb'
   holds L at 114 km over 270–770 Myr and at 178 km from 1,750 Myr (slopes 1e-6 km/Myr), so
   `thickened_therm` → `age_of_thickness` turns any collision gain into a jump to the stretch's end (300 → 770 Myr,
