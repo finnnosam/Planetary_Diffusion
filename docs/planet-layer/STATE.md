@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 2 Dec 2026, after pass 135 (journal 190).** Rewrite this file at the end of every pass so it is true; keep it
+**As of 3 Dec 2026, after pass 135 and Astra's review (journals 190–191).** Rewrite this file at the end of every pass so it is true; keep it
 under ~120 lines. The full STATE as it stood after pass 110 is in `archive/STATE-2026-11-26-pass110.md`; the traps are
 in `gotchas.md`.
 
@@ -23,16 +23,17 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Pass 134 (189): local Airy for thickened crust not adopted** (`sweep-20261202-204309` / `-211448`): vetoes pass,
   coast as predicted (crossings −3.2, islands −38, holes −53 on 2001–2006), but the land median 527 → 708 m
   (P4: −30). Belt erosion −2/3, thick crust kept; lowlands, shore step, shallow seas worse. Built and off.
-- **Pass 135 (journal 190, evidence checkpoint):** the rise sits on ordinary-crust interiors, two thirds of it a sea
-  104 m lower (less sediment reaches the ocean). Belt erosion against OCTOPUS (Earth's orogens 305 m/Myr): control
-  ×0.47, local Airy ×0.17, both too slow. The control's rate has the wrong shape by height: a third of Earth's below
-  3 km, four times above.
-- **Next: the checkpoint goes to the user and Astra before any arm is built (Astra, review of `9efc451`).** Proposed
-  pass 136: the belt erosion law's form at 46 km (rate against height and slope; n > 1 or a channel–hillslope split),
-  tested first on Earth's surface on n = 217 against the OCTOPUS basins by height band and setting, then swept on
-  today's default. The independent review is due now, in a fresh chat (Astra).
+- **Pass 135 (190) and Astra's review (191):** the rise sits on ordinary-crust interiors, two thirds of it a sea
+  104 m lower (less sediment reaches the ocean). Belt erosion against OCTOPUS: local Airy too slow on every weighting
+  (52–93 m/Myr); the control reads 145, 261 or 1,016 against Earth's ~270–305 depending on the height weights, so
+  journal 190's "both too slow" is withdrawn for design. Robust: by height the control is a third of Earth's below
+  3 km and four times above, and its belts have less ground above 3 km (6% against 15%).
+- **Now: the independent review, with the erosion question as its focus** (Astra; CLAUDE.md procedure). Then pass 136
+  (Astra): the column-aware kernel (`_erode_column`) on Earth's surface on n = 217 over the OCTOPUS footprints (the
+  polygon sampler), gross removal apart from net loss. If the reversal by height survives: how erosion depends on
+  slope and relief at 46 km. If not: how much high, steep terrain the belts hold. No arm before that.
 - A two-arm sweep borrowing five controls takes 26–31 min. Next pre-check seed 1038. Last default change: pass 132.
-  Seed 2001 stays a confirmation seed. Independent review last 28 Nov; due now (133–135 changed nothing).
+  Seed 2001 stays a confirmation seed. Independent review last 28 Nov; the next is running now (3 Dec).
 
 ## The model
 
@@ -80,7 +81,7 @@ the same seeds. Rows marked ° are 0 Myr six-seed medians from the 27 Nov review
    and the middle rises on seed 1033. Pass 132's solid booking raised the median a little further (+10 / +27 m).
    Pass 133: the crust–L pairing within settings is not the cause (already stronger than Earth's).
    Pass 134: local Airy on six seeds cuts belt erosion by two thirds and raises the median 150–180 m (not adopted).
-   Pass 135: belts erode at half Earth's rate (a sixth under local Airy), wrong in shape by height.
+   Pass 135: belt erosion is wrong in shape by height; its level against Earth depends on the weighting (191).
 2. **Rough coastlines and missing inland lowlands.** C moved every "where it is" measure toward Earth (holes −49%,
    crossings −19%, low flat interior +3.8 points, far low land +6.6 on 2001–2006), but the gaps stay large (above).
    Part of the far-lowland gain rests on C's low lithosphere term: the pass 114 arm takes back 2.4–3.8 points of it.
