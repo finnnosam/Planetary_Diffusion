@@ -20,8 +20,13 @@ Start with the least you need to understand what exists and how it fits together
 - `pyproject.toml` and `requirements-dev.txt` describe root configuration and dependencies.
 - `packages/` contains the implementation; `scripts/` contains entry points and utilities; `tests/` shows tested
   behavior. Inspect relevant parts and follow their dependencies, expanding the scope when the evidence warrants it.
-- `data/` and `outputs/` contain datasets and saved results when available. Use any pointers the user supplied or inspect
-  their structure and relevant raw artifacts. Establish what each artifact represents before relying on it.
+- `data/` contains local reference datasets; `outputs/planet-reference/` contains prepared reference data.
+- `outputs/planet-calibration/sweep-*/` contains saved sweeps. A sweep may have arm folders containing
+  `seed<number>/snapshots/`, with run parameters and statistics alongside them. Layouts can differ between runs.
+  Use development seeds only, and establish which configuration and revision produced an artifact before relying
+  on it; do not assume that the newest sweep represents the current implementation.
+- `outputs/` may also contain results from other parts of the project. Local datasets and outputs are not tracked
+  with the repository and may be absent on another machine.
 
 These are starting points, not a checklist to read in full. Source comments, test names, filenames and result
 metadata can also contain opinions or conclusions; distinguish those from evidence. Avoid broad searches that
@@ -32,7 +37,7 @@ read existing analyses embedded alongside saved results; inspect the underlying 
 ## Review
 
 1. Create `reviews/YYYY-MM-DD-reviewer/`, using the date and a short, filesystem-safe reviewer or model label
-   when known (otherwise use `reviewer`). If it exists, add a distinct suffix. Record the revision and any
+   when (yourself, such as Astra, Opus, etc.). If it exists, add a distinct suffix. Record the revision and any
    uncommitted changes relevant to the assessment, and identify the data or runs used.
 2. Examine the relevant implementation, tests and evidence. Run checks and write probes as extensively as the
    evidence requires, without consulting project opinions. Do not assume every package or dataset needs a full

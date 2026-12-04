@@ -68,10 +68,5 @@ tools/device_stubs/
 *.swp
 *~
 
-# The review harness (3 Dec): README, BRIEF and TEMPLATE are tracked; in each review folder only the text the
-# reviewer writes (.md, .py, .ps1) is tracked, never printouts, arrays or images.
-/reviews/*/**
-!/reviews/*/**/
-!/reviews/*/**/*.md
-!/reviews/*/**/*.py
-!/reviews/*/**/*.ps1
+# Keep the review instructions tracked, but leave individual reviews local.
+/reviews/*/
