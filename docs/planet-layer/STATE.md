@@ -29,7 +29,7 @@ keep their raw definition; both readings are recomputed when an earlier decision
   journal 190's "both too slow" is withdrawn for design. Robust: by height the control is a third of Earth's below
   3 km and four times above, and its belts have less ground above 3 km (6% against 15%).
 - **Next: the independent review, with the erosion question as its focus, in a fresh chat** on `reviews/README.md`
-  (brief written 3 Dec in `reviews/BRIEF.md`; user: not in the working session). Then pass 136
+  (user: not in the working session). Then pass 136
   (Astra): the column-aware kernel (`_erode_column`) on Earth's surface on n = 217 over the OCTOPUS footprints (the
   polygon sampler), gross removal apart from net loss. If the reversal by height survives: how erosion depends on
   slope and relief at 46 km. If not: how much high, steep terrain the belts hold. No arm before that.

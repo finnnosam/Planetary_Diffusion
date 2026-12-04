@@ -63,9 +63,9 @@ target but worsens the datum level, the target decides; the regression becomes t
   unresolved" is an allowed ending: the option stays built and off. Don't re-aim a built candidate: sweep it.
 - **Independent review** every ~15 passes, or when several passes go by without progress on the target. Reviews run in
   a fresh chat the user opens on [reviews/README.md](reviews/README.md), never inside a working session (user, 3 Dec).
-  When one falls due, rewrite [reviews/BRIEF.md](reviews/BRIEF.md) (today's runs and the focus question, stated
-  neutrally, without the project's current answer), commit it, and tell the user it is ready. When the report comes
-  back, record it in a journal entry and act on it. This replaces the old self-run step-back.
+  When one falls due, tell the user it is ready. The user may supply a neutral question to the review chat; otherwise
+  the reviewer assesses the project broadly. When the report comes back, record it in a journal entry and act on it.
+  This replaces the old self-run step-back.
 - **Avoid:** learned planners above ~100 km (mechanism above ~100 km, learning below); artificial constraints (locks,
   frozen signs, projections, mean conservation); scale hacks; reading a band selected on elevation as the cause of its
   own excess; judging on land median alone or on one seed; a conditional texture score without its qualifying area.
