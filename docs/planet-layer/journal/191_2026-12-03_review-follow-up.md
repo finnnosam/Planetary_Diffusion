@@ -50,6 +50,6 @@ every weighting tried. §4's "the erosion side comes first" stands only as a que
 
 #### 4. Next
 
-The independent review runs now in a fresh context (CLAUDE.md: a subagent that reads code and data before STATE and
-the journal), with Astra's erosion question as its focus. No arm is built until the review and pass 136's
+The independent review comes next, with Astra's erosion question as its focus. The user asked (3 Dec) that it not
+run inside the working session: it runs in a fresh chat. A subagent started here was stopped before it wrote anything. No arm is built until the review and pass 136's
 comparison are read.

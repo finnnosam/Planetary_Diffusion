@@ -28,12 +28,13 @@ keep their raw definition; both readings are recomputed when an earlier decision
   (52–93 m/Myr); the control reads 145, 261 or 1,016 against Earth's ~270–305 depending on the height weights, so
   journal 190's "both too slow" is withdrawn for design. Robust: by height the control is a third of Earth's below
   3 km and four times above, and its belts have less ground above 3 km (6% against 15%).
-- **Now: the independent review, with the erosion question as its focus** (Astra; CLAUDE.md procedure). Then pass 136
+- **Next: the independent review, with the erosion question as its focus, in a fresh chat** (user, 3 Dec: not in
+  the working session; Astra asks for it now). Then pass 136
   (Astra): the column-aware kernel (`_erode_column`) on Earth's surface on n = 217 over the OCTOPUS footprints (the
   polygon sampler), gross removal apart from net loss. If the reversal by height survives: how erosion depends on
   slope and relief at 46 km. If not: how much high, steep terrain the belts hold. No arm before that.
 - A two-arm sweep borrowing five controls takes 26–31 min. Next pre-check seed 1038. Last default change: pass 132.
-  Seed 2001 stays a confirmation seed. Independent review last 28 Nov; the next is running now (3 Dec).
+  Seed 2001 stays a confirmation seed. Independent review last 28 Nov; the next is due, in a fresh chat.
 
 ## The model
 
