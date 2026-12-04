@@ -208,6 +208,12 @@ PARAMS = {
     # basement subducts. Received on continental crust it is an arc-continent collision (orogeny marked).
     # Adopted 16 Nov (Arc Accretion Sweep sweep-20261115-213654, arm D; journal 114).
     'arc_accretion': True, 'arc_buoyant_thick_m': 15000., 'arc_accrete_upper_m': 3500.,
+    # where docked arc crust on an oceanic overriding plate is spread (pass 138, journal 195). 'trench' (as built): over
+    # the band of its nearest overriding trench node, normalized over whatever band nodes that node has; on a staircase
+    # boundary a node's band can hold only nodes far from arc_d0_km, and the whole volume landed on one node (168 km in
+    # one step: the 9,540 m tower of pass 137). 'owner': routed to the nearest trench node of the plate that owns a
+    # band, as trench_flux 'consumed' routes the arc flux (crust_kernels.spread_to_band_owner); conserved. No number
+    'dock_spread': 'trench',
     # B-d2 (fortieth pass): what feeds the trench fluxes (continental and island arcs, subduction erosion). 'band': each
     # overriding trench node adds closing rate x H x a Gaussian in trench distance, so the flux follows the node-typed
     # trench, which on the planet's rough boundaries runs 1.2-2.7x the true line (ocean arcs 1.7-2.7x the contour's

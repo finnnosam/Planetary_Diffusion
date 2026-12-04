@@ -58,7 +58,8 @@ PREDATING = {'lithosphere': 'none', 'rift_speed_cm_yr': 0., 'rift_line': 'vorono
              'flow_power': 'flow', 'flow_placed': 'all', 'rift_traction': False,
              'remap_rule': 'nearest', 'rift_area': 'world',   # pass 112: C made the default
              'therm_read': 'remap',   # pass 115: the thermal age read at the nearest node
-             'thermal_water_rule': 'whole'}   # pass 137: C's term water-loaded whole below the sea
+             'thermal_water_rule': 'whole',
+             'dock_spread': 'trench'}   # pass 138: docked arc crust over the nearest trench node's band   # pass 137: C's term water-loaded whole below the sea
 
 
 def run_params(seed_dir):

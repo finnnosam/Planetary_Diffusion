@@ -4,7 +4,8 @@ import numpy as np
 
 from planet_landscape import graph_landscape as gl
 
-from planet_tectonics.crust_kernels import margin_shortening, rift_pure_shear, spread_to_band, trench_flux_consumed
+from planet_tectonics.crust_kernels import (margin_shortening, rift_pure_shear, spread_to_band, spread_to_band_owner,
+                                           trench_flux_consumed)
 from planet_tectonics.graphops import nearest_label
 from planet_tectonics.lithosphere import stretched_age
 from planet_tectonics.params import BACKARC_PROFILE_KM, BACKARC_PROFILE_W, COLLISION, SUBDUCTION
@@ -201,7 +202,14 @@ class CrustMixin:
         self.erosion_totals['subduction_added_m3'] = self.erosion_totals.get('subduction_added_m3', 0.)+float((out*g.area).sum())
         dock = getattr(self, 'dock_pending', None)   # B-d: arc crust docked on oceanic overriding plates last step
         if dock is not None and dock.any():          # (moved crust, not new: kept out of the arc-growth totals)
-            dt_dock = spread_to_band(dock, near, d, ok & ~cont, p['arc_d0_km']*1e3, p['arc_sigma_km']*1e3, g.area)
+            rule = p['dock_spread']
+            if rule == 'trench':                     # as built: the band of the nearest trench node, however short
+                dt_dock = spread_to_band(dock, near, d, ok & ~cont, p['arc_d0_km']*1e3, p['arc_sigma_km']*1e3, g.area)
+            elif rule == 'owner':                    # pass 138: the nearest trench node that owns a band
+                dt_dock = spread_to_band_owner(dock, near, d, ok & ~cont, p['arc_d0_km']*1e3, p['arc_sigma_km']*1e3,
+                                               g.area, .5*np.sqrt(g.area.mean()), self.owner, g.nbr, g.dist)
+            else:
+                raise ValueError(f"dock_spread {rule!r}: 'trench' or 'owner'")
             self.erosion_totals['arc_docked_spread_m3'] = self.erosion_totals.get('arc_docked_spread_m3', 0.)+float((dt_dock*g.area).sum())
             out = out+dt_dock
             self.dock_pending = np.zeros(g.size)

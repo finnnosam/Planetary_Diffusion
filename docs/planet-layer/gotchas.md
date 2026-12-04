@@ -267,6 +267,11 @@ item when the code no longer allows the trap.
 - **Never substitute patchwork thickness under a flexed plate** (pass 123, journal 175 §3 Q4). Independent points put
   into isolated cells of CRUST1.0's field become narrow loads the plate holds up at nearly their full extra thickness
   (D −2,142 m on the points against +628 locally). Substitute continuous maps over whole regions, or read locally.
+- **Docked arc crust can land on one or two nodes** (pass 138, journal 195). `spread_to_band` normalizes each trench
+  node's docked volume over that node's oceanic band; a band cut to the trench node itself (staircase trench) or of two
+  nodes takes the whole volume (+168 km and +29 km in one step). Routing to band-owning trench nodes ('owner', off)
+  fixes the first and can make the second worse by funnelling (+78 km). Measure it per step (`precheck-p138-spike/
+  dockgain.py`), not with the snapshot spike census: snapshot spikes are mostly lone sub-sea continental specks.
 - **Medians at 0 Myr and means over a window answer different questions.** The reviews report six-seed medians at
   0 Myr; STATE and `geography` report six-seed means over −40 … 0 Myr. Don't compare the two directly.
 

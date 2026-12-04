@@ -239,6 +239,38 @@ def spread_to_band(vol, near, d, band, d0, sg, area):
 
 
 
+def spread_to_band_owner(vol, near, d, band, d0, sg, area, min_len, own, nbr, dist):
+    """dock_spread 'owner' (pass 138, journal 195): as spread_to_band, but each volume goes to the band of the nearest
+    overriding trench node of the same plate that owns a band, as trench_flux_consumed routes the arc flux: a trench
+    node owns one where the Gaussian (d0 +- sg, a density in d) integrated over its band nodes (band, by nearest trench
+    node) reaches min_len (m). On a staircase boundary the outer row's band holds only nodes far from d0, and
+    spread_to_band normalized over them put the whole volume on one node (a 168 km spike in one step, seed 1006).
+    The volume is spread over the owner's band with the Gaussian, normalized over that band (conserved). A volume
+    with no owner on its plate stays on its node, as before."""
+    n = vol.size
+    out = np.zeros(n)
+    src = np.flatnonzero(vol > 0)
+    if src.size == 0:
+        return out
+    key = np.where(band & (near >= 0), near, -1)
+    shape = np.exp(-.5*((d-d0)/sg)**2)/(sg*np.sqrt(2*np.pi))
+    member = key >= 0
+    integ = np.bincount(key[member], weights=(shape*area)[member], minlength=n)
+    owns = integ >= min_len
+    near2, _ = nearest_label(np.where(owns, np.arange(n), -1).astype(np.int64), nbr, dist)
+    k = near[src]
+    to = np.where(k >= 0, near2[np.clip(k, 0, None)], -1)
+    sel = to >= 0
+    to[sel] = np.where(own[to[sel]] == own[k[sel]], to[sel], -1)
+    got = to >= 0
+    V = np.bincount(to[got], weights=vol[src][got], minlength=n)
+    m = member & (V[np.clip(key, 0, None)] > 0)
+    out[m] = V[key[m]]*shape[m]/integ[key[m]]
+    lone = src[~got]
+    out[lone] += vol[lone]/area[lone]
+    return out
+
+
 def trench_flux_consumed(A, near, d, ok, terms, area, min_len, own, nbr, dist):
     """Trench fluxes from consumed area (trench_flux 'consumed', B-d2, fortieth pass). A: oceanic area (m^2) consumed
     at each world node last step; near / d: nearest overriding trench node and the distance to it; ok: nodes of that
