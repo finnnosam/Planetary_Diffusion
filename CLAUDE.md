@@ -65,6 +65,9 @@ target but worsens the datum level, the target decides; the regression becomes t
   a fresh chat the user opens on [reviews/README.md](reviews/README.md), never inside a working session (user, 3 Dec).
   When one falls due, tell the user it is ready. The user may supply a neutral question to the review chat; otherwise
   the reviewer assesses the project broadly. When the report comes back, record it in a journal entry and act on it.
+  Keep its findings as a checklist in STATE (each open, or gone through: fixed, adopted, rejected or answered with
+  evidence, or deferred to a later stage by a recorded decision). When the last one is gone through, tell the user in
+  that pass's final message (user, 4 Dec).
   This replaces the old self-run step-back.
 - **Avoid:** learned planners above ~100 km (mechanism above ~100 km, learning below); artificial constraints (locks,
   frozen signs, projections, mean conservation); scale hacks; reading a band selected on elevation as the cause of its
@@ -110,10 +113,11 @@ and writes the reasoning in the journal. Routine sweeps, tests and probes Claude
   Use the matching confirmation reference for confirmation seeds. Run fresh controls when a suitable reference
   is unavailable by retaining `--control` and omitting `--borrow-control`. Include `--identity` only when there
   is a reference to compare against.
-- The current default's references (pass 132: `kernel_units` 'column', with pass 126's ledger fixes and pass 115's
-  overlap, plates and `therm_read` 'nearest') are
-  `outputs/planet-calibration/sweep-20261202-180712/kernel_units-column` for development and
-  `outputs/planet-calibration/sweep-20261202-183813/kernel_units-column` for confirmation. The basement check is
+- The current default's references (pass 139: `dock_spread` 'area', on pass 132's `kernel_units` 'column', pass 126's
+  ledger fixes and pass 115's overlap, plates and `therm_read` 'nearest') are
+  `outputs/planet-calibration/sweep-20261204-190046/dock_spread-area_thermal_water_rule-whole` for development and
+  `outputs/planet-calibration/sweep-20261204-202654/dock_spread-area_thermal_water_rule-whole` for confirmation. They
+  carry `dock_stats`. The basement check is
   `precheck-p115-basement/ocean_thin_net.py` (deficit below 7 km net of booked erosion), not pass 112's `ocean_thin.py`. Check [STATE](docs/planet-layer/STATE.md) for the adopted settings before choosing a reference.
 
 This PowerShell command replays the two-arm development comparison used to measure regular sweep wall time.

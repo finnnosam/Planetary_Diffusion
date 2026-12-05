@@ -271,6 +271,93 @@ def spread_to_band_owner(vol, near, d, band, d0, sg, area, min_len, own, nbr, di
     return out
 
 
+@njit(cache=True)
+def _find(parent, x):
+    while parent[x] != x:
+        parent[x] = parent[parent[x]]
+        x = parent[x]
+    return x
+
+
+@njit(cache=True)
+def _area_groups(V, A, S, trench, own, nbr, starts):
+    """Grouping walk of spread_to_band_area: union-find over trench nodes; V, A, S are summed onto each root."""
+    n = V.size
+    parent = np.arange(n)
+    exhausted = np.zeros(n, np.bool_)
+    seen = np.full(n, -1, np.int64)
+    queue = np.empty(n, np.int64)
+    for w in range(starts.size):
+        k0 = starts[w]
+        r = _find(parent, k0)
+        if S[r] >= A[r] or exhausted[r]:
+            continue
+        for phase in range(2):                                    # its plate's piece first, then across plates
+            if S[r] >= A[r]:
+                break
+            stamp = 2*w+phase
+            p = own[k0]
+            queue[0] = k0; seen[k0] = stamp
+            head = 0; tail = 1
+            while head < tail and S[r] < A[r]:
+                x = queue[head]; head += 1
+                for j in range(nbr.shape[1]):
+                    y = nbr[x, j]
+                    if y < 0 or seen[y] == stamp or (phase == 0 and own[y] != p):
+                        continue
+                    seen[y] = stamp; queue[tail] = y; tail += 1
+                    if trench[y]:
+                        ry = _find(parent, y)
+                        if ry != r:                               # take in its group: band, volume and area
+                            parent[ry] = r
+                            V[r] += V[ry]; A[r] += A[ry]; S[r] += S[ry]
+                            V[ry] = 0.; A[ry] = 0.; S[ry] = 0.
+                            if S[r] >= A[r]:
+                                break
+        if S[r] < A[r]:                                           # the world ran out: the walk is not repeated
+            exhausted[r] = True
+    for t in range(n):
+        if trench[t]:
+            parent[t] = _find(parent, t)
+    return parent
+
+
+def spread_to_band_area(vol, varea, near, d, band, d0, sg, area, own, nbr):
+    """dock_spread 'area' (pass 139, journal 196): docked arc crust spread over a band no smaller than its own area.
+    vol (m^3) and varea (m^2) are the docked volume and the consumed area it came from, at nodes. Each goes to its
+    nearest trench node (near), as spread_to_band. A trench node's band (band nodes with that nearest trench node) has
+    an effective area, the band area weighted by the arc Gaussian (d0 +- sg) at unit peak. A trench node whose
+    effective area is below the area docked onto it takes in the other trench nodes of its plate (own) in breadth-first
+    order over the plate's connected nodes (nbr), with their bands and their docked crust, until the group's effective
+    area reaches its docked area; the walk crosses the plate, not only the trench, because a real trench comes in
+    separate pieces (journal 196 section 3). If the plate's piece has no more (a speck of a plate, one node among
+    others), the walk goes on from the same node across any plate's nodes. The group's volume is spread over its band, normalized
+    (conserved). Where every band covers its docked area this is spread_to_band exactly. A group with no band leaves
+    its volume on its node, as before."""
+    n = vol.size
+    out = np.zeros(n)
+    src = np.flatnonzero(vol > 0)
+    if src.size == 0:
+        return out
+    key = np.where(near >= 0, near, -1)
+    ks = key[src]
+    V = np.zeros(n); np.add.at(V, ks[ks >= 0], vol[src][ks >= 0])
+    A = np.zeros(n); np.add.at(A, ks[ks >= 0], varea[src][ks >= 0])
+    wgt = np.where(band & (key >= 0), np.exp(-.5*((d-d0)/sg)**2), 0.)
+    S = np.zeros(n); np.add.at(S, np.where(wgt > 0, key, 0), wgt*area*(wgt > 0))
+    trench = key == np.arange(n)                                  # a trench node is its own nearest trench node
+    root = _area_groups(V, A, S, trench, np.asarray(own, np.int64), np.asarray(nbr, np.int64),
+                        np.flatnonzero(V > 0).astype(np.int64))
+    g = np.where(key >= 0, root[np.clip(key, 0, None)], -1)       # each node's group (by its trench node)
+    has = (wgt > 0) & (g >= 0)
+    has[has] &= S[g[has]] > 0
+    out[has] = V[g[has]]*wgt[has]/S[g[has]]
+    gs = g[src]
+    lone = (gs < 0) | (S[np.clip(gs, 0, None)] <= 0)              # no band in its group: stays on its node
+    out[src[lone]] += vol[src[lone]]/area[src[lone]]
+    return out
+
+
 def trench_flux_consumed(A, near, d, ok, terms, area, min_len, own, nbr, dist):
     """Trench fluxes from consumed area (trench_flux 'consumed', B-d2, fortieth pass). A: oceanic area (m^2) consumed
     at each world node last step; near / d: nearest overriding trench node and the distance to it; ok: nodes of that

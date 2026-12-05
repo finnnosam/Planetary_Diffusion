@@ -272,6 +272,14 @@ item when the code no longer allows the trap.
   nodes takes the whole volume (+168 km and +29 km in one step). Routing to band-owning trench nodes ('owner', off)
   fixes the first and can make the second worse by funnelling (+78 km). Measure it per step (`precheck-p138-spike/
   dockgain.py`), not with the snapshot spike census: snapshot spikes are mostly lone sub-sea continental specks.
+  Since pass 139 the runs book it (`stats.json` `present.dock_stats`; `precheck-p139-dock/dock_stats.py`).
+- **A plate's trench is not one line** (pass 139, journal 196): a plate's trench nodes come in 11–35 separate pieces,
+  and one-node specks of a plate act as trench nodes. A rule that walks "along the trench" stops at a piece's end;
+  walk over the plate's nodes, and let a speck reach across plates. Replay the worst real steps before sweeping.
+- **Waiting on a sweep** (pass 139): name the exact sweep folder, test the file pattern against a real file, and exit
+  on failure and silence as well as success (a traceback in `reviews/*.txt`; no writes for 30 min; reviews quiet for
+  15 min; a time limit). A probe that crashes stops the `.cmd` before its confirmation call, and `FAILED` shows only
+  in the Terminal tab. `run_sweep` nests the run summary under `stats.json` `present`.
 - **Medians at 0 Myr and means over a window answer different questions.** The reviews report six-seed medians at
   0 Myr; STATE and `geography` report six-seed means over −40 … 0 Myr. Don't compare the two directly.
 

@@ -86,7 +86,23 @@ def so(vol, near, d, band, d0, sg, area, min_len, own, nbr, dist):
     return out
 
 
+o_sa = getattr(C, 'spread_to_band_area', None)
+
+
+def sa(vol, varea, near, d, band, d0, sg, area, own, nbr):
+    """pass 139: dump the docking spread's inputs (to <seed dir name>-<time>-dock.npz beside this script) and report"""
+    np.savez_compressed(Path(__file__).parent/f"{sd.parent.name[:24]}-{sd.name}-{t1:+.0f}-dock.npz", vol=vol, varea=varea,
+                        near=near, d=d, band=band, own=own, d0=d0, sg=sg)
+    out = o_sa(vol, varea, near, d, band, d0, sg, area, own, nbr)
+    j = int(np.argmax(out))
+    print(f"spread_to_band_area: at node {out[i]/1e3:+.2f} km | max {out[j]/1e3:.1f} km at {j} | docked {vol.sum()/1e9:.0f} km3 "
+          f"over {varea.sum()/1e6:.0f} km2 | conserved {abs((out*area).sum()-vol.sum())/max(vol.sum(), 1):.1e}", flush=True)
+    return out
+
+
 C.trench_flux_consumed, C.spread_to_band, C.margin_shortening, C.spread_to_band_owner = tf, sb, ms, so
+if o_sa is not None:
+    C.spread_to_band_area = sa
 st0 = sim._subduction_thickening
 
 

@@ -70,6 +70,8 @@ def summary(sim, st, *, plate_table=None):
             'pinholes': sim.pinholes(), 'new_crust_nodes': int(st['new_crust'].sum()), **boundary_lengths(g, st),
             # plate pieces other than each plate's largest (B-b, thirty-seventh pass) and piece_rule 'plates' counters
             'detached_area_frac': sim.detached_area()/A, 'piece_stats': dict(getattr(sim, 'piece_stats', {})),
+            # the docked arc crust's largest single-node gains (pass 139, output only)
+            'dock_stats': dict(getattr(sim, 'dock_stats', {})),
             'elevation_percentiles_m': {str(q): float(np.percentile(st['elevation_m'], q)) for q in (5, 25, 50, 75, 95)},
             'sea_level_on_datum_m': float(st.get('sea_level_m', 0.)),
             # continental area (flag) change over the run and by mechanism, as fractions of the surface; the

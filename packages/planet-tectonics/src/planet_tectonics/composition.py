@@ -518,6 +518,9 @@ class CompositionMixin:
                 if not hasattr(self, 'dock_pending'):
                     self.dock_pending = np.zeros(g.size)
                 np.add.at(self.dock_pending, wn[oc][~on_c], (acc*a[oc])[~on_c])
+                if getattr(self, 'dock_area_pending', None) is None:   # the area it docks with (dock_spread 'area')
+                    self.dock_area_pending = np.zeros(g.size)
+                np.add.at(self.dock_area_pending, wn[oc][~on_c], a[oc][~on_c])
                 collided[wn[oc][on_c]] = True
                 ET = self.erosion_totals
                 ET['arc_accreted_m3'] = ET.get('arc_accreted_m3', 0.)+float((acc*a[oc]).sum())

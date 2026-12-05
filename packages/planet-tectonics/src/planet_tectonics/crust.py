@@ -4,8 +4,8 @@ import numpy as np
 
 from planet_landscape import graph_landscape as gl
 
-from planet_tectonics.crust_kernels import (margin_shortening, rift_pure_shear, spread_to_band, spread_to_band_owner,
-                                           trench_flux_consumed)
+from planet_tectonics.crust_kernels import (margin_shortening, rift_pure_shear, spread_to_band, spread_to_band_area,
+                                           spread_to_band_owner, trench_flux_consumed)
 from planet_tectonics.graphops import nearest_label
 from planet_tectonics.lithosphere import stretched_age
 from planet_tectonics.params import BACKARC_PROFILE_KM, BACKARC_PROFILE_W, COLLISION, SUBDUCTION
@@ -208,11 +208,27 @@ class CrustMixin:
             elif rule == 'owner':                    # pass 138: the nearest trench node that owns a band
                 dt_dock = spread_to_band_owner(dock, near, d, ok & ~cont, p['arc_d0_km']*1e3, p['arc_sigma_km']*1e3,
                                                g.area, .5*np.sqrt(g.area.mean()), self.owner, g.nbr, g.dist)
+            elif rule == 'area':                     # pass 139: a band no smaller than the area that docked
+                varea = getattr(self, 'dock_area_pending', None)
+                varea = np.zeros(g.size) if varea is None else varea
+                dt_dock = spread_to_band_area(dock, varea, near, d, ok & ~cont, p['arc_d0_km']*1e3, p['arc_sigma_km']*1e3,
+                                              g.area, self.owner, g.nbr)
             else:
-                raise ValueError(f"dock_spread {rule!r}: 'trench' or 'owner'")
+                raise ValueError(f"dock_spread {rule!r}: 'trench', 'owner' or 'area'")
+            ds = getattr(self, 'dock_stats', None)   # output only (pass 139): the largest single-node docking gains
+            if ds is None:
+                ds = self.dock_stats = {'steps': 0, 'max_gain_m': 0., 'max_gain_step_from_myr': None,
+                                        'node_steps_over_10km': 0, 'node_steps_over_20km': 0}
+            top = float(dt_dock.max())
+            ds['steps'] += 1
+            if top > ds['max_gain_m']:
+                ds['max_gain_m'], ds['max_gain_step_from_myr'] = top, float(self.t)
+            ds['node_steps_over_10km'] += int((dt_dock > 10e3).sum())
+            ds['node_steps_over_20km'] += int((dt_dock > 20e3).sum())
             self.erosion_totals['arc_docked_spread_m3'] = self.erosion_totals.get('arc_docked_spread_m3', 0.)+float((dt_dock*g.area).sum())
             out = out+dt_dock
             self.dock_pending = np.zeros(g.size)
+            self.dock_area_pending = np.zeros(g.size)
         if shorten:
             s_rate = self._shortening_rate(src)                     # m/yr per overriding trench node
             moved = margin_shortening(near, d, ok & cont, s_rate[np.clip(near, 0, None)], w['thick']+out, g.area, dt,

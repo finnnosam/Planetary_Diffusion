@@ -42,6 +42,8 @@ dom_e = e['cont'] & ~e['ice'] & np.isfinite(e['L'])
 ae = e['a']/e['a'].sum()
 
 def stats(z, a, m, terms, sed, L):
+    if not m.any():                                    # a band with no nodes on this seed (pass 139): left out of the mean
+        return {k: np.nan for k in ['share', 'under', 'mean', 'p25', 'p50', 'p75', 'sed', 'L', 'C_age'] + TERMS} | {'share': 0.}
     a_m = a[m]; out = dict(share=a_m.sum(), under=a_m[z[m] < 0].sum()/max(a_m.sum(), 1e-30))
     out['mean'] = C.wmean(z[m], a_m); out.update(zip(('p25', 'p50', 'p75'), C.wq(z[m], a_m, [.25, .5, .75])))
     for t in TERMS: out[t] = C.wmean(terms[t][m], a_m)
@@ -60,8 +62,8 @@ for s in C.SEEDS:
         m = P['cont'] & (P['tot'] >= lo) & (P['tot'] < hi)
         Pl[(lo, hi)].append(stats(P['zd'], a, m, T, P['sh'], np.nan_to_num(P['L'])))
 keys = ['share', 'under', 'mean', 'p25', 'p50', 'p75'] + TERMS + ['sed', 'L']
-PM = {b: {k: np.mean([r[k] for r in Pl[b]]) for k in keys} for b in B}
-PS = {b: {k: np.std([r[k] for r in Pl[b]], ddof=1) for k in keys} for b in B}
+PM = {b: {k: np.nanmean([r[k] for r in Pl[b]]) for k in keys} for b in B}
+PS = {b: {k: np.nanstd([r[k] for r in Pl[b]], ddof=1) for k in keys} for b in B}
 print(ARM)
 print('\n1. Per bin (total crust + bulk sediment): surface share | share under the datum | z mean / p25 / p50 / p75 on the datum (m) | mean sediment (m) | mean L (km)')
 for b in B:

@@ -212,8 +212,13 @@ PARAMS = {
     # the band of its nearest overriding trench node, normalized over whatever band nodes that node has; on a staircase
     # boundary a node's band can hold only nodes far from arc_d0_km, and the whole volume landed on one node (168 km in
     # one step: the 9,540 m tower of pass 137). 'owner': routed to the nearest trench node of the plate that owns a
-    # band, as trench_flux 'consumed' routes the arc flux (crust_kernels.spread_to_band_owner); conserved. No number
-    'dock_spread': 'trench',
+    # band, as trench_flux 'consumed' routes the arc flux (crust_kernels.spread_to_band_owner); conserved; not adopted:
+    # it funnels several trench nodes' volume onto a two-node band (+78 km in one step). 'area' (pass 139, journal
+    # 196): crust docks with its own area; a trench node whose band (Gaussian-weighted) is smaller than the area docked
+    # onto it takes in the other trench nodes it meets walking over its plate (then across plates, for a one-node
+    # speck) until it is not (crust_kernels.spread_to_band_area). No number. Adopted 4 Dec as a defect fix (Dock Area
+    # Sweep sweep-20261204-190046 / -202654, arm B; journal 196): largest one-node docking gain 77 / 116 km -> 12 / 11.
+    'dock_spread': 'area',
     # B-d2 (fortieth pass): what feeds the trench fluxes (continental and island arcs, subduction erosion). 'band': each
     # overriding trench node adds closing rate x H x a Gaussian in trench distance, so the flux follows the node-typed
     # trench, which on the planet's rough boundaries runs 1.2-2.7x the true line (ocean arcs 1.7-2.7x the contour's
