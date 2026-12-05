@@ -218,6 +218,10 @@ item when the code no longer allows the trap.
   range passes by the clause only if the update carries the excess and its share is in band. A residual carried by
   holes and merges, systematic across seeds, is crust made or lost outside the physics: it fails, whatever the
   update share. Read the event terms against the control's range too.
+- **The basement veto counts only the subaerial cut** (pass 144, journal 201). The surface kernel also cuts normal
+  oceanic crust under the sea (young ridge crest just below sea level); runs book it in `ocean_crust_eroded_m3` and,
+  from pass 144, in `ocean_crust_eroded_submerged_normal_m3`. `ocean_thin_net.py` prints the reading that counts it
+  beside the veto; a deficit it explains is booked erosion, not a leak.
 - **A refill that copies a whole column makes crust** (pass 143, journal 200). `plate_holes` and `merge`'s seam fill copy
   a neighbour into an empty node; when the world already read that cell from the neighbour (claim_rule 'coverage', where
   a plate owns cells it covers more than half of), the copy is new volume. Under 'coverage' continental refills spread

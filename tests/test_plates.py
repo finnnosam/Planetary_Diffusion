@@ -1089,6 +1089,10 @@ def test_docked_arcs_keep_the_ledgers():
     assert out[True]['arc_accreted_m3'] > 0
     assert 0 <= out[True]['arc_accreted_on_continent_m3'] <= out[True]['arc_accreted_m3']
     assert out[True]['ocean_crust_eroded_subaerial_normal_m3'] >= out[True]['ocean_crust_eroded_subaerial_m3']   # both <= 0
+    # pass 144: normal oceanic crust cut under the sea is booked too; the two normal parts are a part of the whole cut
+    e = out[True]
+    assert e['ocean_crust_eroded_submerged_normal_m3'] <= 0
+    assert e['ocean_crust_eroded_subaerial_normal_m3']+e['ocean_crust_eroded_submerged_normal_m3'] >= e['ocean_crust_eroded_m3']-1e-6
 
 
 def test_docked_volume_spreads_over_the_arc_band_and_is_conserved():

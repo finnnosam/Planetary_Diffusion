@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 5 Dec 2026, after pass 143 (journal 200; the Codex review is journal 192).** Rewrite this file at the end of every
+**As of 5 Dec 2026, after pass 144 (journal 201; the Codex review is journal 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -27,19 +27,19 @@ keep their raw definition; both readings are recomputed when an earlier decision
   (`sweep-20261205-132826` / `-140206`): holes, merges, `cont_subducted` 0 on 12 of 12 seeds, V3 in range on both
   sets, development land +0.007, crossings −1.1 (confirmation +0.016, −2.8); **but the basement veto fails on seed 2006
   (5.8 km³ unbooked thinning of young ocean): not adopted.** Default bit-identical.
-- **Next: pass 144, the basement thinning under 'coverage'.** Hypothesis (untested): new nodes appear only over new
-  crust, so the young ocean's staircase behind a ridge fills by `plate_holes`, which copies an oceanic neighbour whole;
-  a ridge node thinned by subaerial erosion (booked) is copied (unbooked). Fixture first (ridge, eroded node, both
-  rules); no probes on confirmation seeds. **Then:** 145 the opening budget by plate pair; flexural switches made
-  continuous; 'below' re-read with a wider control spread; joint binning against CRUST1.0 / ETOPO; Astra's erosion
-  test (191).
+- **Pass 144 (201): the basement failure is booked erosion the veto does not read.** On unused seed 1043 the deficit
+  above the booked subaerial erosion (0.69 km³) equals its cut of normal oceanic crust under the sea to the hundredth
+  (young ridge crest just under the sea); not a 'coverage' defect. Now booked (`ocean_crust_eroded_submerged_normal_m3`)
+  and printed beside the unchanged veto. **Waiting on the user:** count it in the veto, and re-sweep 'coverage' under it?
+  **Else next:** 145 the opening budget by plate pair; flexural switches made continuous; 'below' re-read with a wider
+  control spread; joint binning against CRUST1.0 / ETOPO; Astra's erosion test (191).
 - **Data (5 Dec):** restored after my deletion (198 §5); checksums match; meso's `synthetic_map_stats.json` lost. The
   ETOPO reference is the **bed** elevation, kept (user: ice comes with the climate stage).
 - **Codex review findings (192), checklist; tell the user when none is open (CLAUDE.md):** 1 ridges open too much:
   open (145). 2 land high, crossings: open (joint binning). 3 sea-level read: done (136). 4 transform crust: defect
-  confirmed (140), 'coverage' built, V3 passes (143), basement open (144). 5b borrow check, 5c source revision: open
-  (next tooling change). 5a, 5d: later stages (192 §2.6), done.
-- Sweep time: two arms borrowing five controls 26–32 min per seed set. Next pre-check seed 1038. Last default change:
+  confirmed (140), 'coverage' built, V3 passes (143), basement: booked, veto reading with the user (144). 5b borrow
+  check, 5c source revision: open (next tooling change). 5a, 5d: later stages (192 §2.6), done.
+- Sweep time: two arms borrowing five controls 26–32 min per seed set. Next pre-check seed 1044. Last default change:
   pass 139. Independent review last 3 Dec (Codex); next due by ~pass 150.
 
 ## The model

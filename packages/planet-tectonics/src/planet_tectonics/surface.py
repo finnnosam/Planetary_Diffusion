@@ -122,6 +122,9 @@ class SurfaceMixin:
             normal = (z0 > 0) & (thick < p['ocean_thick_m']+1000.)    # the old leak: normal oceanic crust above sea
             self.erosion_totals['ocean_crust_eroded_subaerial_normal_m3'] = self.erosion_totals.get(
                 'ocean_crust_eroded_subaerial_normal_m3', 0.)+float((e_oc*a)[normal].sum())
+            under = (z0 <= 0) & (thick < p['ocean_thick_m']+1000.)   # pass 144: normal oceanic crust cut under the sea
+            self.erosion_totals['ocean_crust_eroded_submerged_normal_m3'] = self.erosion_totals.get(
+                'ocean_crust_eroded_submerged_normal_m3', 0.)+float((e_oc*a)[under].sum())
             e_cont = e_cont+e_oc
         return e_cont, dsed
 
@@ -240,6 +243,9 @@ class SurfaceMixin:
         normal = (z0 > 0) & (thick < p['ocean_thick_m']+1000.)
         self.erosion_totals['ocean_crust_eroded_subaerial_normal_m3'] = self.erosion_totals.get(
             'ocean_crust_eroded_subaerial_normal_m3', 0.)+float((e_oc*a)[normal].sum())
+        under = (z0 <= 0) & (thick < p['ocean_thick_m']+1000.)       # pass 144 (journal 201): booked; the basement
+        self.erosion_totals['ocean_crust_eroded_submerged_normal_m3'] = self.erosion_totals.get(   # check reads it
+            'ocean_crust_eroded_submerged_normal_m3', 0.)+float((e_oc*a)[under].sum())
         return e_cont+e_oc, dsed
 
 
