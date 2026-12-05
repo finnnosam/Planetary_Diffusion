@@ -212,6 +212,10 @@ item when the code no longer allows the trap.
 - **The sea follows the continents** (pass 95): read land with the sea on the datum and `basin` (young floor).
 - **V3 per seed**: a seed's crust residual can leave the control's range from merge steps, holes or the raster update
   alone: read `v3_split` before reading it as a leak (passes 97 and 98 passed by the update-share clause).
+- **The update-share clause covers only the update** (pass 142, journal 199 §4). A residual outside the control's
+  range passes by the clause only if the update carries the excess and its share is in band. A residual carried by
+  holes and merges, systematic across seeds, is crust made or lost outside the physics: it fails, whatever the
+  update share. Read the event terms against the control's range too.
 - **`backarc_extension`** (default since pass 93): ~20% of the expected area is taken; read `backarc_area_m2` /
   `backarc_expected_m2` beside the thin share; continental upper plates only; its thinning and strips cancel in
   `crust_budget` (the residual shows their jitter); Earth's regime shares rest on regional signs (journal 119 §2).

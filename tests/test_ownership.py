@@ -108,3 +108,42 @@ def test_shear_between_continents_makes_no_ocean_under_coverage():
         out[rule] = (ocean, v1-v0)
     assert out['nearest'][0] > 0.                        # the defect, on this grid too
     assert out['coverage'][0] == 0. and out['coverage'][1] == 0.
+
+
+
+def test_a_ragged_margin_keeps_its_continent_under_coverage():
+    """Pass 142 (journal 199): a continent whose margin has one-node peninsulas over another plate's ocean. A cell
+    partly under two plates goes to the plate covering most of it; a peninsula node covers about a third of its cell,
+    so the ocean owns it. Before the fix those nodes were hidden and consumed as if subducted (the ledger's
+    cont_subducted; -0.42 km^3/yr on the development seeds against -0.01 under 'nearest'); continent beats ocean, as in
+    the overlap score, so they stay on their plate. 'nearest' keeps them by the contest."""
+    g = CubeSphere(64)
+    side = g.xyz@AXIS >= 0
+    nbr = np.where(g.nbr >= 0, g.nbr, 0)
+    edge = ~side & (side[nbr] & (g.nbr >= 0)).any(1)                  # ocean-side nodes along the boundary
+    poke = edge & (np.random.default_rng(0).random(g.size) < .3)      # the continent's one-node peninsulas
+    h = np.sqrt(g.area.mean())
+    for rule in ('nearest', 'coverage'):
+        for speed in (0., .2):                                         # static, and converging on half the boundary
+            sim = PlateSim(g, seed=3, params={'claim_rule': rule, 'mantle': False})
+            sim.t = 0.
+            sim.plates = []
+            for k, m in enumerate((side | poke, ~side)):
+                pl = Plate(100+k, g.size, AXIS, 0.)
+                pl.mask = m.copy(); pl.cont = m.copy() if k == 0 else np.zeros(g.size, bool)
+                pl.thick[:] = 35e3 if k == 0 else 7e3; pl.born[:] = -100.; pl.therm[:] = -100.
+                sim.plates.append(pl)
+            sim.polarity = {}
+            sim.compose_from_plates()
+            rots = [fields.rotation(POLE, speed*h/g.radius), fields.rotation(POLE, -speed*h/g.radius)]
+            c0 = sim.ledger.get('cont_subducted', 0.)
+            for _ in range(8):
+                sim._forward_cache = {}
+                for pl, R in zip(sim.plates, rots):
+                    pl.Q = R@pl.Q
+                sim.t += 1.
+                idx, claimed = sim._claims()
+                sim._world_from(idx, claimed, record=True)
+                z = np.zeros(g.size)
+                sim._update_rasters(z, idx, z.copy(), z.copy())
+            assert sim.ledger.get('cont_subducted', 0.)-c0 == 0., (rule, speed)

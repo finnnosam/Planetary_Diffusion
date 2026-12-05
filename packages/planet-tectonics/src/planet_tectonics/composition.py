@@ -572,6 +572,12 @@ class CompositionMixin:
             hidden = pl.mask & ~own
             if p['claim_rule'] == 'coverage':            # pass 141: hidden only if no world node it owns read it
                 hidden &= ~self._read_by_own(k, idx)
+                # pass 142 (journal 199): and continent only under continent. A cell partly under two plates goes to
+                # the plate covering most of it, not by the overlap score, so an ocean advancing under a margin owned
+                # its edge cells and the margin's continental nodes were consumed as if subducted (cont_subducted
+                # -0.42 km^3/yr against -0.01 under 'nearest'). Continent beats ocean, as in _score: such a node stays
+                # on its plate, unread, until its plate covers the cell again
+                hidden &= ~(pl.cont & ~w['cont'][wn])
             pl.under[own] = 0
             pl.under[hidden] += 1
             gone = hidden & (pl.under > p['hidden_steps'])
