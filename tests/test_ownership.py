@@ -147,3 +147,102 @@ def test_a_ragged_margin_keeps_its_continent_under_coverage():
                 z = np.zeros(g.size)
                 sim._update_rasters(z, idx, z.copy(), z.copy())
             assert sim.ledger.get('cont_subducted', 0.)-c0 == 0., (rule, speed)
+
+
+def test_refills_take_their_crust_from_their_source_under_coverage(monkeypatch):
+    """Pass 143 (journal 200): a continent with one-node holes in its raster. Under 'coverage' the plate owns those cells
+    already (a cell it covers more than half of reads a neighbouring node), and plate_holes' refill copied the whole
+    column of a neighbour: crust made (+0.33 km^3/yr on seed 1001, and merges' seam fill +0.36). The refill now spreads
+    its source's column over both nodes: the continent's volume is unchanged. (Under 'nearest' such cells are
+    unclaimed and open as new ocean; its default path is unchanged.)"""
+    import planet_tectonics.composition as C
+    g = CubeSphere(64)
+    side = g.xyz@AXIS >= 0
+    nbr = np.where(g.nbr >= 0, g.nbr, 0)
+    inner = side & (side[nbr] & (g.nbr >= 0)).all(1) & (side[nbr[nbr]].all((1, 2)))
+    rng = np.random.default_rng(1)
+    holes = inner & (rng.random(g.size) < .03)
+    holes &= ~(holes[nbr] & (g.nbr >= 0)).any(1)                       # isolated: every neighbour stays set
+    assert holes.sum() > 20
+    out = {}
+    keep = C.spread_columns
+    for rule in ('copy', 'coverage'):                                   # 'copy': the refill before the fix
+        monkeypatch.setattr(C, 'spread_columns', keep if rule == 'coverage' else (lambda *a, **k: None))
+        sim = PlateSim(g, seed=3, params={'claim_rule': 'coverage', 'mantle': False})
+        sim.t = 0.
+        sim.plates = []
+        for k, m in enumerate((side & ~holes, ~side)):
+            pl = Plate(100+k, g.size, AXIS, 0.)
+            pl.mask = m.copy(); pl.cont = m.copy() if k == 0 else np.zeros(g.size, bool)
+            pl.thick[:] = 35e3 if k == 0 else 7e3; pl.born[:] = -100.; pl.therm[:] = -100.
+            sim.plates.append(pl)
+        sim.polarity = {}
+        sim.compose_from_plates()
+        pl = sim.plates[0]
+        v0 = float((pl.thick.astype(np.float64)*g.area*(pl.mask & pl.cont)).sum())
+        h0 = sim.ledger.get('holes', 0.)
+        sim._forward_cache = {}
+        sim.t += 1.
+        idx, claimed = sim._claims()
+        sim._world_from(idx, claimed, record=True)
+        z = np.zeros(g.size)
+        sim._update_rasters(z, idx, z.copy(), z.copy())
+        v1 = float((pl.thick.astype(np.float64)*g.area*(pl.mask & pl.cont)).sum())
+        assert pl.mask[holes].all() and pl.cont[holes].all(), rule       # the raster's holes are refilled
+        out[rule] = (v1-v0, sim.ledger.get('holes', 0.)-h0, v0)
+    made = float((35e3*g.area[holes]).sum())
+    assert abs(out['copy'][0]-made) < 1e-4*out['copy'][2]              # the copy: crust made
+    assert abs(out['coverage'][0]) < 1e-6*out['coverage'][2]           # 'coverage': spread, none made
+    assert abs(out['coverage'][1]) < 1e-6*out['coverage'][2]           # and the ledger books none
+
+
+def test_spread_columns_conserves_continental_volume_and_copies_ocean():
+    from planet_tectonics.graphops import spread_columns
+    n = 8
+    area = np.array([1., 2., 1., 1., 3., 1., 1., 1.])
+    pl = Plate(1, n, AXIS, 0.)
+    pl.mask[:] = True
+    pl.cont[:] = [True, True, False, True, True, True, False, False]
+    pl.thick[:] = [30e3, 40e3, 7e3, 0., 0., 0., 0., 0.]
+    pl.sed[:] = [1e3, 0., 0., 0., 0., 0., 0., 0.]
+    src = np.array([0, 0, 1, 2]); dst = np.array([3, 4, 5, 6])
+    pl.cont[dst] = pl.cont[src]
+    pl.thick[dst] = pl.thick[src]; pl.sed[dst] = pl.sed[src]
+    v0 = 30e3*1.+40e3*2.; s0 = 1e3
+    spread_columns(pl, dst, src, area)
+    c = pl.cont
+    assert np.isclose((pl.thick*area*c).sum(), v0) and np.isclose((pl.sed*area*c).sum(), s0)
+    assert np.allclose(pl.thick[[0, 3, 4]], 30e3/5.) and np.allclose(pl.thick[[1, 5]], 40e3*2./3.)
+    assert pl.thick[2] == 7e3 and pl.thick[6] == 7e3                   # an oceanic source is copied, not spread
+
+
+def test_a_merge_moves_the_small_plates_crust_whole_under_coverage():
+    """Pass 143 (journal 200): the weld reads small's raster at every big node over small's territory; with rotated
+    grids some small nodes are read twice and some not at all, and the seam fill copied whole columns into big's empty
+    nodes (on seed 1001's twelve merges under 'coverage': +0.36 km^3/yr). Under 'coverage' the merge now moves small's
+    continental crust whole: the plates' continental volume is the same before and after."""
+    out = {}
+    for rule in ('nearest', 'coverage'):
+        g = CubeSphere(64)
+        sim = PlateSim(g, seed=3, params={'claim_rule': rule, 'mantle': False})
+        sim.t = 0.
+        side = g.xyz@AXIS >= -.3
+        rng = np.random.default_rng(2)
+        sim.plates = []
+        for k, m in enumerate((side, ~side)):
+            pl = Plate(100+k, g.size, AXIS, 0.)
+            pl.mask = m.copy(); pl.cont = m.copy()
+            pl.thick[:] = (30e3+10e3*rng.random(g.size)).astype(np.float32)
+            pl.born[:] = -100.; pl.therm[:] = -100.
+            sim.plates.append(pl)
+        h = np.sqrt(g.area.mean())
+        sim.plates[1].Q = fields.rotation(POLE, .37*h/g.radius)@fields.rotation(AXIS, .61*h/g.radius)
+        sim.polarity = {}
+        sim._forward_cache = {}
+        sim.compose_from_plates()
+        v0 = sim.continental_volume()
+        sim.merge(*sim.plates)
+        out[rule] = (sim.continental_volume()-v0)/v0
+
+    assert abs(out['coverage']) < 1e-6, out
+    assert abs(out['nearest']) > 1e-4, out                             # the default's weld is not conservative

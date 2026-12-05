@@ -5,7 +5,7 @@ import numpy as np
 from planet_grid import fields
 
 from planet_tectonics.crust_kernels import collision_kernel
-from planet_tectonics.graphops import fill_label_gaps, nearest_label, plate_holes
+from planet_tectonics.graphops import fill_label_gaps, nearest_label, plate_holes, spread_columns
 from planet_tectonics.lithosphere import thickened_therm
 
 
@@ -792,11 +792,21 @@ class CompositionMixin:
             if hole.any():
                 hs = src[hole]
                 pl.mask[hole] = True
+                if p['claim_rule'] == 'coverage':        # pass 143: the refill takes its crust from its source
+                    hn = np.flatnonzero(hole); us = np.unique(src[hn])
+                    v0 = float((pl.thick[us].astype(np.float64)*a[us]*pl.cont[us]).sum())
+                    s0 = float((pl.sed[us].astype(np.float64)*a[us]*pl.cont[us]).sum())
                 for arr in (pl.cont, pl.thick, pl.born, pl.orog, pl.sed, pl.slab, pl.therm, pl.rock):
                     arr[hole] = arr[hs]
-                self.ledger['holes'] += float((pl.thick[hole]*a[hole]*pl.cont[hole]).sum())
+                if p['claim_rule'] == 'coverage':
+                    spread_columns(pl, hn, src[hn], a)
+                    both = np.concatenate([us, hn])
+                    self.ledger['holes'] += float((pl.thick[both].astype(np.float64)*a[both]*pl.cont[both]).sum())-v0
+                    self.sed_ledger['holes'] += float((pl.sed[both].astype(np.float64)*a[both]*pl.cont[both]).sum())-s0
+                else:
+                    self.ledger['holes'] += float((pl.thick[hole]*a[hole]*pl.cont[hole]).sum())
+                    self.sed_ledger['holes'] += float((pl.sed[hole]*a[hole]*pl.cont[hole]).sum())
                 self.area_ledger['holes'] = self.area_ledger.get('holes', 0.)+float(a[hole & pl.cont].sum())
-                self.sed_ledger['holes'] += float((pl.sed[hole]*a[hole]*pl.cont[hole]).sum())
             self.holes_filled = getattr(self, 'holes_filled', 0)+int(hole.sum())
         # collision volume that reached a world node no plate node reads is lost. Its removal is already booked in
         # pass 1 (collision_out) and what arrives is booked as increments, so it is counted here, not booked again

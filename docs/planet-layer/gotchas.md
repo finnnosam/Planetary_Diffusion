@@ -13,6 +13,8 @@ item when the code no longer allows the trap.
   identity baselines at an older commit, set `PLANET_DATA` to the real folder instead of linking it (`planet_grid.paths`
   reads it), or copy only the files needed. If a junction exists, remove it alone first (`cmd /c rmdir <link>`, no
   `/s`) and check that its target is still there before removing anything around it.
+- **`sweep.json` does not record the sweep's `--name`** (pass 143). A waiter must find the new sweep folder by its
+  time stamp (the folder created after launch), not by the name.
 
 - **Borrow from the matching control arm.** The reference must have a finished run for every requested seed and
   the same duration and snapshot cadence. Use the confirmation reference for confirmation seeds. A missing seed
@@ -216,6 +218,11 @@ item when the code no longer allows the trap.
   range passes by the clause only if the update carries the excess and its share is in band. A residual carried by
   holes and merges, systematic across seeds, is crust made or lost outside the physics: it fails, whatever the
   update share. Read the event terms against the control's range too.
+- **A refill that copies a whole column makes crust** (pass 143, journal 200). `plate_holes` and `merge`'s seam fill copy
+  a neighbour into an empty node; when the world already read that cell from the neighbour (claim_rule 'coverage', where
+  a plate owns cells it covers more than half of), the copy is new volume. Under 'coverage' continental refills spread
+  their source's column (`spread_columns`); the default weld is also not conservative (0.11 of the small plate read by
+  no node, 0.05 twice on seed 1001), and its seam fill happens to make up the difference.
 - **`backarc_extension`** (default since pass 93): ~20% of the expected area is taken; read `backarc_area_m2` /
   `backarc_expected_m2` beside the thin share; continental upper plates only; its thinning and strips cancel in
   `crust_budget` (the residual shows their jitter); Earth's regime shares rest on regional signs (journal 119 §2).

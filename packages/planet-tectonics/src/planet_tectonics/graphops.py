@@ -262,3 +262,22 @@ def trace_cut(cut, pred, s, e, nbr, axis):
                             cut[m] = True; done = True
                             break
         i = j
+
+
+def spread_columns(pl, dst, src, area, names=('thick', 'sed', 'rock')):
+    """claim_rule 'coverage' (pass 143, journal 200): refilled nodes `dst` that copied a continental node `src` take
+    their crust from it. Each continental source's column (thickness, sediment, lithified sediment: volumes per area)
+    is spread evenly over the source and every node filled from it, so the plate's volumes are unchanged. Under
+    'coverage' a plate owns the cells it covers more than half of, node or no node, and the conservative read already
+    spreads a neighbour's column over such a cell; a refill that copied the whole column made crust (journal 200)."""
+    c = pl.cont[src]
+    d, s = dst[c], src[c]
+    if not d.size:
+        return
+    us = np.unique(s)
+    f = np.ones(area.shape[0])
+    f[us] = area[us]/(area[us]+np.bincount(s, weights=area[d], minlength=area.shape[0])[us])
+    for name in names:
+        arr = getattr(pl, name)
+        arr[us] = (arr[us]*f[us]).astype(arr.dtype)
+        arr[d] = arr[s]

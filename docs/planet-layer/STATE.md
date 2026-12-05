@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 5 Dec 2026, after pass 142 (journal 199; the Codex review is journal 192).** Rewrite this file at the end of every
+**As of 5 Dec 2026, after pass 143 (journal 200; the Codex review is journal 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -20,22 +20,25 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Recent:** 'column' adopted (132); sea-level read fixed (136); `dock_spread` 'area' adopted (139; watch its
   confirmation-set lean: dry interiors −6.0, crossings +3.3, about one sd each). Pass 140 (197): nearest-node ownership
   aliases under tangential slip (0.16–0.21 Mkm² of age-zero crust per step on a sliding boundary; Codex 4 confirmed).
-- **Passes 141–142 (198–199): `claim_rule` 'coverage' built, off.** Fixtures clean (shear, co-rotation zero; opening
-  97–108% after a one-off lag). 141 failed V3 by false subduction of margin peninsulas (`cont_subducted` −0.42
-  km³/yr); 142 fixed it (continent hidden only under continent; 0 on 12 seeds), but **holes (+0.19 … +0.35) and
-  merges (+0.05 … +0.44 km³/yr) create crust on every seed**: not adopted (the V3 clause covers only the update).
-  Terrain: on 1001–1006 crossings −1.2, land +0.011; on 2001–2006 land +0.018, holes −20, crossings −3.5 (not for
-  design). Default bit-identical.
-- **Next: pass 143, holes and merges under 'coverage'**: trace which raster holes `plate_holes` refills with continent
-  and why the plate has them, and what a merge stacks (two plates' live continental nodes over the same cells?).
-  **Then:** 144 the opening budget by plate pair; flexural switches made continuous; 'below' re-read with a wider
-  control spread; joint binning against CRUST1.0 / ETOPO; Astra's erosion test (191).
+- **Passes 141–143 (198–200): `claim_rule` 'coverage' built, off.** Fixtures clean (shear, co-rotation zero; opening
+  97–108% after a one-off lag). 141 failed V3 by false subduction (fixed in 142: continent hidden only under
+  continent); 142's holes and merges made crust (fixed in 143: refills spread their continental source's column,
+  `spread_columns`; the weld moves the small plate's crust whole, `_merge_shares`). Refill Spread Sweep
+  (`sweep-20261205-132826` / `-140206`): holes, merges, `cont_subducted` 0 on 12 of 12 seeds, V3 in range on both
+  sets, development land +0.007, crossings −1.1 (confirmation +0.016, −2.8); **but the basement veto fails on seed 2006
+  (5.8 km³ unbooked thinning of young ocean): not adopted.** Default bit-identical.
+- **Next: pass 144, the basement thinning under 'coverage'.** Hypothesis (untested): new nodes appear only over new
+  crust, so the young ocean's staircase behind a ridge fills by `plate_holes`, which copies an oceanic neighbour whole;
+  a ridge node thinned by subaerial erosion (booked) is copied (unbooked). Fixture first (ridge, eroded node, both
+  rules); no probes on confirmation seeds. **Then:** 145 the opening budget by plate pair; flexural switches made
+  continuous; 'below' re-read with a wider control spread; joint binning against CRUST1.0 / ETOPO; Astra's erosion
+  test (191).
 - **Data (5 Dec):** restored after my deletion (198 §5); checksums match; meso's `synthetic_map_stats.json` lost. The
   ETOPO reference is the **bed** elevation, kept (user: ice comes with the climate stage).
 - **Codex review findings (192), checklist; tell the user when none is open (CLAUDE.md):** 1 ridges open too much:
-  open (144). 2 land high, crossings: open (joint binning). 3 sea-level read: done (136). 4 transform crust: defect
-  confirmed (140), 'coverage' built, V3 open (141–143). 5b borrow check, 5c source revision: open (next tooling
-  change). 5a, 5d: later stages (192 §2.6), done.
+  open (145). 2 land high, crossings: open (joint binning). 3 sea-level read: done (136). 4 transform crust: defect
+  confirmed (140), 'coverage' built, V3 passes (143), basement open (144). 5b borrow check, 5c source revision: open
+  (next tooling change). 5a, 5d: later stages (192 §2.6), done.
 - Sweep time: two arms borrowing five controls 26–32 min per seed set. Next pre-check seed 1038. Last default change:
   pass 139. Independent review last 3 Dec (Codex); next due by ~pass 150.
 
@@ -86,13 +89,12 @@ marked † are pass 132's and not re-read.
    erosion is wrong in shape by height (135, 191). Codex: 84% of excess crossings lie between continental nodes.
 2. **Rough coastlines and missing inland lowlands.** 209 sub-sea basins (Earth 32), not the conversion's (107). The
    thermal water loading jumps 0.45 |dl| at the shore (136); 'below' (off) cuts the shore step 40–60 m and holes by
-   ~75 (137–139). Lone continental specks are the island excess's material (138). Sliding boundaries alias into
-   gaps and holes (140); 'coverage' (141–142) off.
+   ~75 (137–139). Lone specks are the island excess's material (138). Sliding boundaries alias (140); 'coverage' off.
 3. **Plateaus: thick crust stands low and the thickest roots are missing.** More 60–65 km crust than Earth, 1.2 km
    lower; no 70–80 km cells (Earth 0.81 Mkm²). Pick the broadest sustained collision; book flux, root growth,
    spreading, foundering and the 'pressure' density; the lithosphere product matters as much (123).
 4. **The ocean basin.** Ridges open too much: 3.92 against 2.93 km²/yr on seed 1001 (length +12%, rate +19%; 192).
-   Too much floor under 10 Myr and over 180 Myr; transforms reset 2.2–2.9 Mkm² (140). Pass 144 splits the opening
+   Too much floor under 10 Myr and over 180 Myr; transforms reset 2.2–2.9 Mkm² (140). Pass 145 splits the opening
    by plate pair. The deep floor is too smooth within age.
 5. **Long runs** (116, journal 162): crust −3% at 250 Myr, −21% at 1 Gyr (arcs add a third of Earth's ~3 km³/yr);
    plates multiply (8 → 112 in 1 Gyr); nothing gathers continents. 2.7 Gyr needs a secular model.
@@ -101,9 +103,8 @@ marked † are pass 132's and not re-read.
 
 ## Later stages (recorded, not worked on now; journal 151 §6, `planet-ideal-flow.md` S4 / S7)
 
-- **Landscape:** the largest loss in the finished terrain (seed 1001: 4,448 m with forcing alone, 638 m finished);
-  test the incision law on Earth first; its handoff lacks a thermal term (Codex 5a). **Secular model:** deferred (user,
-  28 Nov). **Meso:** to be redone (5d); its procedural statistics are lost (gotchas). **Ice:** with climate, against
+- **Landscape:** the largest loss in the finished terrain (seed 1001: 4,448 m forcing alone, 638 m finished); test the
+  incision law on Earth first; its handoff lacks a thermal term (Codex 5a). **Secular model:** deferred (28 Nov). **Meso:** to be redone (5d); its procedural statistics are lost (gotchas). **Ice:** with climate, against
   ETOPO's surface. **Other land fractions** (user idea, 4 Dec; option, off): start `cont_fraction` at the target and
   take `water_volume_km3` from the start's level; water alone cannot pass ~40% land.
 

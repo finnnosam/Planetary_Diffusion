@@ -4,7 +4,8 @@ import numpy as np
 
 from planet_grid import fields
 
-from planet_tectonics.graphops import components, nearest_label, shortest_paths, trace_cut, two_big_pieces
+from planet_tectonics.graphops import (components, nearest_label, shortest_paths, spread_columns, trace_cut,
+                                      two_big_pieces)
 from planet_tectonics.params import COLLISION, RIDGE, SUBDUCTION
 
 SPLIT_L_MIN_KM = 200.   # split_rule 'earth': margins shorter than this (~2 nodes a side) count as this long
@@ -94,8 +95,14 @@ class EventsMixin:
         ok = small.mask[j]
         k, j = k[ok], j[ok]
         free = ~big.mask[k]
+        cover = self.p['claim_rule'] == 'coverage'
+        if cover:                                        # pass 143: small's crust moves whole (see _merge_shares)
+            sh, free = self._merge_shares(small, k, j, free, big)
         for name in ('cont', 'thick', 'born', 'orog', 'sed', 'slab', 'therm', 'rock'):
             getattr(big, name)[k[free]] = getattr(small, name)[j[free]]
+        if cover:
+            for name in ('thick', 'sed', 'rock'):
+                arr = getattr(big, name); arr[k[free]] = np.where(small.cont[j[free]], sh[name][j[free]], arr[k[free]])
         big.under[k[free]] = 0
         big.mask[k[free]] = True
         # the old boundary is now inside one plate: every big node whose world position the welded plate owns must
@@ -108,12 +115,15 @@ class EventsMixin:
             big.mask[need] = True
             for name in ('cont', 'thick', 'born', 'orog', 'sed', 'slab', 'therm', 'rock'):
                 arr = getattr(big, name); arr[need] = arr[src]
+            if self.p['claim_rule'] == 'coverage':       # pass 143: the seam takes its crust from its sources
+                spread_columns(big, np.flatnonzero(need), src, g.area)
         both = ~free & small.cont[j] & big.cont[k]
         self.area_ledger['merge'] = self.area_ledger.get('merge', 0.)-float(g.area[k[both]].sum())
-        np.add.at(big.thick, k[both], small.thick[j[both]])
+        add = sh if cover else {name: getattr(small, name) for name in ('thick', 'sed', 'rock')}
+        np.add.at(big.thick, k[both], add['thick'][j[both]].astype(big.thick.dtype))
         if self.p['continental_sediment']:
-            np.add.at(big.sed, k[both], small.sed[j[both]])
-            np.add.at(big.rock, k[both], small.rock[j[both]])
+            np.add.at(big.sed, k[both], add['sed'][j[both]].astype(big.sed.dtype))
+            np.add.at(big.rock, k[both], add['rock'][j[both]].astype(big.rock.dtype))
         if self.p.get('merge_hidden', 'drop') == 'stack':
             self._carry_hidden(small)
         a_big, a_small =g.area[self.owner == big.id].sum(), g.area[self.owner == small.id].sum()
@@ -126,6 +136,34 @@ class EventsMixin:
                             'area_mkm2': float(a_small/1e12)})
 
 
+    def _merge_shares(self, small, k, j, free, big):
+        """claim_rule 'coverage' (pass 143, journal 200): merge moves the small plate's continental crust whole. The
+        weld reads small's raster at each big node over small's territory (k -> nearest small node j); with two rotated
+        grids some small nodes are read twice and some not at all (on seed 1001's twelve merges 0.11 of small's crust
+        read by no node, 0.05 read twice). Each continental small node's columns (thickness, sediment, lithified
+        sediment) are shared among the big nodes that read it, by area; a node in small's territory that no big node
+        reads gives its volume to the nearest small node that is read. Big's oceanic nodes under small's continent take
+        the continent, as a weld does. Returns the per-area shares on small's raster and the nodes that take."""
+        g = self.g
+        a = g.area
+        n = g.size
+        pulled = np.bincount(j, weights=a[k], minlength=n)
+        own = (self.owner[self._forward_nodes(small)] == small.id) & small.mask
+        V = {name: getattr(small, name).astype(np.float64)*a*(small.mask & small.cont) for name in ('thick', 'sed', 'rock')}
+        orphan = np.flatnonzero(own & small.cont & (pulled == 0))
+        if orphan.size:
+            lab = np.where((pulled > 0) & small.cont, np.arange(n), -1).astype(np.int64)
+            if (lab >= 0).any():
+                near, _ = nearest_label(lab, g.nbr, g.dist)
+                for name in V:
+                    np.add.at(V[name], near[orphan], V[name][orphan])
+                    V[name][orphan] = 0.
+        sh = {name: np.divide(v, pulled, out=np.zeros(n), where=pulled > 0) for name, v in V.items()}
+        take = free | (~big.cont[k] & small.cont[j])
+        self._merge_read = pulled > 0                   # moved here: _carry_hidden does not carry them again
+        return sh, take
+
+
     def _carry_hidden(self, small):
         """merge_hidden 'stack' (pass 125, journal 178): before `small` is deleted, each of its continental nodes whose
         world position another plate P owns (crust underthrust at the suture, almost all under the plate it merges into)
@@ -135,7 +173,10 @@ class EventsMixin:
         the first takes or stacks, the rest stack. Volumes carry through the change of node area (x a(j) / a(k))."""
         g = self.g
         own = self.owner[self._forward_nodes(small)]
-        hid = np.flatnonzero(small.mask & small.cont & (own != small.id) & (own >= 0))
+        hid = small.mask & small.cont & (own != small.id) & (own >= 0)
+        if self.p['claim_rule'] == 'coverage':         # pass 143: a hidden node the weld read has moved already
+            hid &= ~getattr(self, '_merge_read', np.zeros(g.size, bool))
+        hid = np.flatnonzero(hid)
         if not hid.size:
             return
         byid = {q.id: q for q in self.plates}
