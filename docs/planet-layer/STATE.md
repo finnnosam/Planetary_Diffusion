@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 4 Dec 2026, after pass 139 (journal 196; the Codex review is journal 192).** Rewrite this file at the end of every
+**As of 4 Dec 2026, after pass 140 (journal 197; the Codex review is journal 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -17,24 +17,24 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov).
-- **Recent:** 'column' adopted (132); local Airy off (134–135); Codex review (192); the sea-level read fixed (136);
-  'below' (137, off); the single-node spike traced to docked arc crust (138, 'owner' off).
-- **Pass 139 (196): `dock_spread` 'area' adopted (defect fix).** Docked arc crust spreads over a band no smaller than
-  the area it docked with; a trench node short of band walks over its plate (across plates for a one-node speck)
-  taking in other trench nodes. Largest one-node docking gain 77 / 116 km → 12 / 11 km, no node-step over 20 km;
-  every veto on both sets (Dock Area Sweep, `sweep-20261204-190046` / `-202654`). Geography flat on 1001–1006; on
-  2001–2006 a one-sd lean away from Earth (dry interiors −6.0, crossings +3.3): watch it. **New references: arm B**
-  (CLAUDE.md). 'below' on it (C) fails V3 on seed 1001's last 40 Myr by 0.009 of crystalline erosion; off.
-- **Next: pass 140, the two-plate transform fixtures on the remap** (Codex 4): gross created and consumed area and age
-  resets across a transform, on fixtures, before any sweep.
-- **Then:** 141 the opening budget by plate pair (length law against torque law; against Bird); the flexural switches
-  (`c_dry`, `above`) made continuous; 'below' re-read with the update share's spread over more than one control set
-  (it cuts holes ~75 and the shore step 40–60 m on every set); the joint binning of continental columns against
-  CRUST1.0 / ETOPO and Astra's erosion test (journal 191). Queued with the next tooling change: source revision in
-  run files; borrow check requires every field, time, sidecar.
+- **Recent:** 'column' adopted (132); local Airy off (134–135); Codex review (192); sea-level read fixed (136);
+  'below' off (137, 139: V3 by 0.009 on one window); **`dock_spread` 'area' adopted (139, defect fix: largest
+  one-node docking gain 77 / 116 → 12 / 11 km; references are its runs, CLAUDE.md)**. Watch: its confirmation-set
+  lean away from Earth (dry interiors −6.0, crossings +3.3, each about one sd; flat on 1001–1006).
+- **Pass 140 (197): nearest-node ownership is a defect under tangential slip** (Codex 4 confirmed;
+  `precheck-p140-transform/`). Pure shear on an oblique boundary makes 0.16–0.21 Mkm² of age-zero crust per step,
+  nearly whatever the slip, in a growing strip ~100 km a side; co-rotation consumes 1,600–7,700 km² per step; opening
+  recovers its analytic area (−6 … +5%). Between continents: 0.3–0.4 Mkm² of ocean, 42–45 one-node holes in 10 steps.
+- **Next: pass 141, fix the ownership read**, judged first on those fixtures (shear ≤ 1% of an equal-speed opening,
+  no growing young crust; co-rotation zero; opening ±10%). Candidates: kinematic gaps, sub-cell claims, consumption
+  only where forward and backward maps agree. Then a development sweep, prediction first (young floor, holes).
+- **Then:** 142 the opening budget by plate pair; the flexural switches made continuous; 'below' re-read with a wider
+  control spread; the joint binning against CRUST1.0 / ETOPO and Astra's erosion test (191). With the next tooling
+  change: source revision in run files; the borrow check requires every field, time and sidecar.
 - **Codex review findings (192), checklist; tell the user when none is open (CLAUDE.md):** 1 ridges open too much:
-  open (141). 2 land high, crossings: open (joint binning). 3 sea-level read: done (136). 4 transform crust: open
-  (140). 5b borrow check, 5c source revision: open (next tooling change). 5a, 5d: later stages (192 §2.6), done.
+  open (142). 2 land high, crossings: open (joint binning). 3 sea-level read: done (136). 4 transform crust: defect
+  confirmed (140), fix open (141). 5b borrow check, 5c source revision: open (next tooling change). 5a, 5d: later
+  stages (192 §2.6), done.
 - Sweep time: two arms borrowing five controls 26–31 min; three arms run fresh ~85–90 min per seed set. Next
   pre-check seed 1038. Last default change: pass 139. Independent review last 3 Dec (Codex); next due by ~pass 150.
 
@@ -88,13 +88,14 @@ marked † are pass 132's and not re-read.
    the conversion's work; flexure carries the node-scale coast (107). The thermal term's water loading jumps 0.45 |dl|
    at the shore (136); 'below' (off) cuts the shore step 40–60 m and holes by ~75 on every set (137–139), not islands
    or crossings. Lone one-node continental specks, mostly sub-sea, are the island excess's material (138): a lead.
+   Sliding boundaries alias into ocean gaps and one-node holes inside continents (140): fix in 141.
 3. **Plateaus: thick crust stands low and the thickest roots are missing.** More 60–65 km crust than Earth, standing
    1.2 km lower; no 70–80 km cells (Earth 0.81 Mkm²). Pick the broadest sustained collision by incoming volume and
    duration; book flux, root growth, spreading, foundering and the 'pressure' density. The shortfall depends on the
    lithosphere product as much as on densification (123). Not a Tibet per seed.
 4. **The ocean basin.** Ridges open too much: 3.92 against 2.93 km²/yr on seed 1001 (length +12%, full rate +19%;
-   journal 192). Too much floor under 10 Myr and over 180 Myr. Pass 141 splits the opening by plate pair and motion
-   law. The deep floor is too smooth within age. All ocean–ocean convergence is trench.
+   journal 192). Too much floor under 10 Myr and over 180 Myr. Pass 142 splits the opening by plate pair and motion
+   law. Transforms reset 2.2–2.9 Mkm² of floor to under 10 Myr (140). The deep floor is too smooth within age.
 5. **Long runs** (116, journal 162): crust −3% at 250 Myr, −21% at 1 Gyr (arcs add a third of Earth's ~3 km³/yr);
    plates multiply (8 → 112 in 1 Gyr); nothing gathers continents. 2.7 Gyr needs a secular model.
 6. Parked: the dynamic topography's placement; the passive edge (0.56× Earth's length) and the breakup lottery; the

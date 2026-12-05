@@ -276,6 +276,10 @@ item when the code no longer allows the trap.
 - **A plate's trench is not one line** (pass 139, journal 196): a plate's trench nodes come in 11–35 separate pieces,
   and one-node specks of a plate act as trench nodes. A rule that walks "along the trench" stops at a piece's end;
   walk over the plate's nodes, and let a speck reach across plates. Replay the worst real steps before sweeping.
+- **Nearest-node ownership aliases under tangential slip** (pass 140, journal 197): two plates sliding past each other
+  on an oblique boundary leave ~4–5 km² of gap (age-zero crust) and as much overlap per km of boundary per step,
+  almost whatever the slip; a grid-aligned boundary shows none, so test on oblique orientations. A rotated grid's
+  forward and backward nearest maps differ, so even co-rotating plates consume a little at their boundary.
 - **Waiting on a sweep** (pass 139): name the exact sweep folder, test the file pattern against a real file, and exit
   on failure and silence as well as success (a traceback in `reviews/*.txt`; no writes for 30 min; reviews quiet for
   15 min; a time limit). A probe that crashes stops the `.cmd` before its confirmation call, and `FAILED` shows only
