@@ -1,4 +1,5 @@
-"""Earth's elevation statistics on the planet layer's own grid: ETOPO 2022 (30", surface) area-averaged onto the nodes
+"""Earth's elevation statistics on the planet layer's own grid: ETOPO 2022 (30", bed elevation: see
+the manifest note; the file keeps its old name) area-averaged onto the nodes
 of planet_grid.sphere_graph.CubeSphere(n), so planet and Earth are compared at the same spacing.
 
   python -m planet_earth.reference                 # n = 217 (46 km), writes outputs/planet-reference/earth-n217.{npz,json}

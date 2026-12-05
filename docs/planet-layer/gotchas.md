@@ -8,6 +8,12 @@ item when the code no longer allows the trap.
 
 (From the working rules before 26 Nov, unchanged except where marked.)
 
+- **Never link `data/` into a folder that will be removed** (pass 141, journal 198 §5). A directory junction from a
+  temporary git worktree to the real `data/` let `git worktree remove --force` delete most of the Earth data. For
+  identity baselines at an older commit, set `PLANET_DATA` to the real folder instead of linking it (`planet_grid.paths`
+  reads it), or copy only the files needed. If a junction exists, remove it alone first (`cmd /c rmdir <link>`, no
+  `/s`) and check that its target is still there before removing anything around it.
+
 - **Borrow from the matching control arm.** The reference must have a finished run for every requested seed and
   the same duration and snapshot cadence. Use the confirmation reference for confirmation seeds. A missing seed
   or incompatible cadence or duration stops the sweep before simulation. A check-seed difference triggers fresh
@@ -288,6 +294,14 @@ item when the code no longer allows the trap.
   0 Myr; STATE and `geography` report six-seed means over −40 … 0 Myr. Don't compare the two directly.
 
 ## Later stages (recorded 27 Nov, journal 151 §6; not worked on while the plates are)
+
+- **Ice belongs to the climate stage** (user, 5 Dec; journal 198 §5). The plate and landscape stages are judged
+  against ETOPO's bed elevation (the file named `etopo_2022_30s_surface.tif` is the bed), ice sheets left out by region.
+  When climate simulates ice, compare the planet's ice surface with ETOPO's surface file (not downloaded yet) there.
+- **The meso's procedural terrain has lost its statistics** (journal 198 §5): `data/synthetic_map_stats.json`, read by
+  `planet_meso.procedural.stats()` and hashed into the random-terrain fingerprint, was deleted on 4 Dec and cannot be
+  recovered. Before the meso stage runs again, rebuild those statistics from a stated source or replace the procedural
+  path; cached random-terrain fingerprints will change either way.
 
 - The landscape removes most of the high ground the forcing supports (seed 1001: places above 3 km on the parent go to
   4,448 m with forcing alone and 638 m finished). Judge it on matched locations, not on a percentile: the percentile

@@ -17,6 +17,10 @@ DATASETS = [
     {'key': 'etopo', 'name': 'ETOPO 2022 global relief model, 30 arc-second surface elevation (NOAA NCEI)',
      'files': ['etopo_2022_30s_surface.tif'],
      'source': 'https://www.ncei.noaa.gov/products/etopo-global-relief-model', 'doi': '10.25921/fd45-gt74',
+     'note': 'the recorded checksum is that of NCEI\'s ETOPO_2022_v1_30s_N90W180_bed.tif (1,624,895,430 bytes), the '
+             'BED elevation, not the surface file (1,585,813,987 bytes): every Earth reference so far was built from '
+             'the bed. The two differ only under ice, and the reviews leave the ice sheets out by region '
+             '(reference.ice_mask); found 5 Dec 2026, journal 198 section 5',
      'used_by': 'Earth on the cube grids (planet_earth.reference): hypsometry, texture, elevation tests'},
     {'key': 'etopo_10m', 'name': 'ETOPO 2022 at 10 arc-minutes (2160 x 1080, WGS 84 + EGM2008 heights)',
      'files': ['etopo_10m.tif'],

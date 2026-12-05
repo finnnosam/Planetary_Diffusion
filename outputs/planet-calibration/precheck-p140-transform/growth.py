@@ -20,6 +20,9 @@ for raw in ((1, 2, 3), (2, -3, 1)):
     age = sim.t-sim.world['born'][sim.world['born'] > 0]
     side = g.xyz@axis
     young = sim.world['born'] > 0
+    if not young.any():
+        print(f"{raw}: young after steps 1,5,10,20,30: {[round(ys[i]) for i in (0, 4, 9, 19, steps-1)]} km2; none at the end", flush=True)
+        continue
     print(f"{raw}: young after steps 1,5,10,20,30: {[round(ys[i]) for i in (0, 4, 9, 19, steps-1)]} km2; "
           f"ages at the end p50 {np.median(age):.0f}, max {age.max():.0f} Myr; strip half-width (p95 of distance to the "
           f"boundary) {np.percentile(np.abs(np.arcsin(np.clip(side[young], -1, 1)))*g.radius/1e3, 95):.0f} km", flush=True)

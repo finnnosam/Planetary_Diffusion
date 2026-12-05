@@ -38,6 +38,82 @@ class CompositionMixin:
         for k, pl in enumerate(self.plates):
             idx[k] = fields.nearest_nodes(g, g.xyz@pl.Q)          # Q^T p, as row vectors
             claimed[k] = pl.mask[idx[k]]
+        rule = self.p['claim_rule']
+        if rule == 'coverage':
+            return self._coverage_claims(idx, claimed)
+        if rule != 'nearest':
+            raise ValueError(f"claim_rule {rule!r}: 'nearest' or 'coverage'")
+        return idx, claimed
+
+
+    def _sub_points(self):
+        """Each world cell's nine sample points (its node and the points a third of the way to its eight neighbours),
+        N x 9 x 3, as the 'overlap' read samples them."""
+        g = self.g
+        if not hasattr(self, '_overlap_sub'):
+            nb = np.where(g.nbr >= 0, g.nbr, np.arange(g.size)[:, None])
+            sub = np.concatenate([g.xyz[:, None, :], g.xyz[:, None, :]+(g.xyz[nb]-g.xyz[:, None, :])/3.], 1)
+            self._overlap_sub = sub/np.linalg.norm(sub, axis=2, keepdims=True)
+        return self._overlap_sub
+
+
+    def _coverage_claims(self, idx, claimed):
+        """claim_rule 'coverage' (pass 141, journal 198): claims by the share of each world cell a plate covers.
+
+        A plate's coverage of a cell is the mean, over the cell's nine sample points (`_sub_points`), of its mask's
+        3 x 3 node mean (area-weighted, in the plate's own frame) at the sample point's nearest plate node: the mask
+        smoothed once over the grid's own neighbourhood, so its edge sits between nodes instead of on their staircase.
+        Without the smoothing the staircases of two plates sliding past each other leave whole cells covered by
+        neither (journal 198). A cell is new crust (no claim) only where its total coverage is at most one half (more
+        of it on no plate than on plates); it is contested (every plate covering at least half of it claims it: the
+        overlap path) only where its total coverage is at least one and a half (more than half of it under two
+        plates); otherwise the plate covering most of it owns it alone. A claimed cell reads its plate at the nearest
+        sample node in the mask. Nearest-node claims alias along any boundary with tangential slip (journal 197: an
+        oblique sliding boundary leaves 0.16-0.21 Mkm^2 of gaps and as much overlap per step at any slip); the
+        coverage of complementary plates sums to about one wherever they slide. Computed only in the band of cells
+        whose nearest-node claim is not one plate shared with all eight neighbours; elsewhere the claim stands."""
+        g = self.g
+        K = len(self.plates)
+        nb = np.where(g.nbr >= 0, g.nbr, np.arange(g.size)[:, None])
+        n1 = claimed.sum(0)
+        single = np.where(n1 == 1, np.argmax(claimed, 0), -1)
+        band = (n1 != 1) | (single[nb] != single[:, None]).any(1)
+        band |= band[nb].any(1)
+        band |= band[nb].any(1)
+        B = np.flatnonzero(band)
+        if not B.size:
+            return idx, claimed
+        sub = self._sub_points()
+        wa = np.concatenate([g.area[:, None], np.where(g.nbr >= 0, g.area[nb], 0.)], 1)   # the 3 x 3 node mean's weights
+        near = claimed[:, B] | claimed[:, nb[B]].any(2)            # plates present in the cell's neighbourhood
+        f = np.zeros((K, B.size))
+        read = np.full((K, B.size), -1, np.int64)
+        for k, pl in enumerate(self.plates):
+            sel = np.flatnonzero(near[k])
+            if not sel.size:
+                continue
+            cs = fields.nearest_nodes(g, sub[B[sel]].reshape(-1, 3)@pl.Q).reshape(sel.size, 9)
+            hood = np.concatenate([cs[:, :, None], nb[cs]], 2)            # each sample node and its eight neighbours
+            inh = pl.mask[hood]
+            sm = (inh*wa[cs]).sum(2)/wa[cs].sum(2)                     # the mask's 3 x 3 mean at the sample node
+            f[k, sel] = sm.mean(1)
+            flat = inh.reshape(sel.size, -1)                           # read: the nearest sample node in the mask,
+            pick = np.where(inh[:, :, 0].any(1), np.argmax(inh[:, :, 0], 1)*hood.shape[2], np.argmax(flat, 1))  # else a neighbour
+            read[k, sel] = np.where(flat.any(1), hood.reshape(sel.size, -1)[np.arange(sel.size), pick], -1)
+        S = f.sum(0)
+        top = np.argmax(f, 0)
+        cl = np.zeros((K, B.size), bool)
+        con = S >= 1.5
+        cl[:, con] = f[:, con] >= .5
+        one = (S > .5) & ~(cl.sum(0) >= 2)
+        cl[:, one] = False
+        cl[top[one], np.flatnonzero(one)] = True
+        claimed = claimed.copy()
+        idx = idx.copy()
+        claimed[:, B] = cl
+        for k in range(K):
+            m = cl[k] & (read[k] >= 0)
+            idx[k, B[m]] = read[k, m]
         return idx, claimed
 
 
@@ -164,11 +240,7 @@ class CompositionMixin:
         third of the way to its eight neighbours), each point read from the plate node nearest it in the plate's frame
         (live and of j0's crust type, else j0); weight 1/9 per point: the cell's overlap with the plate cells."""
         g = self.g
-        if not hasattr(self, '_overlap_sub'):
-            nb = np.where(g.nbr >= 0, g.nbr, np.arange(g.size)[:, None])
-            sub = np.concatenate([g.xyz[:, None, :], g.xyz[:, None, :]+(g.xyz[nb]-g.xyz[:, None, :])/3.], 1)
-            self._overlap_sub = sub/np.linalg.norm(sub, axis=2, keepdims=True)      # N x 9 x 3
-        q = self._overlap_sub[ws].reshape(-1, 3)@pl.Q
+        q = self._sub_points()[ws].reshape(-1, 3)@pl.Q
         cs = fields.nearest_nodes(g, q).reshape(ws.size, 9)
         ok = pl.mask[cs] & (pl.cont[cs] == pl.cont[j0][:, None])
         cs = np.where(ok, cs, j0[:, None])
@@ -452,6 +524,24 @@ class CompositionMixin:
         return wn
 
 
+    def _read_by_own(self, k, idx):
+        """Plate k's nodes that a world node k owns read this step (the 'overlap' / 'tent' contributors, else the
+        nearest node): under claim_rule 'coverage' such a node is not hidden. The forward map (plate node -> nearest
+        world node) and the backward map (world node -> nearest plate node) of a rotated grid differ, so a node can
+        land on the other plate's world node while its own plate still reads it (journal 197: co-rotating plates
+        consumed 1,600-7,700 km^2 per step at their boundary)."""
+        g = self.g
+        out = np.zeros(g.size, bool)
+        tent = getattr(self, '_tent', None)
+        if self.p['remap_rule'] in ('tent', 'overlap') and tent is not None and k in tent:
+            ws, cs, wt = tent[k]
+            out[cs[wt > 0]] = True
+        else:
+            ws = np.flatnonzero((self.owner_slot == k) & ~self.new_crust)
+            out[idx[k, ws]] = True
+        return out
+
+
     def _update_rasters(self, dthick, idx, dsed=None, drock=None):
         """Update every plate raster after a step.
 
@@ -480,6 +570,8 @@ class CompositionMixin:
             wn = self._forward_nodes(pl)
             own = self.owner_slot[wn] == k
             hidden = pl.mask & ~own
+            if p['claim_rule'] == 'coverage':            # pass 141: hidden only if no world node it owns read it
+                hidden &= ~self._read_by_own(k, idx)
             pl.under[own] = 0
             pl.under[hidden] += 1
             gone = hidden & (pl.under > p['hidden_steps'])
@@ -567,6 +659,8 @@ class CompositionMixin:
             # is never duplicated that way (the forward and backward nearest-node maps are not exact inverses), so
             # the continental inventory is conserved.
             new = own & ~pl.mask & (self.new_crust[wn] | ~w['cont'][wn])
+            if p['claim_rule'] == 'coverage':            # pass 141: only over new crust; a cell the plate covers
+                new = own & ~pl.mask & self.new_crust[wn]   # needs no node of its own (it would duplicate the other plate's)
             ws = np.flatnonzero((self.owner_slot == k) & ~self.new_crust)   # world nodes read from this plate
             js = idx[k, ws]
             nread = np.bincount(js, minlength=g.size)

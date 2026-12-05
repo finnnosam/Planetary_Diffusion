@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 4 Dec 2026, after pass 140 (journal 197; the Codex review is journal 192).** Rewrite this file at the end of every
+**As of 5 Dec 2026, after pass 141 (journal 198; the Codex review is journal 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -16,27 +16,28 @@ keep their raw definition; both readings are recomputed when an earlier decision
 
 ## Right now
 
-- **Nothing is running.** Focus stays on the plate stage (user, 27 Nov).
-- **Recent:** 'column' adopted (132); local Airy off (134–135); Codex review (192); sea-level read fixed (136);
-  'below' off (137, 139: V3 by 0.009 on one window); **`dock_spread` 'area' adopted (139, defect fix: largest
-  one-node docking gain 77 / 116 → 12 / 11 km; references are its runs, CLAUDE.md)**. Watch: its confirmation-set
-  lean away from Earth (dry interiors −6.0, crossings +3.3, each about one sd; flat on 1001–1006).
-- **Pass 140 (197): nearest-node ownership is a defect under tangential slip** (Codex 4 confirmed;
-  `precheck-p140-transform/`). Pure shear on an oblique boundary makes 0.16–0.21 Mkm² of age-zero crust per step,
-  nearly whatever the slip, in a growing strip ~100 km a side; co-rotation consumes 1,600–7,700 km² per step; opening
-  recovers its analytic area (−6 … +5%). Between continents: 0.3–0.4 Mkm² of ocean, 42–45 one-node holes in 10 steps.
-- **Next: pass 141, fix the ownership read**, judged first on those fixtures (shear ≤ 1% of an equal-speed opening,
-  no growing young crust; co-rotation zero; opening ±10%). Candidates: kinematic gaps, sub-cell claims, consumption
-  only where forward and backward maps agree. Then a development sweep, prediction first (young floor, holes).
-- **Then:** 142 the opening budget by plate pair; the flexural switches made continuous; 'below' re-read with a wider
-  control spread; the joint binning against CRUST1.0 / ETOPO and Astra's erosion test (191). With the next tooling
-  change: source revision in run files; the borrow check requires every field, time and sidecar.
+- **Nothing is running.** Focus stays on the plate stage (user, 27 Nov). References: pass 139's runs (CLAUDE.md).
+- **Recent:** 'column' adopted (132); sea-level read fixed (136); `dock_spread` 'area' adopted (139; watch its
+  confirmation-set lean: dry interiors −6.0, crossings +3.3, about one sd each). Pass 140 (197): nearest-node ownership
+  aliases under tangential slip (0.16–0.21 Mkm² of age-zero crust per step on a sliding boundary; Codex 4 confirmed).
+- **Pass 141 (198): `claim_rule` 'coverage' built, off, not adopted.** Fixtures clean (shear, co-rotation zero; opening
+  97–108% after a one-off lag ≤ 2.3 steps; the 10-step band failed at 1 cm/yr: a recorded departure). On the planet
+  it **fails V3 on both sets**: the raster update destroys −0.40 … −0.66 km³/yr (default −0.08 … −0.22) that holes
+  and merges put back. Prediction failed on 1001–1006 (holes +5.9, young floor flat); 2001–2006 leaned to Earth
+  (land +0.017, crossings −3.4; not for design). Default bit-identical.
+- **Next: pass 142, the coverage ledger on a replay**: a development seed under 'coverage' step by step; which plate
+  nodes the update removes with their crust, and where the new crust replacing the aliasing comes from; fix, then
+  fixtures and a sweep. **Then:** 143 the opening budget by plate pair; flexural switches made continuous; 'below'
+  re-read with a wider control spread; joint binning against CRUST1.0 / ETOPO; Astra's erosion test (191).
+- **Data (5 Dec):** most of `data/` was deleted through a junction (my error; 198 §5) and restored from the manifest's
+  sources, checksums matching. Lost: meso's `synthetic_map_stats.json`, `hc/`, `global/`. The ETOPO reference is the
+  **bed** elevation; kept (user: ice comes with the climate stage).
 - **Codex review findings (192), checklist; tell the user when none is open (CLAUDE.md):** 1 ridges open too much:
-  open (142). 2 land high, crossings: open (joint binning). 3 sea-level read: done (136). 4 transform crust: defect
-  confirmed (140), fix open (141). 5b borrow check, 5c source revision: open (next tooling change). 5a, 5d: later
-  stages (192 §2.6), done.
-- Sweep time: two arms borrowing five controls 26–31 min; three arms run fresh ~85–90 min per seed set. Next
-  pre-check seed 1038. Last default change: pass 139. Independent review last 3 Dec (Codex); next due by ~pass 150.
+  open (143). 2 land high, crossings: open (joint binning). 3 sea-level read: done (136). 4 transform crust: defect
+  confirmed (140), 'coverage' fails V3 (141), fix open (142). 5b borrow check, 5c source revision: open (next tooling
+  change). 5a, 5d: later stages (192 §2.6), done.
+- Sweep time: two arms borrowing five controls 26–32 min per seed set. Next pre-check seed 1038. Last default change:
+  pass 139. Independent review last 3 Dec (Codex); next due by ~pass 150.
 
 ## The model
 
@@ -80,22 +81,19 @@ marked † are pass 132's and not re-read.
 ## Open problems (plate stage), in order
 
 1. **The land's middle stands high and the interiors have lost their lowlands.** The lowest land is thin coastal
-   crust from margin rules at Earth's rates (117–121); normal-crust land stands high on the support side. On Earth's
-   own columns the flexed law is twice too wide and too steep on ordinary crust (123). Not the cause: the crust–L
-   pairing (133). Local Airy raises the median 150–180 m (134, off). Belt erosion is wrong in shape by height (135,
-   191). Codex (192): 84% of the excess crossings lie between two continental nodes; next, the joint binning.
-2. **Rough coastlines and missing inland lowlands.** The gaps stay large. The 209 sub-sea basins (Earth 32) are not
-   the conversion's work; flexure carries the node-scale coast (107). The thermal term's water loading jumps 0.45 |dl|
-   at the shore (136); 'below' (off) cuts the shore step 40–60 m and holes by ~75 on every set (137–139), not islands
-   or crossings. Lone one-node continental specks, mostly sub-sea, are the island excess's material (138): a lead.
-   Sliding boundaries alias into ocean gaps and one-node holes inside continents (140): fix in 141.
-3. **Plateaus: thick crust stands low and the thickest roots are missing.** More 60–65 km crust than Earth, standing
-   1.2 km lower; no 70–80 km cells (Earth 0.81 Mkm²). Pick the broadest sustained collision by incoming volume and
-   duration; book flux, root growth, spreading, foundering and the 'pressure' density. The shortfall depends on the
-   lithosphere product as much as on densification (123). Not a Tibet per seed.
-4. **The ocean basin.** Ridges open too much: 3.92 against 2.93 km²/yr on seed 1001 (length +12%, full rate +19%;
-   journal 192). Too much floor under 10 Myr and over 180 Myr. Pass 142 splits the opening by plate pair and motion
-   law. Transforms reset 2.2–2.9 Mkm² of floor to under 10 Myr (140). The deep floor is too smooth within age.
+   crust (margin rules at Earth's rates, 117–121); normal-crust land stands high. On Earth's columns the flexed law is
+   twice too wide and too steep (123). Not the crust–L pairing (133); local Airy raises the median (134, off); belt
+   erosion is wrong in shape by height (135, 191). Codex: 84% of excess crossings lie between continental nodes.
+2. **Rough coastlines and missing inland lowlands.** 209 sub-sea basins (Earth 32), not the conversion's (107). The
+   thermal water loading jumps 0.45 |dl| at the shore (136); 'below' (off) cuts the shore step 40–60 m and holes by
+   ~75 (137–139). Lone continental specks are the island excess's material (138). Sliding boundaries alias into
+   gaps and holes (140); 'coverage' (141) fails V3.
+3. **Plateaus: thick crust stands low and the thickest roots are missing.** More 60–65 km crust than Earth, 1.2 km
+   lower; no 70–80 km cells (Earth 0.81 Mkm²). Pick the broadest sustained collision; book flux, root growth,
+   spreading, foundering and the 'pressure' density; the lithosphere product matters as much (123).
+4. **The ocean basin.** Ridges open too much: 3.92 against 2.93 km²/yr on seed 1001 (length +12%, rate +19%; 192).
+   Too much floor under 10 Myr and over 180 Myr; transforms reset 2.2–2.9 Mkm² (140). Pass 143 splits the opening
+   by plate pair. The deep floor is too smooth within age.
 5. **Long runs** (116, journal 162): crust −3% at 250 Myr, −21% at 1 Gyr (arcs add a third of Earth's ~3 km³/yr);
    plates multiply (8 → 112 in 1 Gyr); nothing gathers continents. 2.7 Gyr needs a secular model.
 6. Parked: the dynamic topography's placement; the passive edge (0.56× Earth's length) and the breakup lottery; the
@@ -103,12 +101,11 @@ marked † are pass 132's and not re-read.
 
 ## Later stages (recorded, not worked on now; journal 151 §6, `planet-ideal-flow.md` S4 / S7)
 
-- **Landscape: the largest loss in the finished terrain** (seed 1001: 4,448 m with forcing alone, 638 m finished);
-  first test the incision law on Earth, then replay the belts at parcel-time erodibility. Its handoff lacks a thermal
-  term (Codex 5a). **Secular model** for 2.7 Gyr runs: deferred (user, 28 Nov). **Meso:** to be redone (5d).
-- **Other land fractions** (user idea, 4 Dec; mainline stays Earth): start `cont_fraction` (0.38, a `PlateSim`
-  argument) at the target and set `water_volume_km3` from the start's own level at that land share (option, off).
-  Water alone cannot pass ~40% land (it exposes floor). Earth-numbered checks become diagnostics; tectonics untested.
+- **Landscape:** the largest loss in the finished terrain (seed 1001: 4,448 m with forcing alone, 638 m finished);
+  test the incision law on Earth first; its handoff lacks a thermal term (Codex 5a). **Secular model:** deferred (user,
+  28 Nov). **Meso:** to be redone (5d); its procedural statistics are lost (gotchas). **Ice:** with climate, against
+  ETOPO's surface. **Other land fractions** (user idea, 4 Dec; option, off): start `cont_fraction` at the target and
+  take `water_volume_km3` from the start's level; water alone cannot pass ~40% land.
 
 Corrections queued from the 22 Nov review: `gotchas.md`, last section.
 

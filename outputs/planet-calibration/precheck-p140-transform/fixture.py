@@ -3,8 +3,9 @@ _world_from with the default 'overlap' read, _update_rasters with zero increment
 (about the boundary's pole) and opening (about a pole on the boundary). Per step: created area (world nodes no plate
 claims: new crust), consumed area (plate raster nodes removed), and at the end the area of crust younger than the
 fixture. Ocean only, 7 km, formed 100 Myr before the start.
-  python outputs/planet-calibration/precheck-p140-transform/fixture.py [n] [steps] [speeds cm/yr, comma list]"""
-import sys, glob, json
+  python outputs/planet-calibration/precheck-p140-transform/fixture.py [n] [steps] [speeds cm/yr, comma list]
+The environment variable CLAIM_RULE sets PARAMS claim_rule (pass 141; default 'nearest')."""
+import sys, glob, json, os
 sys.path[:0] = glob.glob('packages/*/src')
 import numpy as np
 from pathlib import Path
@@ -20,7 +21,8 @@ AXES = ((0, 0, 1), (1, 2, 3), (2, -3, 1), (-3, 1, 4))
 g = CubeSphere(n)
 a = g.area
 R = g.radius
-base = PlateSim(g, seed=1)
+RULE = os.environ.get('CLAIM_RULE', 'nearest')
+base = PlateSim(g, seed=1, params={'claim_rule': RULE})
 p = base.p
 
 
@@ -92,4 +94,4 @@ if __name__ == '__main__':
                       f"({r['created_km2_step']/r['analytic_open_km2_step']*100:6.1f}% of opening {r['analytic_open_km2_step']:7.0f}) "
                       f"overlap {r['overlap_km2_step']:9.0f} consumed {r['consumed_km2_step']:9.0f} (last half {r['consumed_last_half_km2_step']:9.0f}) "
                       f"young at end {young/1e6:10.0f} km2", flush=True)
-    Path(__file__).with_name(f'fixture-n{n}.json').write_text(json.dumps(rows, indent=1))
+    Path(__file__).with_name(f'fixture-n{n}{"" if RULE == "nearest" else "-"+RULE}.json').write_text(json.dumps(rows, indent=1))
