@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 5 Dec 2026, after pass 150 (journal 208; the ocean review is journal 206, the Codex review 192).** Rewrite this file at the end of every
+**As of 5 Dec 2026, after pass 151 (journal 209; the ocean review is journal 206, the Codex review 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -17,26 +17,24 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov). References: pass 149's runs (CLAUDE.md).
-- **Pass 149 (207): `rift_table` 'first' adopted.** The rifted-margin counter read margins again in later bins;
-  counted once, Earth makes 0.715 of the table the 'earth' split rule read (pyGPlates, all observations traced), and
-  the model's first readings equal what its splits book (1.03). With Earth's first-reading table: continental splits
-  ×0.68 / ×0.55, plates ≥ 1 Mkm² near Earth's 20, rifted margin counted once 0.95× / 0.89× Earth's. Every veto on
-  both sets; no terrain claim (land far from water rose more than predicted, toward Earth). The young floor fell on
-  1001–1006 (−8.8%) but not on 2001–2006 (+3.3%): it is not the plate count alone.
-- **Ocean review (Astra, 5 Dec; journal 206; `reviews/2026-12-05-codex-ocean/`):** findings O1–O6 below.
-- **Pass 150 (208): the young floor follows the network's total boundary flux** (rigid plates open what they
-  close): 4.1–6.2 against Earth's 3.06 km²/yr on pass 149's reference. Plate speed is near Earth's (NNR RMS 4.6–5.6
-  against 4.4 cm/yr); the excess is flux per unit motion (0.82–1.21 against 0.70; speed part 0.28). The model lacks
-  Earth's large slow plates (0.63× their area); ridges open 1.8× Earth's rate per km at Earth's length. Early in the
-  run the plates are fast (6.3 cm/yr) on few ridges: that is the review's early fast phase.
-- **Next: pass 151, the geometry's parts:** what makes a unit of plate motion open more ridge than on Earth: the
-  share of relative motion normal to ridges, and whether ridges lie between two plates both moving away (two
-  slab-pulled plates back to back) rather than beside a slow plate. **Then:** the ungrounded birth and death hazards
-  (O2); flexural switches made continuous; joint binning against CRUST1.0 / ETOPO; Astra's erosion test (191).
+- **Pass 149 (207): `rift_table` 'first' adopted** (the split rule's Earth target had counted margins twice):
+  continental splits ×0.68 / ×0.55, plates ≥ 1 Mkm² near Earth's 20; no terrain claim (land far from water rose
+  more than predicted, toward Earth). The young floor did not fall on 2001–2006.
+- **Passes 150–151 (208–209): the young floor follows the network's ridge flux** (rigid plates open what they
+  close): 4.1–6.2 against Earth's 3.06 km²/yr. Not plate speed (NNR RMS 4.6–5.6 against 4.4 cm/yr) but flux per unit
+  motion (0.82–1.21 against 0.70), and that is the ridge-class mix: the model's ridges lie almost all between
+  slab-attached plates; Earth's include ~29 thousand km beside microplates and slow slab-less plates (Africa,
+  Antarctica) that open obliquely. The model has 0.63× Earth's area on slab-less plates. The review's early fast
+  phase is fast plates (6.3 cm/yr) on few ridges.
+- **Next: pass 152, why the model's plates nearly all carry a slab:** the area on slab-less plates every 10 Myr,
+  and for each plate that gains a trench, how (initiation in its old floor, a merge, a split line ending at a
+  trench, polarity at a new convergent boundary), against Earth's 192 of 510 Mkm². **Then:** the ungrounded birth
+  and death hazards (O2); flexural switches made continuous; joint binning against CRUST1.0 / ETOPO; Astra's
+  erosion test (191).
 - **Review findings, checklist; tell the user when none is open (CLAUDE.md).** Codex (192): 1 ridges open too much:
-  open (147–150). 2 land high, crossings: open (joint binning). 3 done (136). 4 rejected (146). 5b borrow check,
+  open (147–152). 2 land high, crossings: open (joint binning). 3 done (136). 4 rejected (146). 5b borrow check,
   5c source revision: open (next tooling change). 5a, 5d done. **Ocean review (206):** O1 young floor and the early
-  fast phase: open (150: the flux per unit motion; the early phase is fast plates on few ridges). O2 plate births and deaths ungrounded: open. O3 margin counter: fixed (149: counted once; the rule's table replaced). O4 ownership:
+  fast phase: open (150–152: the ridge-class mix, slab-less plates scarce; early phase: fast plates on few ridges). O2 plate births and deaths ungrounded: open. O3 margin counter: fixed (149: counted once; the rule's table replaced). O4 ownership:
   'coverage''s two faults recorded with it (off); oceanic crust ledger: open (next tooling change). O5 geography:
   in problems 1 and 3, concentration on the scorecard. O6 provenance: with 5c.
 - Sweeps: ~30 min per seed set (two arms, five borrowed). Pre-check seeds used through 1055; next 1056. Last default
