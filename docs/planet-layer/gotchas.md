@@ -221,6 +221,9 @@ item when the code no longer allows the trap.
   range passes by the clause only if the update carries the excess and its share is in band. A residual carried by
   holes and merges, systematic across seeds, is crust made or lost outside the physics: it fails, whatever the
   update share. Read the event terms against the control's range too.
+- **One control set is too narrow a band** (pass 155, journal 214). The default's own update share reached −0.174 on
+  one seed's last 40 Myr in a later sweep, beyond the −0.167 band pass 139 failed 'below' on. Read the residual and
+  share ranges pooled over the default-path control sets on file (`precheck-p155-below/v3_band.py`).
 - **The basement veto counts only the subaerial cut** (pass 144, journal 201). The surface kernel also cuts normal
   oceanic crust under the sea (young ridge crest just below sea level); runs book it in `ocean_crust_eroded_m3` and,
   from pass 144, in `ocean_crust_eroded_submerged_normal_m3`. `ocean_thin_net.py` prints the reading that counts it
