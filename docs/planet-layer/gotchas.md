@@ -230,6 +230,10 @@ item when the code no longer allows the trap.
   a plate owns cells it covers more than half of), the copy is new volume. Under 'coverage' continental refills spread
   their source's column (`spread_columns`); the default weld is also not conservative (0.11 of the small plate read by
   no node, 0.05 twice on seed 1001), and its seam fill happens to make up the difference.
+- **Oceanic crust is cut on few seeds** (pass 146, journal 203). A ridge crest rises above the sea and is eroded on
+  about one trajectory in six (5 of 30 under 'coverage'; none of sixteen unused-seed runs 1044–1055). A probe that
+  needs the event should first count how often the sweeps' `ocean_thin_net` shows a deficit, and check that it reads
+  a known case (seed 1043 to −230 Myr) before a null result is read as evidence.
 - **`backarc_extension`** (default since pass 93): ~20% of the expected area is taken; read `backarc_area_m2` /
   `backarc_expected_m2` beside the thin share; continental upper plates only; its thinning and strips cancel in
   `crust_budget` (the residual shows their jitter); Earth's regime shares rest on regional signs (journal 119 §2).

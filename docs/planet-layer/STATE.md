@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 5 Dec 2026, after pass 145 (journal 202; the Codex review is journal 192).** Rewrite this file at the end of every
+**As of 5 Dec 2026, after pass 146 (journal 203; the Codex review is journal 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -17,32 +17,26 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov). References: pass 139's runs (CLAUDE.md).
-- **Recent:** 'column' adopted (132); sea-level read fixed (136); `dock_spread` 'area' adopted (139; watch its
-  confirmation-set lean: dry interiors −6.0, crossings +3.3, about one sd each). Pass 140 (197): nearest-node ownership
-  aliases under tangential slip (0.16–0.21 Mkm² of age-zero crust per step on a sliding boundary; Codex 4 confirmed).
-- **Passes 141–143 (198–200): `claim_rule` 'coverage' built, off.** Fixtures clean (shear, co-rotation zero; opening
-  97–108% after a one-off lag). 141 failed V3 by false subduction (fixed in 142: continent hidden only under
-  continent); 142's holes and merges made crust (fixed in 143: refills spread their continental source's column,
-  `spread_columns`; the weld moves the small plate's crust whole, `_merge_shares`). Refill Spread Sweep
-  (`sweep-20261205-132826` / `-140206`): holes, merges, `cont_subducted` 0 on 12 of 12 seeds, V3 in range on both
-  sets, development land +0.007, crossings −1.1 (confirmation +0.016, −2.8); **but the basement veto fails on seed 2006
-  (5.8 km³ unbooked thinning of young ocean): not adopted.** Default bit-identical.
-- **Passes 144–145 (201–202): the basement veto.** On unused seed 1043 an "unbooked" deficit was booked erosion of normal
-  oceanic crust under the sea; it is now booked (`ocean_crust_eroded_submerged_normal_m3`) and the veto counts it (the
-  user's decision). 'coverage' re-swept under it (bit-identical to 143): seed 2006 still fails (5.8 km³; its under-sea
-  cut is 0.0). Known: a ridge crest stood above sea at −70 Myr, was cut (13.2 km³ booked), and the young ocean's
-  deficit later stood at 1.45 times the cut. **Not adopted.**
-- **Next: pass 146, new plate nodes over a cut ridge cell** (unused seeds; do they carry more deficit than the cell
-  had?). **Then:** 147 the opening budget by plate pair; flexural switches made continuous; 'below' re-read with a
-  wider control spread; joint binning against CRUST1.0 / ETOPO; Astra's erosion test (191).
-- **Data (5 Dec):** restored after my deletion (198 §5); checksums match; meso's `synthetic_map_stats.json` lost. The
-  ETOPO reference is the **bed** elevation, kept (user: ice comes with the climate stage).
+- **Independent review due** (CLAUDE.md: passes 140–146 moved no target measure). The user opens it on
+  `reviews/README.md`; work goes on meanwhile.
+- **Recent:** `dock_spread` 'area' adopted (139; its confirmation lean: dry −6.0, crossings +3.3, ~1 sd). Pass 140:
+  nearest-node ownership aliases under tangential slip (0.16–0.21 Mkm² of age-zero crust per step; Codex 4).
+- **Passes 141–146 (198–203): `claim_rule` 'coverage' built, kept off.** Claims by coverage (141), continent hidden
+  only under continent (142), refills and the weld conserve crust (143, `spread_columns`, `_merge_shares`): holes,
+  merges, `cont_subducted` 0 on 12 of 12 seeds, V3 in range on both sets. The basement veto now counts booked
+  under-sea erosion of normal oceanic crust (144–145, the user's decision); seed 2006 still fails (5.8 km³ beyond its
+  13.2 km³ cut). Pass 146: no oceanic crust was cut on sixteen unused-seed runs (1044–1055), so the mechanism stays
+  unnamed (5 of 30 'coverage' trajectories cut oceanic crust; only 2006 exceeds). Codex 4 gone through as rejected.
+- **Next: pass 147, the opening budget by plate pair** (Codex 1; rule written, journal 204). **Then:** flexural
+  switches made continuous; 'below' re-read with a wider control spread; joint binning against CRUST1.0 / ETOPO;
+  Astra's erosion test (191).
+- **Data (5 Dec):** restored (198 §5); meso's `synthetic_map_stats.json` lost. ETOPO reference: the **bed** (user).
 - **Codex review findings (192), checklist; tell the user when none is open (CLAUDE.md):** 1 ridges open too much:
-  open (147). 2 land high, crossings: open (joint binning). 3 sea-level read: done (136). 4 transform crust: defect
-  confirmed (140), 'coverage' built, V3 passes (143), basement open (144–146). 5b borrow
-  check, 5c source revision: open (next tooling change). 5a, 5d: later stages (192 §2.6), done.
-- Sweep time: two arms borrowing five controls 26–32 min per seed set. Next pre-check seed 1044. Last default change:
-  pass 139. Independent review last 3 Dec (Codex); next due by ~pass 150.
+  open (147). 2 land high, crossings: open (joint binning). 3 sea-level read: done (136). 4 transform crust: rejected
+  (146: fix built, fails the basement veto; aliasing stays in problem 2). 5b borrow check, 5c source revision: open
+  (next tooling change). 5a, 5d: later stages (192 §2.6), done.
+- Sweeps: ~30 min per seed set (two arms, five borrowed). Pre-check seeds used through 1055 (passes 144, 146); next
+  1056. Last default change: pass 139. Independent review last 3 Dec (Codex); due now (above).
 
 ## The model
 
