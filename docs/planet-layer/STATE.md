@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 5 Dec 2026, after pass 154 (journal 212; the ocean review is journal 206, the Codex review 192).** Rewrite this file at the end of every
+**As of 6 Dec 2026, after pass 154 and Astra's broad review (journal 213; the ocean review is 206, Codex 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -17,30 +17,30 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov). References: pass 154's runs (CLAUDE.md).
-- **Passes 150–152 (208–210): the young floor follows the network's ridge flux** (rigid plates open what they
-  close): 4–6 against Earth's 3.06 km²/yr, carried by ridges between slab-attached plates (share 1.22), half more
-  such ridge, half faster plates beside it. The speed law gives Earth's flux on Earth's geometry (the review's
-  frozen test), so both halves are the generated geometry.
-- **Passes 153–154 (211–212): the speed law now reads lengths.** It read nodes × h / 2 (0.54 of Bird's trench on
-  Earth's plates, varying with raster roughness); `boundary_length` 'contour' (`planet_grid.contour`, synthetic
-  caps and bands within 0.7%) **adopted** as a defect fix, every veto passing on both sets. Plate speed did not
-  change (0.99 / 0.99 against a predicted 1.00–1.10: failed); flux and young floor moved inside the drift
-  (+4.7% / −7.2%). The input's scale is not what keeps the young floor high.
-- **Next: pass 155, the trench the model's plates carry** (per plate ≥ 1 Mkm², every 10 Myr on the new reference,
-  against Earth's plates under the same law: trench per plate, plates with any trench, where extra trench lies:
-  beside continents, intra-oceanic, at a split line's end, at a merge). **Then:** the classifier's polarity on Earth
-  (29% of its subduction line without a downgoing side, 211); O2 birth and death hazards; joint binning; Astra's
-  erosion test (191).
+- **Passes 150–154 (208–212): the young floor follows the ridge flux** (4–6 against Earth's 3.06 km²/yr), carried
+  by ridges between slab-attached plates. The speed law now reads contour lengths (`boundary_length` 'contour',
+  adopted 154 as a defect fix); plate speed and flux did not change beyond drift.
+- **Astra's broad review (213), after the stall of 150–154:** interiors stand high at a given crust thickness and
+  the start has no low interior (A1); deep roots scarce and the pressure-density law lowers the high tail (A2);
+  node-scale relief on continents makes the crossings, and the thermal term's water branch jumps at the shore (A3);
+  opening too fast, mostly by normal speed, and the excess young floor hides the inland height problem (A4).
+- **Next: pass 155, `thermal_water_rule` 'below' re-swept on today's default** (A3; built, off, a defect fix found
+  again independently; passes 137–139 cut the shore step 40–60 m and holes ~75 on both sets). First, as pass 139
+  noted: the ledger update share's spread over the three control sets on file (139, 149, 154) fixes its band.
+  **Then:** (156) A1's test, model side first: far land by crystalline-thickness bin, its height and column parts,
+  followed from the start; (157) A2: the pressure-density law at both ends of the distribution, root footprints and
+  lifetimes; A4: matched ridges, normal against tangential speed by plate pair, against opened and new oceanic area.
 - **Review findings, checklist; tell the user when none is open (CLAUDE.md).** Codex (192): 1 ridges open too much:
-  open (147–155). 2 land high, crossings: open (joint binning). 3 done (136). 4 rejected (146). 5b borrow check,
-  5c source revision: open (next tooling change). 5a, 5d done. **Ocean review (206):** O1 young floor and the early
-  fast phase: open (150–155; the law's length inputs fixed in 154, no change to the floor). O2 plate births and
-  deaths ungrounded: open. O3 margin counter: fixed (149). O4 ownership: 'coverage''s two faults recorded with it
-  (off); oceanic crust ledger: open (next tooling change). O5 geography: in problems 1 and 3, concentration on the
-  scorecard. O6 provenance: with 5c.
+  open (with A4). 2 land high, crossings: open (with A1, A3). 3 done (136). 4 rejected (146). 5b borrow check, 5c
+  source revision: open (next tooling change). 5a, 5d done. **Ocean (206):** O1 young floor: open (with A4). O2 plate
+  births and deaths ungrounded: open. O3 fixed (149). O4 ownership: 'coverage' off; oceanic crust ledger: open
+  (tooling). O5 geography: with A1–A3. O6 provenance: with 5c. **Astra (213):** A1 interiors high: open (156). A2
+  plateaus: open (157). A3 shore and crossings: open (155). A4 opening speed: open. A5 concentration: answered
+  (Earth masked 0.436, the model's is Earth's). A6 continental area ledger residual, A7 save the loading sea level,
+  A8 provenance and exporter units: open (next tooling change).
 - Sweeps: ~30 min per seed set (two arms, five borrowed). Pre-check seeds used through 1055; next 1056. Last default
   change: pass 154 (`boundary_length` 'contour'). Data restored 5 Dec (198 §5). Independent review: Astra's ocean
-  review, 5 Dec; next due by ~pass 165 or on a stall (passes 150–154 have not moved a target measure).
+  review, 5 Dec; Astra's broad review, 6 Dec (213); next due by ~pass 170 or on a stall.
 
 ## The model
 
@@ -80,7 +80,7 @@ marked † are pass 132's and not re-read.
 | ocean floor production (plate pieces T4, −100 … 0 Myr) ; floor < 10 Myr at 0 Myr, median | 5.17 (5.25) km²/yr; 47.5 (45.4) Mkm²; 2001–2006 44.6 (48.0) | 3.37; 29.9 | renews too fast |
 | ridge flux (`flux.py`, window, development seeds); ridge length | 4.8–5.8 (4.1–6.2) km²/yr; 72–98k km | 3.06; 80k | too much |
 | plates ≥ 1 Mkm² at 0 Myr, median; rifted margin counted once, × Earth's per Mkm² (whole run) | 26.5 (22.5); 0.80 (0.95) | 20; 1 | close |
-| land concentration, 0 Myr (length of the area-weighted mean unit vector of land; ocean review) | 0.482 (0.475), median | 0.388 | too gathered |
+| land concentration, 0 Myr (length of the area-weighted mean unit vector of land; ice regions out) | 0.482 (0.475), median | 0.436 | not a gap (A5) |
 | deep-floor neighbour difference ° | 39 m | 77 m | too smooth |
 
 ## Open problems (plate stage), in order
