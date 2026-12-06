@@ -37,7 +37,7 @@ read existing analyses embedded alongside saved results; inspect the underlying 
 ## Review
 
 1. Create `reviews/YYYY-MM-DD-reviewer/`, using the date and a short, filesystem-safe reviewer or model label
-   when (yourself, such as Astra, Opus, etc.). If it exists, add a distinct suffix. Record the revision and any
+   Previous reviews have used 'codex', but you should use the specific model name such as Astra, Opus, etc. Record the revision and any
    uncommitted changes relevant to the assessment, and identify the data or runs used.
 2. Examine the relevant implementation, tests and evidence. Run checks and write probes as extensively as the
    evidence requires, without consulting project opinions. Do not assume every package or dataset needs a full
