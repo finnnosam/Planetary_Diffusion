@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 5 Dec 2026, after pass 152 (journal 210; the ocean review is journal 206, the Codex review 192).** Rewrite this file at the end of every
+**As of 5 Dec 2026, after pass 153 (journal 211; the ocean review is journal 206, the Codex review 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -26,15 +26,18 @@ keep their raw definition; both readings are recomputed when an earlier decision
   half faster plates beside it (pass 151's "class mix" reading corrected in 152). The speed law gives Earth's flux on
   Earth's geometry (the review's frozen test), so both halves are the generated geometry. The review's early fast
   phase is fast plates (6.3 cm/yr) on few ridges.
-- **Next: pass 153, the model's trench:** per plate ≥ 1 Mkm², downgoing trench length and the law's target speed
-  from it, against Earth's plates under the same law; more trench per plate or more plates with trench, and where
-  the extra trench lies (beside continents, intra-oceanic, split ends, merges). Total 63.6–89.1 against 56.6
-  thousand km. **Then:** the ungrounded birth and death hazards (O2); flexural switches made continuous; joint
-  binning against CRUST1.0 / ETOPO; Astra's erosion test (191).
+- **Pass 153 (211): the speed law's length inputs are node counts, not lengths** (nodes × h / 2: 0.54 of Bird's
+  trench on Earth's plates; the count varies with raster roughness, 1.32 on Earth's boundaries, 1.57–1.78 on the
+  model's). Defect confirmed; a contour fix's Earth check failed as written (0.80, the classifier's typing).
+- **Next: pass 154, build `boundary_length` 'contour'** (per plate, the contour length beside its own trench,
+  ridge and collision nodes), accepted on synthetic caps and bands (within 5% of the true length), then swept with
+  a prediction (L_slab ~+10% in the model, L_ridge and L_coll ~+25%). **Then:** per plate how much trench the model
+  carries and where (replay); the classifier's polarity on Earth (29% of its subduction line without a downgoing
+  side); the ungrounded birth and death hazards (O2); joint binning; Astra's erosion test (191).
 - **Review findings, checklist; tell the user when none is open (CLAUDE.md).** Codex (192): 1 ridges open too much:
-  open (147–153). 2 land high, crossings: open (joint binning). 3 done (136). 4 rejected (146). 5b borrow check,
+  open (147–154). 2 land high, crossings: open (joint binning). 3 done (136). 4 rejected (146). 5b borrow check,
   5c source revision: open (next tooling change). 5a, 5d done. **Ocean review (206):** O1 young floor and the early
-  fast phase: open (150–153: ridges between slab plates, longer and faster; early phase: fast plates on few ridges). O2 plate births and deaths ungrounded: open. O3 margin counter: fixed (149: counted once; the rule's table replaced). O4 ownership:
+  fast phase: open (150–154: ridges between slab plates, longer and faster; the law's length inputs are counts, 153). O2 plate births and deaths ungrounded: open. O3 margin counter: fixed (149: counted once; the rule's table replaced). O4 ownership:
   'coverage''s two faults recorded with it (off); oceanic crust ledger: open (next tooling change). O5 geography:
   in problems 1 and 3, concentration on the scorecard. O6 provenance: with 5c.
 - Sweeps: ~30 min per seed set (two arms, five borrowed). Pre-check seeds used through 1055; next 1056. Last default
