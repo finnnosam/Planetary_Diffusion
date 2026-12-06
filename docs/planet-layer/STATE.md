@@ -28,7 +28,7 @@ keep their raw definition; both readings are recomputed when an earlier decision
   repeat readings, and the rule's Earth target itself counts repeats as new margin (up to ~1.6× Earth's unique).
 - **Next: pass 149, count each rifted margin once** (journal 206 §3): a margin node counts only if, back-rotated 10
   Myr with its plate, it did not touch young ocean then; model from snapshot rotations, Earth from Müller et al.
-  (2019) through pyGPlates (**not installed in `.venv`**; the review used a temporary install: the user's call). If
+  (2019) through pyGPlates (1.0.0 in `.venv` since 5 Dec, the user's decision). If
   Earth's first-reading production is clearly below the table, the 'earth' rule's table is replaced by it (built
   off; swept with the prediction written first). **Then:** the early fast phase (O1); the ungrounded birth and death
   hazards (O2); flexural switches made continuous; joint binning against CRUST1.0 / ETOPO; Astra's erosion test (191).

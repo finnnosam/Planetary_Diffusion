@@ -26,6 +26,9 @@ H  hand-off         docs/contracts/handoff-23km.md  exact area mean onto the mes
         v
 M  meso             planet_meso (planet_tiled.py)  diffusion model 23 km -> 2.88 km, outputs/meso/detail-ft/step10000-passed.pt
 ```
+Environment: `.venv` (Python 3.12; numpy, numba, ducc0, matplotlib; no scipy). pyGPlates 1.0.0 installed 5 Dec
+(user) for Earth reconstruction probes only (Müller et al. 2019 in `data/Muller2019/`); planet code does not import it.
+
 Direction (user, 23 Oct): realism. Values come from Earth measurements or mechanism, never from fitting the planet's
 output to a band; any system may be changed if it moves toward realism.
 
