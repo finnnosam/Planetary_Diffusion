@@ -206,8 +206,10 @@ class StartMixin:
         trench = (~c) & np.any(other & c[nbc], 1)
         ridge = (~c) & np.any(other & ~c[nbc], 1) & ~trench
         self.trench, self.btype = trench, np.where(ridge, RIDGE, 0).astype(np.int8)
+        Lb = self._boundary_lengths()
         for pl in self.plates:
             own = self.owner == pl.id
             if own.any() and not (own & c).any():
-                pl.speed, pl.axis = self._driving(own, pl.speed, pl.axis, relax=1.)
+                pl.speed, pl.axis = self._driving(own, pl.speed, pl.axis, relax=1.,
+                                                  lengths=None if Lb is None else Lb[pl.id])
         del self.trench, self.btype                      # typed by motion from the first step on

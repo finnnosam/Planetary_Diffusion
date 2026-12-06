@@ -51,7 +51,7 @@ LEGACY_DEFAULTS = {'sediment_compaction': False, 'piece_rule': 'shared', 'erosio
 PREDATING = {'lithosphere': 'none', 'rift_speed_cm_yr': 0., 'rift_line': 'voronoi', 'crust_density_rule': 'uniform',
              'collision_lithosphere': 'reset', 'lith_frame': 'artemieva', 'start_lithosphere': 'distance',
              'belt_lithosphere': 'reset', 'ocean_depth_rule': 'gdh1', 'margin_wedge': False,
-             'crust_flow_rule': 'fitted', 'sediment_entrainment': 'bedrock',
+             'crust_flow_rule': 'fitted', 'sediment_entrainment': 'bedrock', 'boundary_length': 'nodes',
              'trench_polarity': 'node', 'trench_flux': 'band', 'arc_accretion': False, 'arc_H_ocean_m': 300., 'start_sediment': 'none',
              'backarc_extension': False, 'water_load_rule': 'parts',
              'sediment_rock': 'none', 'start_cover': 'copula', 'marine_diffusion': 'uniform',

@@ -676,6 +676,14 @@ PARAMS = {
     # pass (sweep-20261025-170555: its control passes the gates and guards on 3 seeds, node typing failed the elevation
     # tests on 2 of 3 with young-ocean offsets -356 / -307 m); 'node' reproduces the runs before it step by step
     'boundary_normal': 'ring',
+    # boundary_length (pass 154, journal 212): what force_law 'lengths' reads as a plate's trench, ridge and collision
+    # length. 'nodes' (as built): its own boundary nodes of that type x h / 2, which is not a length (journal 211: 0.54 of
+    # Bird's trench on Earth's own plates; one side's nodes overstate a line by 1.32 on Earth's rasterized boundaries and
+    # 1.57-1.78 on the model's rougher ones, and the halving assumes nodes on both sides). 'contour': the smoothed
+    # contour length of its boundary beside its own nodes of that type (planet_grid.contour.plate_lengths; synthetic
+    # caps and bands within 0.7% of their true length, tests/test_contour_lengths.py). No new number. Default 'contour'
+    # since 5 Dec (defect fix; Boundary Length Sweep sweep-20261205-214527 / -221525: every veto passes on both sets)
+    'boundary_length': 'contour',
     'hidden_steps': 3,             # overlapped crust is consumed only after this many steps under another plate
     # isolated_hidden (pass 126, journal 179): a node due for consumption whose every raster neighbour is set and stays
     # set. 'consume' (as built): consumed (booked out, mostly as collision volume) and refilled at once from a neighbour

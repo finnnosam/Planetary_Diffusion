@@ -19,76 +19,13 @@ from pathlib import Path
 
 import numpy as np
 
-from planet_grid import cube
 from planet_grid import fields
+from planet_grid.contour import SMOOTH_CELLS, _march, _smooth, arc_len, segments  # noqa: F401 (moved 5 Dec, pass 154)
 from planet_grid.sphere_graph import CubeSphere
 
-SMOOTH_CELLS = 1.   # great circles at n = 217: within 0.0-0.8% of 2 pi R (0.7 cells: +1-2%, none: +5-9%)
 TYPES = {1: 'ridge', 2: 'subduction', 3: 'collision', 4: 'transform'}
 # Bird 2003 (PB2002_steps), km; computed from data/tectonicplates-master on 22 Oct (plan doc, "Data added by the user")
 EARTH_KM = {'ridge': 94800., 'subduction': 51300., 'collision_and_convergent': 40500., 'transform': 73900.}
-
-
-def _smooth(a, sigma):
-    """Separable Gaussian filter (edge values repeated), numpy only."""
-    r = int(np.ceil(4*sigma))
-    k = np.exp(-.5*(np.arange(-r, r+1)/sigma)**2); k /= k.sum()
-    for ax in (0, 1):
-        pad = [(0, 0), (0, 0)]; pad[ax] = (r, r)
-        b = np.pad(a, pad, mode='edge')
-        a = sum(k[i]*np.take(b, np.arange(i, i+a.shape[ax]), axis=ax) for i in range(2*r+1))
-    return a
-
-
-def _march(f, level=.5):
-    """Marching squares on a 2-D array: (M, 2, 2) segment end points in (row, col), unordered. Saddles are split by
-    the cell-centre mean."""
-    v00, v01, v10, v11 = f[:-1, :-1], f[:-1, 1:], f[1:, :-1], f[1:, 1:]
-    r, c = np.mgrid[:f.shape[0]-1, :f.shape[1]-1].astype(np.float64)
-    def cross(va, vb):
-        with np.errstate(divide='ignore', invalid='ignore'):
-            return np.clip((level-va)/(vb-va), 0, 1)
-    # edges: top (00-01), right (01-11), bottom (10-11), left (00-10)
-    pts = [np.stack((r, c+cross(v00, v01)), -1), np.stack((r+cross(v01, v11), c+1), -1),
-           np.stack((r+1, c+cross(v10, v11)), -1), np.stack((r+cross(v00, v10), c), -1)]
-    hit = [(v00 > level) != (v01 > level), (v01 > level) != (v11 > level), (v10 > level) != (v11 > level),
-           (v00 > level) != (v10 > level)]
-    n = sum(h.astype(int) for h in hit)
-    out = []
-    two = n == 2
-    idx = [np.flatnonzero(h[two]) for h in hit]
-    sel = np.stack([h[two] for h in hit], -1)                    # (M, 4) which edges are crossed
-    P = np.stack([q[two] for q in pts], 1)                       # (M, 4, 2)
-    order = np.argsort(~sel, axis=1, kind='stable')[:, :2]       # the two crossed edges
-    out.append(np.take_along_axis(P, order[:, :, None], 1))
-    four = n == 4
-    if four.any():
-        P4 = np.stack([q[four] for q in pts], 1)
-        centre = (v00+v01+v10+v11)[four]/4 > level
-        up = (v00[four] > level) == centre                       # corner 00 joins the centre: cut corners 01 and 10
-        a = np.where(up[:, None, None], P4[:, [0, 1]], P4[:, [0, 3]])
-        b = np.where(up[:, None, None], P4[:, [2, 3]], P4[:, [1, 2]])
-        out += [a, b]
-    return np.concatenate(out)
-
-
-def segments(g, plate_id):
-    """All boundary segments: (M, 2, 3) unit-vector end points, each boundary traced once from each side."""
-    n = g.n
-    ids = g.to_cube(np.asarray(plate_id))
-    out = []
-    for f in range(6):
-        chart = ids[f]
-        for k in np.unique(chart):
-            s = _march(_smooth((chart == k).astype(np.float64), SMOOTH_CELLS))
-            if len(s):
-                out.append(cube.directions(f, s[..., 0], s[..., 1], n))
-    return np.concatenate(out) if out else np.zeros((0, 2, 3))
-
-
-def arc_len(seg, radius):
-    a, b = seg[:, 0], seg[:, 1]
-    return np.arctan2(np.linalg.norm(np.cross(a, b), axis=1), np.einsum('ij,ij->i', a, b))*radius
 
 
 def typed_segments(g, plate_id, plates, continental=None, vmin_mm_yr=5., seg=None):

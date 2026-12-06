@@ -113,11 +113,13 @@ and writes the reasoning in the journal. Routine sweeps, tests and probes Claude
   Use the matching confirmation reference for confirmation seeds. Run fresh controls when a suitable reference
   is unavailable by retaining `--control` and omitting `--borrow-control`. Include `--identity` only when there
   is a reference to compare against.
-- The current default's references (pass 149: `rift_table` 'first', on pass 139's `dock_spread` 'area', pass 132's
-  `kernel_units` 'column', pass 126's ledger fixes and pass 115's overlap, plates and `therm_read` 'nearest') are
-  `outputs/planet-calibration/sweep-20261205-200937/rift_table-first` for development and
-  `outputs/planet-calibration/sweep-20261205-204025/rift_table-first` for confirmation. Their arm folder name is
-  `rift_table-first`: a sweep borrowing them names its control so and passes `--grid rift_table=first,...`. They
+- The current default's references (pass 154: `boundary_length` 'contour', on pass 149's `rift_table` 'first', pass
+  139's `dock_spread` 'area', pass 132's `kernel_units` 'column', pass 126's ledger fixes and pass 115's overlap,
+  plates and `therm_read` 'nearest') are
+  `outputs/planet-calibration/sweep-20261205-214527/boundary_length-contour` for development and
+  `outputs/planet-calibration/sweep-20261205-221525/boundary_length-contour` for confirmation. Pass that arm folder
+  as `--identity`; the new sweep's control keeps its own grid name (e.g. `--grid X=old,new --control X-old`), as
+  passes 149 and 154 did. They
   carry `dock_stats`. The basement check is
   `precheck-p115-basement/ocean_thin_net.py` (deficit below 7 km net of booked erosion), not pass 112's `ocean_thin.py`. Check [STATE](docs/planet-layer/STATE.md) for the adopted settings before choosing a reference.
 

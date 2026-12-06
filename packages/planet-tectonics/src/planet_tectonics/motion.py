@@ -153,11 +153,26 @@ class MotionMixin:
         return out
 
 
-    def _driving(self, own, speed, axis, relax=None):
+    def _boundary_lengths(self):
+        """boundary_length 'contour' (pass 154, journal 212): per plate id, the contour length (km) of its boundary
+        beside its own trench, ridge and collision nodes (planet_grid.contour.plate_lengths), {id: (L_slab, L_ridge,
+        L_coll)}; None under 'nodes' (the count in _driving)."""
+        bl = self.p['boundary_length']
+        if bl == 'nodes':
+            return None
+        if bl != 'contour':
+            raise ValueError(f"boundary_length {bl!r}: 'nodes' or 'contour'")
+        from planet_grid.contour import plate_lengths
+        ids, inv = np.unique(self.owner, return_inverse=True)
+        L = plate_lengths(self.g, inv.reshape(self.owner.shape), [self.trench, self.btype == RIDGE,
+                                                                  self.btype == COLLISION])/1e3
+        return {int(k): tuple(L[:, i]) for i, k in enumerate(ids)}
+
+    def _driving(self, own, speed, axis, relax=None, lengths=None):
         """The usual forces on the plate made of the world nodes own, one step from its speed and axis: the speed
         relaxes toward the target set by slab pull, ridge push, continental drag and collision resistance, and the pole
         turns so the plate moves toward its trenches (slab pull) and away from its ridges (ridge push). Returns the new
-        speed and axis."""
+        speed and axis. lengths: (L_slab, L_ridge, L_coll) in km from _boundary_lengths; None counts nodes."""
         g, p = self.g, self.p
         dt = p['dt_myr']
         h = np.sqrt(g.area.mean())
@@ -165,9 +180,12 @@ class MotionMixin:
         tr = own & self.trench
         ri = own & (self.btype == RIDGE)
         coll = own & (self.btype == COLLISION)
-        L_slab = tr.sum()*h/2e3                          # boundary nodes sit on both sides of a line: halve
-        L_ridge = ri.sum()*h/2e3
-        L_coll = coll.sum()*h/2e3
+        if lengths is None:                              # boundary_length 'nodes': a plate's own boundary nodes x h/2
+            L_slab = tr.sum()*h/2e3
+            L_ridge = ri.sum()*h/2e3
+            L_coll = coll.sum()*h/2e3
+        else:
+            L_slab, L_ridge, L_coll = lengths
         cf = (g.area*(own & self.world['cont'])).sum()/(g.area*own).sum()
         target = (p['v_min_cm_yr']+(p['v_slab_cm_yr']-p['v_min_cm_yr'])*min(1., L_slab/p['slab_ref_km'])
                   + p['v_ridge_cm_yr']*min(1., L_ridge/p['ridge_ref_km']))
@@ -263,11 +281,12 @@ class MotionMixin:
             return
         if fl != 'lengths':
             raise ValueError(f"force_law {fl!r}: 'lengths' or 'torque'")
+        Lb = self._boundary_lengths()
         for pl in self.plates:
             own = self.owner == pl.id
             if not own.any():
                 continue
-            pl.speed, pl.axis = self._driving(own, pl.speed, pl.axis)
+            pl.speed, pl.axis = self._driving(own, pl.speed, pl.axis, lengths=None if Lb is None else Lb[pl.id])
 
 
     # ------------------------------------------------------------------ plate splitting
