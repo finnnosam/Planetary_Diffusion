@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 5 Dec 2026, after pass 146 (journal 203; the Codex review is journal 192).** Rewrite this file at the end of every
+**As of 5 Dec 2026, after pass 147 (journal 204; the Codex review is journal 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -19,24 +19,26 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov). References: pass 139's runs (CLAUDE.md).
 - **Independent review due** (CLAUDE.md: passes 140–146 moved no target measure). The user opens it on
   `reviews/README.md`; work goes on meanwhile.
-- **Recent:** `dock_spread` 'area' adopted (139; its confirmation lean: dry −6.0, crossings +3.3, ~1 sd). Pass 140:
-  nearest-node ownership aliases under tangential slip (0.16–0.21 Mkm² of age-zero crust per step; Codex 4).
-- **Passes 141–146 (198–203): `claim_rule` 'coverage' built, kept off.** Claims by coverage (141), continent hidden
+- **Passes 140–146 (197–203): `claim_rule` 'coverage' built, kept off.** Pass 140: nearest-node ownership aliases
+  under tangential slip (0.16–0.21 Mkm² of age-zero crust per step; Codex 4). Claims by coverage (141), continent hidden
   only under continent (142), refills and the weld conserve crust (143, `spread_columns`, `_merge_shares`): holes,
   merges, `cont_subducted` 0 on 12 of 12 seeds, V3 in range on both sets. The basement veto now counts booked
   under-sea erosion of normal oceanic crust (144–145, the user's decision); seed 2006 still fails (5.8 km³ beyond its
   13.2 km³ cut). Pass 146: no oceanic crust was cut on sixteen unused-seed runs (1044–1055), so the mechanism stays
   unnamed (5 of 30 'coverage' trajectories cut oceanic crust; only 2006 exceeds). Codex 4 gone through as rejected.
-- **Next: pass 147, the opening budget by plate pair** (Codex 1; rule written, journal 204). **Then:** flexural
-  switches made continuous; 'below' re-read with a wider control spread; joint binning against CRUST1.0 / ETOPO;
+- **Pass 147 (204): the ridges' excess opening is mostly length, between slab-pulled plates** (rate part 0.43;
+  plates ≥ 1 Mkm² 22–37 against 20; speeds near Earth's): the rule names the plate count. Rifts are 90% continental
+  splits; the measured rifted margin is 1.43× Earth's per area (2× since −50 Myr) though 'earth' targets Earth's.
+- **Next: pass 148, the plate count:** the 'earth' split rule's booked margin per split against the instrument's
+  reading and Earth's breakups; plate deaths against births (`precheck-p148-splits/splits.py` drafted; replays of
+  1001–1006). **Then:** flexural switches made continuous; 'below' re-read with a wider control spread; joint binning against CRUST1.0 / ETOPO;
   Astra's erosion test (191).
-- **Data (5 Dec):** restored (198 §5); meso's `synthetic_map_stats.json` lost. ETOPO reference: the **bed** (user).
 - **Codex review findings (192), checklist; tell the user when none is open (CLAUDE.md):** 1 ridges open too much:
-  open (147). 2 land high, crossings: open (joint binning). 3 sea-level read: done (136). 4 transform crust: rejected
+  open (147 names the plate count; 148). 2 land high, crossings: open (joint binning). 3 sea-level read: done (136). 4 transform crust: rejected
   (146: fix built, fails the basement veto; aliasing stays in problem 2). 5b borrow check, 5c source revision: open
   (next tooling change). 5a, 5d: later stages (192 §2.6), done.
 - Sweeps: ~30 min per seed set (two arms, five borrowed). Pre-check seeds used through 1055 (passes 144, 146); next
-  1056. Last default change: pass 139. Independent review last 3 Dec (Codex); due now (above).
+  1056. Last default change: pass 139 (`dock_spread` 'area'). Data restored 5 Dec (198 §5; ETOPO reference: the bed). Independent review last 3 Dec (Codex); due now (above).
 
 ## The model
 
@@ -74,6 +76,7 @@ marked † are pass 132's and not re-read.
 | crust ≥ 30 km below the datum, share (diagnostic, window; pass 115) † | 0.219 | 0.112 | low tail |
 | continental crust area / median thickness ° | 39.5% / 37.3 km | 38.4% / 37.0 km | good |
 | ocean floor production (plate pieces T4, −100 … 0 Myr) ; floor < 10 Myr ° | 5.33 (5.04) km²/yr; 47.4 Mkm² | 3.37; 29.9 | renews too fast |
+| ridge opening (Codex measure, window, pass 147); ridge length; plates ≥ 1 Mkm² | 4.4–6.8 km²/yr; 77–118k km; 22–37 | 2.93; 70k; 20 | too many plates |
 | deep-floor neighbour difference ° | 39 m | 77 m | too smooth |
 | crystalline continent lost, elapsed 250 → 500 Myr (seeds 1001 / 1002) ° | 16.7 / 10.7% | — | late drift |
 
@@ -89,9 +92,8 @@ marked † are pass 132's and not re-read.
 3. **Plateaus: thick crust stands low and the thickest roots are missing.** More 60–65 km crust than Earth, 1.2 km
    lower; no 70–80 km cells (Earth 0.81 Mkm²). Pick the broadest sustained collision; book flux, root growth,
    spreading, foundering and the 'pressure' density; the lithosphere product matters as much (123).
-4. **The ocean basin.** Ridges open too much: 3.92 against 2.93 km²/yr on seed 1001 (length +12%, rate +19%; 192).
-   Too much floor under 10 Myr and over 180 Myr; transforms reset 2.2–2.9 Mkm² (140). Pass 147 splits the opening
-   by plate pair. The deep floor is too smooth within age.
+4. **The ocean basin.** Ridges open 1.5–2.3× Earth's (147), mostly by length between slab-pulled plates: too many
+   plates (rifts 1.43× Earth's margin). Too much floor under 10 Myr and over 180 Myr; transforms reset 2.2–2.9 Mkm² (140). The deep floor is too smooth within age.
 5. **Long runs** (116, journal 162): crust −3% at 250 Myr, −21% at 1 Gyr (arcs add a third of Earth's ~3 km³/yr);
    plates multiply (8 → 112 in 1 Gyr); nothing gathers continents. 2.7 Gyr needs a secular model.
 6. Parked: the dynamic topography's placement; the passive edge (0.56× Earth's length) and the breakup lottery; the

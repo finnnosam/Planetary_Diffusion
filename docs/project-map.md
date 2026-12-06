@@ -372,3 +372,5 @@ Pass 144 (5 Dec, journal 201): no default changed. `surface._erode` / `_erode_co
 Pass 145 (5 Dec, journal 202): no default changed. `ocean_thin_net.py` (the basement veto) counts the booked erosion of normal oceanic crust under the sea as booked (the user's decision). `Basement Read Sweep.cmd` (root).
 
 Pass 146 (5 Dec, journal 203): `outputs/planet-calibration/precheck-p146-copy/copy_run.py <seed> <rule> [t_end]` (full run; oceanic deficit written by new nodes beyond their world cell, by hole refills, kept and removed nodes and between updates, every step, against the booked erosion of normal oceanic crust); printouts `copy-<seed>-<rule>.txt`, `check-1043-coverage.txt` (the probe on pass 144's seed to −230 Myr).
+
+Pass 147 (5 Dec, journal 204): `outputs/planet-calibration/precheck-p147-opening/opening.py <arm dir> [seeds]` (the ridge opening budget split into length and rate and by plate pair class, micro / slab / slab-less, over a run's saved snapshots −40 … 0 Myr, against Earth on Bird's plates and CRUST1.0; plate speeds in a no-net-rotation frame); printouts `opening.txt`, `opening-results.json`.
