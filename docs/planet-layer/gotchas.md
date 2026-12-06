@@ -13,6 +13,9 @@ item when the code no longer allows the trap.
   identity baselines at an older commit, set `PLANET_DATA` to the real folder instead of linking it (`planet_grid.paths`
   reads it), or copy only the files needed. If a junction exists, remove it alone first (`cmd /c rmdir <link>`, no
   `/s`) and check that its target is still there before removing anything around it.
+- **Writing a `.cmd` from a Python heredoc** (passes 142 and 145): a doubled backslash in the heredoc can reach Python
+  as a single one, so `%SW%` followed by a backslash and `reviews` becomes a carriage return. Build backslashes from
+  `bytes([92])` (or `os.sep`), and check the file has as many CR as CRLF before launching.
 - **`sweep.json` does not record the sweep's `--name`** (pass 143). A waiter must find the new sweep folder by its
   time stamp (the folder created after launch), not by the name.
 

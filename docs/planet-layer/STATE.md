@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 5 Dec 2026, after pass 144 (journal 201; the Codex review is journal 192).** Rewrite this file at the end of every
+**As of 5 Dec 2026, after pass 145 (journal 202; the Codex review is journal 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -27,17 +27,19 @@ keep their raw definition; both readings are recomputed when an earlier decision
   (`sweep-20261205-132826` / `-140206`): holes, merges, `cont_subducted` 0 on 12 of 12 seeds, V3 in range on both
   sets, development land +0.007, crossings −1.1 (confirmation +0.016, −2.8); **but the basement veto fails on seed 2006
   (5.8 km³ unbooked thinning of young ocean): not adopted.** Default bit-identical.
-- **Pass 144 (201): the basement failure is booked erosion the veto does not read.** On unused seed 1043 the deficit
-  above the booked subaerial erosion (0.69 km³) equals its cut of normal oceanic crust under the sea to the hundredth
-  (young ridge crest just under the sea); not a 'coverage' defect. Now booked (`ocean_crust_eroded_submerged_normal_m3`)
-  and printed beside the unchanged veto. **Waiting on the user:** count it in the veto, and re-sweep 'coverage' under it?
-  **Else next:** 145 the opening budget by plate pair; flexural switches made continuous; 'below' re-read with a wider
-  control spread; joint binning against CRUST1.0 / ETOPO; Astra's erosion test (191).
+- **Passes 144–145 (201–202): the basement veto.** On unused seed 1043 an "unbooked" deficit was booked erosion of normal
+  oceanic crust under the sea; it is now booked (`ocean_crust_eroded_submerged_normal_m3`) and the veto counts it (the
+  user's decision). 'coverage' re-swept under it (bit-identical to 143): seed 2006 still fails (5.8 km³; its under-sea
+  cut is 0.0). Known: a ridge crest stood above sea at −70 Myr, was cut (13.2 km³ booked), and the young ocean's
+  deficit later stood at 1.45 times the cut. **Not adopted.**
+- **Next: pass 146, new plate nodes over a cut ridge cell** (unused seeds; do they carry more deficit than the cell
+  had?). **Then:** 147 the opening budget by plate pair; flexural switches made continuous; 'below' re-read with a
+  wider control spread; joint binning against CRUST1.0 / ETOPO; Astra's erosion test (191).
 - **Data (5 Dec):** restored after my deletion (198 §5); checksums match; meso's `synthetic_map_stats.json` lost. The
   ETOPO reference is the **bed** elevation, kept (user: ice comes with the climate stage).
 - **Codex review findings (192), checklist; tell the user when none is open (CLAUDE.md):** 1 ridges open too much:
-  open (145). 2 land high, crossings: open (joint binning). 3 sea-level read: done (136). 4 transform crust: defect
-  confirmed (140), 'coverage' built, V3 passes (143), basement: booked, veto reading with the user (144). 5b borrow
+  open (147). 2 land high, crossings: open (joint binning). 3 sea-level read: done (136). 4 transform crust: defect
+  confirmed (140), 'coverage' built, V3 passes (143), basement open (144–146). 5b borrow
   check, 5c source revision: open (next tooling change). 5a, 5d: later stages (192 §2.6), done.
 - Sweep time: two arms borrowing five controls 26–32 min per seed set. Next pre-check seed 1044. Last default change:
   pass 139. Independent review last 3 Dec (Codex); next due by ~pass 150.
@@ -94,7 +96,7 @@ marked † are pass 132's and not re-read.
    lower; no 70–80 km cells (Earth 0.81 Mkm²). Pick the broadest sustained collision; book flux, root growth,
    spreading, foundering and the 'pressure' density; the lithosphere product matters as much (123).
 4. **The ocean basin.** Ridges open too much: 3.92 against 2.93 km²/yr on seed 1001 (length +12%, rate +19%; 192).
-   Too much floor under 10 Myr and over 180 Myr; transforms reset 2.2–2.9 Mkm² (140). Pass 145 splits the opening
+   Too much floor under 10 Myr and over 180 Myr; transforms reset 2.2–2.9 Mkm² (140). Pass 147 splits the opening
    by plate pair. The deep floor is too smooth within age.
 5. **Long runs** (116, journal 162): crust −3% at 250 Myr, −21% at 1 Gyr (arcs add a third of Earth's ~3 km³/yr);
    plates multiply (8 → 112 in 1 Gyr); nothing gathers continents. 2.7 Gyr needs a secular model.
