@@ -365,12 +365,13 @@ class EventsMixin:
         is small (one split per plate per step at most: at Earth's peak a plate with 60 Mkm^2 of continent and a
         2,000 km margin makes 0.47 of it instead of 0.63). A candidate line is drawn every step for every plate with
         continent (margins shorter than SPLIT_L_MIN_KM count as that long). Splits that cross only ocean keep
-        split_rate_per_myr; subduction initiation as 'poisson'."""
+        split_rate_per_myr; subduction initiation as 'poisson'. Earth's table by rift_table: 'all' readings or each
+        margin's 'first' (pass 149, journal 207)."""
         from planet_tectonics.breakup import production_per_mkm2
         g, p, rng, w = self.g, self.p, self.rng, self.world
         dt = p['dt_myr']
         A = g.area
-        prod = production_per_mkm2(self.t-self.t_start)
+        prod = production_per_mkm2(self.t-self.t_start, p['rift_table'])
         for pl in list(self.plates):
             own = self.owner == pl.id
             area = A[own].sum()/1e12

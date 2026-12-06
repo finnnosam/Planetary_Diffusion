@@ -76,8 +76,9 @@ def test_earth_split_rule_makes_earths_margin_on_average():
     g = CubeSphere(48)
     # on the as-built start (many continental plates): on the whole start one candidate line through the supercontinent
     # carries ~46,000 km of margin at n = 48, so 300 draws expect only ~2.5 splits (sixty-seventh pass)
+    # the rule's arithmetic on the 'all' table (pass 149): under 'first' this quiet bin expects < 1 split in 300 draws
     sim = P.PlateSim(g, seed=5, params={'water_volume_km3': None, 'split_rule': 'earth', 'start_plates': 'voronoi',
-                                        'start_poles': 'random', 'start_breakup': 'dispersal'})
+                                        'start_poles': 'random', 'start_breakup': 'dispersal', 'rift_table': 'all'})
     sim.step()
     sim.t_start = sim.t-10.5
     prod = production_per_mkm2(10.5)
@@ -95,3 +96,56 @@ def test_earth_split_rule_makes_earths_margin_on_average():
         sim._split_events_earth()
     got = sum(made)/n
     assert want > 0 and .6*want < got < 1.25*want
+
+
+def test_first_reading_table_counts_each_margin_once():
+    """Pass 149 (journal 207): rift_table 'first' reads Earth's margin counted once (the default since 5 Dec); 'all'
+    as built."""
+    from planet_tectonics.breakup import EARTH_RIFT_PRODUCTION_FIRST
+    assert P.PARAMS['rift_table'] == 'first'
+    assert [r[0] for r in EARTH_RIFT_PRODUCTION_FIRST] == [r[0] for r in EARTH_RIFT_PRODUCTION]
+    assert [r[2] for r in EARTH_RIFT_PRODUCTION_FIRST] == [r[2] for r in EARTH_RIFT_PRODUCTION]   # same continent
+    assert all(f[1] <= a[1] for f, a in zip(EARTH_RIFT_PRODUCTION_FIRST, EARTH_RIFT_PRODUCTION))
+    assert abs(np.mean([r[1] for r in EARTH_RIFT_PRODUCTION_FIRST])-1109) < 1                  # the measured mean
+    for t in (0.5, 90., 249.5):
+        assert production_per_mkm2(t, 'first') <= production_per_mkm2(t) == production_per_mkm2(t, 'all')
+    assert production_per_mkm2(90., 'first') == 3199/203.4                                      # (150, 160] Ma
+    import pytest
+    with pytest.raises(ValueError):
+        production_per_mkm2(10., 'repeat')
+
+
+def test_split_rule_reads_the_chosen_table(monkeypatch):
+    from planet_tectonics import breakup
+    seen = []
+    real = breakup.production_per_mkm2
+    monkeypatch.setattr(breakup, 'production_per_mkm2', lambda t, table='all': seen.append(table) or real(t, table))
+    for table in ('all', 'first'):
+        sim = P.PlateSim(CubeSphere(24), seed=3, params={'water_volume_km3': None, 'rift_table': table})
+        sim.step()
+        assert seen and seen[-1] == table
+
+
+def test_first_readings_follow_the_plate_back():
+    """planet_reviews.rift_production.first_readings (pass 149): a margin node whose plate carried it from beside young
+    floor is a repeat; one whose back position was far from young floor is a first reading; a plate born since uses
+    its parent's Q; a plate with no Q then and no parent is untraced."""
+    from planet_grid import fields
+    from planet_reviews.rift_production import first_readings
+    g = CubeSphere(24)
+    ang = .05                                            # ~320 km about z in 10 Myr
+    c, s_ = np.cos(ang), np.sin(ang)
+    R = np.array([[c, -s_, 0.], [s_, c, 0.], [0., 0., 1.]])
+    eq = np.flatnonzero(np.abs(g.xyz[:, 2]) < .05)
+    a, b = eq[0], eq[len(eq)//2]                         # two nodes far apart on the equator
+    young_then = np.zeros(g.size, bool); young_then[a] = True
+    ra, rb = fields.nearest_nodes(g, np.array([R@g.xyz[a], R@g.xyz[b]]))   # where the plate carried them
+    keep = np.zeros(g.size, bool); keep[[ra, rb]] = True
+    pid = np.zeros(g.size, np.int32)
+    assert first_readings(g, keep, pid, {0: R}, {0: np.eye(3)}, {}, young_then) == (2, 1)
+    pid[:] = 7                                           # born since from plate 0: its parent's Q then
+    assert first_readings(g, keep, pid, {7: R}, {0: np.eye(3)}, {7: 0}, young_then) == (2, 1)
+    assert first_readings(g, keep, pid, {7: R}, {0: np.eye(3)}, {}, young_then) == (0, 0)
+    # without the plate's motion (Q unchanged) the carried node is read where it is now: not beside a
+    assert first_readings(g, keep, pid, {7: np.eye(3)}, {7: np.eye(3)}, {}, young_then)[1] == 2 - int(
+        (young_then | np.isin(np.arange(g.size), g.nbr[a]))[ra])

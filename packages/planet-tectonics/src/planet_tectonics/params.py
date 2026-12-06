@@ -450,6 +450,13 @@ PARAMS = {
     # ocean keep split_rate_per_myr. The run's start is a supercontinent like Pangea at 250 Ma. Default 'earth' since
     # 6 Nov (combo-05 of sweep-20261105-211423, journal 88)
     'split_rule': 'earth',
+    # which Earth table split_rule 'earth' reads (pass 149, journal 207). 'all' (as built): breakup.EARTH_RIFT_PRODUCTION,
+    # every reading of the instrument, so margin beside slow or long-lived spreading counts again in later bins while
+    # a split books each km once. 'first': breakup.EARTH_RIFT_PRODUCTION_FIRST, each margin counted once (a node
+    # carried back 10 Myr by pyGPlates' TopologicalModel through Mueller et al. 2019 that was not then beside floor
+    # <= 10 Myr old): 71.5% of 'all' over 250 Myr. No number added: a measurement in place of a mismeasured one.
+    # Default 'first' since 5 Dec (Rift Table Sweep, sweep-20261205-200937 / -204025, journal 207)
+    'rift_table': 'first',
     # subduction initiation: ocean older than init_age_myr on a plate breaks away and converges on the rest
     'init_age_myr': 170., 'init_rate_per_myr': .004, 'init_speed_cm_yr': 3.,
     # where spontaneous initiation breaks a plate that carries continent (sixty-seventh pass, journal 89). 'margin' (as
