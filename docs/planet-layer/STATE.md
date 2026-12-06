@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 5 Dec 2026, after pass 151 (journal 209; the ocean review is journal 206, the Codex review 192).** Rewrite this file at the end of every
+**As of 5 Dec 2026, after pass 152 (journal 210; the ocean review is journal 206, the Codex review 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -20,21 +20,21 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Pass 149 (207): `rift_table` 'first' adopted** (the split rule's Earth target had counted margins twice):
   continental splits ×0.68 / ×0.55, plates ≥ 1 Mkm² near Earth's 20; no terrain claim (land far from water rose
   more than predicted, toward Earth). The young floor did not fall on 2001–2006.
-- **Passes 150–151 (208–209): the young floor follows the network's ridge flux** (rigid plates open what they
-  close): 4.1–6.2 against Earth's 3.06 km²/yr. Not plate speed (NNR RMS 4.6–5.6 against 4.4 cm/yr) but flux per unit
-  motion (0.82–1.21 against 0.70), and that is the ridge-class mix: the model's ridges lie almost all between
-  slab-attached plates; Earth's include ~29 thousand km beside microplates and slow slab-less plates (Africa,
-  Antarctica) that open obliquely. The model has 0.63× Earth's area on slab-less plates. The review's early fast
+- **Passes 150–152 (208–210): the young floor follows the network's ridge flux** (rigid plates open what they
+  close): 4.1–6.2 against Earth's 3.06 km²/yr. Not average plate speed (NNR RMS 4.6–5.6 against 4.4 cm/yr) but flux
+  per unit motion; all of the excess is on ridges between slab-attached plates (share 1.22), half more such ridge,
+  half faster plates beside it (pass 151's "class mix" reading corrected in 152). The speed law gives Earth's flux on
+  Earth's geometry (the review's frozen test), so both halves are the generated geometry. The review's early fast
   phase is fast plates (6.3 cm/yr) on few ridges.
-- **Next: pass 152, why the model's plates nearly all carry a slab:** the area on slab-less plates every 10 Myr,
-  and for each plate that gains a trench, how (initiation in its old floor, a merge, a split line ending at a
-  trench, polarity at a new convergent boundary), against Earth's 192 of 510 Mkm². **Then:** the ungrounded birth
-  and death hazards (O2); flexural switches made continuous; joint binning against CRUST1.0 / ETOPO; Astra's
-  erosion test (191).
+- **Next: pass 153, the model's trench:** per plate ≥ 1 Mkm², downgoing trench length and the law's target speed
+  from it, against Earth's plates under the same law; more trench per plate or more plates with trench, and where
+  the extra trench lies (beside continents, intra-oceanic, split ends, merges). Total 63.6–89.1 against 56.6
+  thousand km. **Then:** the ungrounded birth and death hazards (O2); flexural switches made continuous; joint
+  binning against CRUST1.0 / ETOPO; Astra's erosion test (191).
 - **Review findings, checklist; tell the user when none is open (CLAUDE.md).** Codex (192): 1 ridges open too much:
-  open (147–152). 2 land high, crossings: open (joint binning). 3 done (136). 4 rejected (146). 5b borrow check,
+  open (147–153). 2 land high, crossings: open (joint binning). 3 done (136). 4 rejected (146). 5b borrow check,
   5c source revision: open (next tooling change). 5a, 5d done. **Ocean review (206):** O1 young floor and the early
-  fast phase: open (150–152: the ridge-class mix, slab-less plates scarce; early phase: fast plates on few ridges). O2 plate births and deaths ungrounded: open. O3 margin counter: fixed (149: counted once; the rule's table replaced). O4 ownership:
+  fast phase: open (150–153: ridges between slab plates, longer and faster; early phase: fast plates on few ridges). O2 plate births and deaths ungrounded: open. O3 margin counter: fixed (149: counted once; the rule's table replaced). O4 ownership:
   'coverage''s two faults recorded with it (off); oceanic crust ledger: open (next tooling change). O5 geography:
   in problems 1 and 3, concentration on the scorecard. O6 provenance: with 5c.
 - Sweeps: ~30 min per seed set (two arms, five borrowed). Pre-check seeds used through 1055; next 1056. Last default
