@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 5 Dec 2026, after pass 147 (journal 204; the Codex review is journal 192).** Rewrite this file at the end of every
+**As of 5 Dec 2026, after pass 148 (journal 205; the Codex review is journal 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -29,12 +29,13 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Pass 147 (204): the ridges' excess opening is mostly length, between slab-pulled plates** (rate part 0.43;
   plates ≥ 1 Mkm² 22–37 against 20; speeds near Earth's): the rule names the plate count. Rifts are 90% continental
   splits; the measured rifted margin is 1.43× Earth's per area (2× since −50 Myr) though 'earth' targets Earth's.
-- **Next: pass 148, the plate count:** the 'earth' split rule's booked margin per split against the instrument's
-  reading and Earth's breakups; plate deaths against births (`precheck-p148-splits/splits.py` drafted; replays of
-  1001–1006). **Then:** flexural switches made continuous; 'below' re-read with a wider control spread; joint binning against CRUST1.0 / ETOPO;
+- **Pass 148 (205):** the 'earth' rule books Earth's margin (1.01), but the instrument reads 1.61× the booked margin:
+  the excess rifted margin is young edge no split made. Plates double or triple over −150 … 0 Myr (births 34–48).
+- **Next: pass 149, place the unbooked young edge** (split's own margin, transform aliasing beside continents, other
+  ridges, other; the class with half names the arm). **Then:** flexural switches made continuous; 'below' re-read with a wider control spread; joint binning against CRUST1.0 / ETOPO;
   Astra's erosion test (191).
 - **Codex review findings (192), checklist; tell the user when none is open (CLAUDE.md):** 1 ridges open too much:
-  open (147 names the plate count; 148). 2 land high, crossings: open (joint binning). 3 sea-level read: done (136). 4 transform crust: rejected
+  open (147: plate count; 148: unbooked young edge; 149). 2 land high, crossings: open (joint binning). 3 sea-level read: done (136). 4 transform crust: rejected
   (146: fix built, fails the basement veto; aliasing stays in problem 2). 5b borrow check, 5c source revision: open
   (next tooling change). 5a, 5d: later stages (192 §2.6), done.
 - Sweeps: ~30 min per seed set (two arms, five borrowed). Pre-check seeds used through 1055 (passes 144, 146); next
