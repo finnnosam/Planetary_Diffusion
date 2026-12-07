@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 7 Dec 2026, after pass 156 and the adoption (journals 215–216; Astra's broad review is 213, the ocean review 206, Codex 192).** Rewrite this file at the end of every
+**As of 7 Dec 2026, after pass 157 (journal 217; the adoption is 216; Astra's broad review is 213, the ocean review 206, Codex 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -25,14 +25,19 @@ keep their raw definition; both readings are recomputed when an earlier decision
   'shares'), `thermal_water_rule` 'below' passes every veto on both sets. Adopted on the user's reading of the event-term
   clause one-sided (it failed two-sided only because hole refills made less crust). Holes 145 → 109, shore step
   213 → 152 m, shallow water 5.2 → 6.4%. Suture stacking (30–60 km hidden crust onto 57–64 km) stays open (with A2).
-- **Next: pass 157, A1's test** (journal 213): far land by crystalline-thickness bin, its height and column parts,
-  followed from the start. **Then:** (158) A2's pressure-density law at both ends, root footprints, suture stacking;
-  A4's matched ridges.
+- **Pass 157 (217), A1:** far land's missing lowlands are height at matched crust, not the crust mix (−9.7 / −0.2
+  points). In 35–45 km bins the model's dynamic topography holds interiors up (+265 / +148 m), then Earth's −332 m
+  under 40–45 km interiors that the column law lacks. Frozen, removing the dynamic topography halves the lowland
+  share (its lows make the lowlands): its placement under continents is the problem, not its mean.
+- **Next: pass 158, dynamic topography under continents against Holdt et al. 2022** (by distance from water and from
+  slabs, by crust bin; what in the flow puts interiors over positive support), rule first with the frozen check in it.
+  **Then:** (159) Earth's thick-interior rest (crust density by thickness, flexure); A2's density law and suture
+  stacking; A4's matched ridges.
 - **Review findings, checklist; tell the user when none is open (CLAUDE.md).** Codex (192): 1 ridges open too much:
   open (with A4). 2 land high, crossings: open (with A1, A3). 3 done (136). 4 rejected (146). 5b borrow check, 5c
   source revision: open (next tooling change). 5a, 5d done. **Ocean (206):** O1 young floor: open (with A4). O2 plate
   births and deaths ungrounded: open. O3 fixed (149). O4 ownership: 'coverage' off; oceanic crust ledger: open
-  (tooling). O5 geography: with A1–A3. O6 provenance: with 5c. **Astra (213):** A1 interiors high: open (157). A2
+  (tooling). O5 geography: with A1–A3. O6 provenance: with 5c. **Astra (213):** A1 interiors high: open (157 split it; 158). A2
   plateaus: open (158). A3 shore: done ('below' adopted, 216); crossings: open (with A1). A4 opening speed: open. A5 concentration: answered
   (Earth 0.436 masked). A6 continental area ledger residual, A7 save the loading sea level,
   A8 provenance and exporter units: open (next tooling change).
@@ -99,7 +104,7 @@ marked † are pass 132's and not re-read.
    floor too smooth within age.
 5. **Long runs** (116, journal 162): crust −3% at 250 Myr, −21% at 1 Gyr (arcs add a third of Earth's ~3 km³/yr);
    plates multiply (8 → 112 in 1 Gyr); nothing gathers continents. 2.7 Gyr needs a secular model.
-6. Parked: dynamic topography's placement; the passive edge (0.56× Earth's); plate pieces' T2–T4 FAIL (scored).
+6. Parked: (dynamic topography's placement: now pass 158); the passive edge (0.56× Earth's); plate pieces' T2–T4 FAIL (scored).
 
 ## Later stages (recorded, not worked on now; journal 151 §6, `planet-ideal-flow.md` S4 / S7)
 
