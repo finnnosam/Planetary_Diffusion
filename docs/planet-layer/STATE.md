@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 7 Dec 2026, after pass 159 (journal 219; the adoption is 216; Astra's broad review is 213, the ocean review 206, Codex 192).** Rewrite this file at the end of every
+**As of 7 Dec 2026, after pass 160 (journal 220; the adoption is 216; Astra's broad review is 213, the ocean review 206, Codex 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -24,20 +24,19 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Passes 157–158 (217–218), A1:** far land's missing lowlands are height at matched crust, not the crust mix. The
   dynamic field's excess under far land is mostly selection on its plate-blind part (+7 m on the crust-defined
   interior); its variance makes the lowlands. Parked: the short field's amplitude under continents (not measured).
-- **Pass 159 (219):** Earth's thick-interior rest (−145 m weighted; −332 m at 40–45 km) is half CRUST1.0's own
-  thickness noise (Szwillus binning 0.56); by the rule the lithosphere is named, but only SLNAAFSA uncapped explains
-  it (0.28; SL2013sv uncapped 0.67, others ~0.8). The model's C would then stand ~+53 m above Earth's. Height-not-mix
-  survives Szwillus binning.
-- **Next: pass 160, the model's L against Earth's by crystalline thickness** (four products, uncapped; interior
-  mask): the age table's cap, the orogeny reset, thickening; Earth's L rises 3–4 km per km of crust, the model's
-  0.3–2.2 (pass 128). Rule first; a fitted L–crust relation is not an arm. **Then:** A2's density law and suture
-  stacking; A4's matched ridges.
+- **Passes 159–160 (219–220):** Earth's thick-interior rest (−145 m weighted) is half CRUST1.0's thickness noise;
+  the lithosphere is not it on the median product (model C −13 m against Earth's; only SLNAAFSA passes). The model's L
+  under thick interiors has Earth's mean but neither tail (48% at the frame's cap, 1% thin; recorded). A1's remainder
+  is pass 123's "added crust stands about half Airy height".
+- **Next: pass 161, A2** (the 'pressure' density law; suture stacking; the missing 70–80 km roots), rule first.
+  **Progress check:** 157–160 changed nothing in the model; if 161 also ends without an arm built and swept, an
+  independent review falls due (tell the user). **Then:** A4's matched ridges.
 - **Review findings, checklist; tell the user when none is open (CLAUDE.md).** Codex (192): 1 ridges open too much:
   open (with A4). 2 land high, crossings: open (with A1, A3). 3 done (136). 4 rejected (146). 5b borrow check, 5c
   source revision: open (next tooling change). 5a, 5d done. **Ocean (206):** O1 young floor: open (with A4). O2 plate
   births and deaths ungrounded: open. O3 fixed (149). O4 ownership: 'coverage' off; oceanic crust ledger: open
-  (tooling). O5 geography: with A1–A3. O6 provenance: with 5c. **Astra (213):** A1 interiors high: open (157 split it; 158 corrected the field's part; 159 named L; 160). A2
-  plateaus: open (after 160). A3 shore: done ('below' adopted, 216); crossings: open (with A1). A4 opening speed: open. A5 concentration: answered
+  (tooling). O5 geography: with A1–A3. O6 provenance: with 5c. **Astra (213):** A1 interiors high: open (157 split it; 158–160: not the field's placement, not L; remainder 'half Airy'). A2
+  plateaus: open (161). A3 shore: done ('below' adopted, 216); crossings: open (with A1). A4 opening speed: open. A5 concentration: answered
   (Earth 0.436 masked). A6 continental area ledger residual, A7 save the loading sea level,
   A8 provenance and exporter units: open (next tooling change).
 - Sweeps: ~30 min per seed set (two arms, five borrowed). Pre-check seeds used through 1055; next 1056. Last default
