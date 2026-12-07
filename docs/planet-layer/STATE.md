@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 6 Dec 2026, after pass 155 (journal 214; Astra's broad review is 213, the ocean review 206, Codex 192).** Rewrite this file at the end of every
+**As of 7 Dec 2026, after pass 156 (journal 215; Astra's broad review is 213, the ocean review 206, Codex 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -20,25 +20,26 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - **Passes 150–154:** the young floor follows the ridge flux (4–6 against 3.06 km²/yr) on ridges between slab plates;
   contour lengths adopted (154), no change beyond drift. **Astra (213):** interiors high at a given crust (A1); roots
   scarce, pressure density lowers the high tail (A2); node-scale relief and the shore jump (A3); opening fast (A4).
-- **Pass 155 (214): `thermal_water_rule` 'below' not adopted again.** It fails only the towers veto on development
-  seed 1001 (8,951 m at −20 Myr); it passes every other veto on both sets. Holes −47 / −69, shore step −63 / −82 m
-  (to 150 / 144 against Earth's 132), shallow water toward Earth, land flat. The tower forms from the same −25 Myr
-  state under 'whole' too (8,945 m), so it is the default's: a small plate with thinned crust under 8–14 km of
-  sediment merges (crust 24 → 56 km in one step, its sediment to 0). It then founders and resets its whole region's
-  lithosphere to age 0, with 4.7 km of sediment rock back on top. The ledger veto now pools its band over three
-  default control sets (`v3_band.py`).
-- **Next: pass 156, the merge and foundering path that made the tower** (fixture first, from seed 1001's −25 Myr
-  state with `precheck-p155-below/trace.py`): where the basin plate's crust and sediment go in the merge, whether
-  the volume is conserved, and why one foundering step resets a whole region at once. If it is a defect, it is an
-  integrity fix, and 'below' is swept again on it. **Then:** (157) A1's test: far land by crystalline-thickness bin,
-  height and column parts, followed from the start; (158) A2's pressure-density law at both ends, root footprints;
-  A4's matched ridges.
+- **Passes 155–156 (214–215): the shoreline fix and the merge weld.** `thermal_water_rule` 'below' cuts holes and
+  the shore step on every sweep (155: 150 / 144 m against Earth's 132). It was blocked by a tower (8,951 m), which came
+  through the default merge weld making and losing crust (−3.5%, +6.3% of a small plate's crust per merge) and a
+  stacked suture carrying a sediment basin into the arc belt. Built `merge_weld` 'shares' (pass 143's conservative
+  weld under any claim rule). Merge Weld Sweep (`sweep-20261207-121816` / `-131012`): every standard veto passes for
+  'shares' and for 'shares' + 'below' on both sets, merges book 0, the tower is gone (6,941 m). **Not adopted:** my
+  event-term clause, written two-sided, fails because hole refills made *less* crust than any control. The clause is
+  one-sided from now on (gotchas).
+- **Waiting on the user:** may those runs be read under the one-sided clause? If yes, adopt `merge_weld` 'shares'
+  and `thermal_water_rule` 'below' on that sweep (references: its C arms, `merge_weld-shares_thermal_water_rule-below`).
+  If no, both stay off until a sweep with the clause written first.
+- **Next: pass 157, A1's test** (journal 213): far land by crystalline-thickness bin, its height and column parts,
+  followed from the start. **Then:** (158) A2's pressure-density law at both ends, root footprints, and the suture
+  stacking (hidden crust of 30–60 km stacked on 57–64 km, plate columns to 172 km); A4's matched ridges.
 - **Review findings, checklist; tell the user when none is open (CLAUDE.md).** Codex (192): 1 ridges open too much:
   open (with A4). 2 land high, crossings: open (with A1, A3). 3 done (136). 4 rejected (146). 5b borrow check, 5c
   source revision: open (next tooling change). 5a, 5d done. **Ocean (206):** O1 young floor: open (with A4). O2 plate
   births and deaths ungrounded: open. O3 fixed (149). O4 ownership: 'coverage' off; oceanic crust ledger: open
   (tooling). O5 geography: with A1–A3. O6 provenance: with 5c. **Astra (213):** A1 interiors high: open (157). A2
-  plateaus: open (158). A3 shore and crossings: open ('below' blocked by the tower, 156). A4 opening speed: open. A5 concentration: answered
+  plateaus: open (158). A3 shore and crossings: open ('below' passes on 'shares'; the user's call, 215). A4 opening speed: open. A5 concentration: answered
   (Earth 0.436 masked). A6 continental area ledger residual, A7 save the loading sea level,
   A8 provenance and exporter units: open (next tooling change).
 - Sweeps: ~30 min per seed set (two arms, five borrowed). Pre-check seeds used through 1055; next 1056. Last default
@@ -94,7 +95,7 @@ marked † are pass 132's and not re-read.
    erosion is wrong in shape by height (135, 191). Codex: 84% of excess crossings lie between continental nodes.
 2. **Rough coastlines and missing inland lowlands.** 209 sub-sea basins (Earth 32), not the conversion's (107). The
    thermal water loading jumps 0.45 |dl| at the shore (136); 'below' (off) cuts the shore step 40–80 m and holes by
-   50–75 (137–139, 155; blocked by a merge tower, 156). Lone specks are the island excess's material (138). Sliding boundaries alias (140); 'coverage' off.
+   50–75 (137–139, 155, 156; the user's call on pass 156's runs). Lone specks are the island excess's material (138). Sliding boundaries alias (140); 'coverage' off.
 3. **Plateaus: thick crust stands low and the thickest roots are missing.** More 60–65 km crust than Earth, 1.2 km
    lower; no 70–80 km cells (Earth 0.81 Mkm²). Pick the broadest sustained collision; book flux, root growth,
    spreading, foundering and the 'pressure' density; the lithosphere product matters as much (123).

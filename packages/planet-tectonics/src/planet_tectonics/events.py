@@ -95,7 +95,7 @@ class EventsMixin:
         ok = small.mask[j]
         k, j = k[ok], j[ok]
         free = ~big.mask[k]
-        cover = self.p['claim_rule'] == 'coverage'
+        cover = self._merge_conservative()
         if cover:                                        # pass 143: small's crust moves whole (see _merge_shares)
             sh, free = self._merge_shares(small, k, j, free, big)
         for name in ('cont', 'thick', 'born', 'orog', 'sed', 'slab', 'therm', 'rock'):
@@ -115,7 +115,7 @@ class EventsMixin:
             big.mask[need] = True
             for name in ('cont', 'thick', 'born', 'orog', 'sed', 'slab', 'therm', 'rock'):
                 arr = getattr(big, name); arr[need] = arr[src]
-            if self.p['claim_rule'] == 'coverage':       # pass 143: the seam takes its crust from its sources
+            if cover:                                    # pass 143: the seam takes its crust from its sources
                 spread_columns(big, np.flatnonzero(need), src, g.area)
         both = ~free & small.cont[j] & big.cont[k]
         self.area_ledger['merge'] = self.area_ledger.get('merge', 0.)-float(g.area[k[both]].sum())
@@ -134,6 +134,18 @@ class EventsMixin:
         self.sed_ledger['merge'] += self.continental_sediment_volume()-vs0
         self.events.append({'t': self.t, 'kind': 'merge', 'plate': int(big.id), 'merged': int(small.id),
                             'area_mkm2': float(a_small/1e12)})
+
+
+    def _merge_conservative(self):
+        """merge_weld (pass 156, journal 215): 'shares' moves the small plate's crust whole (_merge_shares, the seam
+        by spread_columns, the hidden carry skips nodes the weld read), as claim_rule 'coverage' always does (pass 143).
+        'copy' (as built): each big node copies the nearest small node's column, so small nodes read twice are
+        duplicated, unread ones lost and the seam fill copies whole columns (seed 1001, -21 Myr: +6.3% of the small
+        plate's crust)."""
+        rule = self.p.get('merge_weld', 'copy')
+        if rule not in ('copy', 'shares'):
+            raise ValueError(f"merge_weld {rule!r}: 'copy' or 'shares'")
+        return self.p['claim_rule'] == 'coverage' or rule == 'shares'
 
 
     def _merge_shares(self, small, k, j, free, big):
@@ -174,7 +186,7 @@ class EventsMixin:
         g = self.g
         own = self.owner[self._forward_nodes(small)]
         hid = small.mask & small.cont & (own != small.id) & (own >= 0)
-        if self.p['claim_rule'] == 'coverage':         # pass 143: a hidden node the weld read has moved already
+        if self._merge_conservative():                 # pass 143: a hidden node the weld read has moved already
             hid &= ~getattr(self, '_merge_read', np.zeros(g.size, bool))
         hid = np.flatnonzero(hid)
         if not hid.size:

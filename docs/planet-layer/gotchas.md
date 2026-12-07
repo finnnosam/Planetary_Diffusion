@@ -224,6 +224,10 @@ item when the code no longer allows the trap.
 - **One control set is too narrow a band** (pass 155, journal 214). The default's own update share reached −0.174 on
   one seed's last 40 Myr in a later sweep, beyond the −0.167 band pass 139 failed 'below' on. Read the residual and
   share ranges pooled over the default-path control sets on file (`precheck-p155-below/v3_band.py`).
+- **The event-term check is one-sided** (pass 156, journal 215). A merge or hole term *above* the pooled control
+  maximum is crust made outside the physics and fails. A term below the controls' range is less crust made, often the
+  result of a conservation fix (the conservative weld left fewer gaps for hole refills). Pass 156 wrote it two-sided
+  and failed its own fix on that letter. `precheck-p156-merge/v3_terms.py` prints both sides.
 - **The basement veto counts only the subaerial cut** (pass 144, journal 201). The surface kernel also cuts normal
   oceanic crust under the sea (young ridge crest just below sea level); runs book it in `ocean_crust_eroded_m3` and,
   from pass 144, in `ocean_crust_eroded_submerged_normal_m3`. `ocean_thin_net.py` prints the reading that counts it

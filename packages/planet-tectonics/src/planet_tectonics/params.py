@@ -483,6 +483,12 @@ PARAMS = {
     # 'stack' adopted 29 Nov (defect fix; Merge Hidden Sweep sweep-20261129-105918: every veto passes, the merge entry
     # +0.006 ... +0.028 km^3/yr; terrain within the seeds' spread)
     'merge_hidden': 'stack',
+    # merge_weld (pass 156, journal 215): how the big plate's raster reads the small plate's crust in a merge. 'copy'
+    # (as built): each big node over small's territory copies the nearest small node's column; small nodes read twice
+    # are duplicated, unread ones lost, the seam fill copies whole columns, and hidden nodes the weld read are carried
+    # again (seed 1001 at -21 Myr: +6.3% of the small plate's crust, -3.5% in the merge before). 'shares': pass 143's
+    # conservative weld (events._merge_shares, spread_columns), which claim_rule 'coverage' always uses
+    'merge_weld': 'copy',
     # plate pieces (item B-b, thirty-seventh pass). A plate's world territory can fall into separate pieces (a plate
     # growing inside another cuts its host in two; overrides at trenches); with 'shared' (as built) every piece keeps
     # the plate's one Euler pole, thousands of km away: 6-13% of the surface at 0 Myr, 35-53% of all boundary and half

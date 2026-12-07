@@ -246,3 +246,42 @@ def test_a_merge_moves_the_small_plates_crust_whole_under_coverage():
 
     assert abs(out['coverage']) < 1e-6, out
     assert abs(out['nearest']) > 1e-4, out                             # the default's weld is not conservative
+
+
+def test_merge_weld_shares_conserves_under_nearest():
+    """Pass 156 (journal 215): under the default claim rule the weld copied each big node's nearest small node, so a
+    merge made or lost the small plate's crust (seed 1001: +6.3% at -21 Myr, -3.5% at -24 Myr), and small's hidden
+    nodes the weld had read were carried again. merge_weld 'shares' uses pass 143's conservative weld under 'nearest'
+    too: crust, sediment and lithified sediment are the same before and after, with an overlap band of small's crust
+    hidden under big (carried by merge_hidden 'stack')."""
+    out = {}
+    for weld in ('copy', 'shares'):
+        g = CubeSphere(64)
+        sim = PlateSim(g, seed=3, params={'claim_rule': 'nearest', 'merge_weld': weld, 'mantle': False})
+        sim.t = 0.
+        rng = np.random.default_rng(2)
+        sim.plates = []
+        for k, m in enumerate((g.xyz@AXIS >= -.3, g.xyz@AXIS < -.1)):     # a band -0.3 ... -0.1 on both plates
+            pl = Plate(100+k, g.size, AXIS, 0.)
+            pl.mask = m.copy(); pl.cont = m.copy()
+            pl.thick[:] = (30e3+10e3*rng.random(g.size)).astype(np.float32)
+            pl.sed[:] = (2e3*rng.random(g.size)).astype(np.float32)
+            pl.rock[:] = (pl.sed*rng.random(g.size)).astype(np.float32)
+            pl.born[:] = -100.; pl.therm[:] = -100.
+            sim.plates.append(pl)
+        h = np.sqrt(g.area.mean())
+        sim.plates[1].Q = fields.rotation(POLE, .37*h/g.radius)@fields.rotation(AXIS, .61*h/g.radius)
+        sim.polarity = {}
+        sim._forward_cache = {}
+        sim.compose_from_plates()
+        small = sim.plates[1]
+        hidden = small.mask & (sim.owner[sim._forward_nodes(small)] != small.id)
+        assert hidden.sum() > 50                                          # the case has hidden crust to carry
+        vol = lambda f: sum(float((g.area*getattr(q, f).astype(np.float64)*(q.mask & q.cont)).sum()) for q in sim.plates)
+        v0 = {f: vol(f) for f in ('thick', 'sed', 'rock')}
+        big = max(sim.plates, key=lambda q: (sim.owner == q.id).sum())
+        sim.merge(big, small)
+        out[weld] = {f: (vol(f)-v0[f])/v0[f] for f in v0}
+
+    assert all(abs(v) < 1e-6 for v in out['shares'].values()), out
+    assert any(abs(v) > 1e-4 for v in out['copy'].values()), out          # as built, not conservative
