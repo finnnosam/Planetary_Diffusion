@@ -224,7 +224,8 @@ def test_a_merge_moves_the_small_plates_crust_whole_under_coverage():
     out = {}
     for rule in ('nearest', 'coverage'):
         g = CubeSphere(64)
-        sim = PlateSim(g, seed=3, params={'claim_rule': rule, 'mantle': False})
+        # the 'nearest' case is the copying weld as built (merge_weld 'copy'; 'shares' is the default since pass 156)
+        sim = PlateSim(g, seed=3, params={'claim_rule': rule, 'merge_weld': 'copy', 'mantle': False})
         sim.t = 0.
         side = g.xyz@AXIS >= -.3
         rng = np.random.default_rng(2)
@@ -245,7 +246,7 @@ def test_a_merge_moves_the_small_plates_crust_whole_under_coverage():
         out[rule] = (sim.continental_volume()-v0)/v0
 
     assert abs(out['coverage']) < 1e-6, out
-    assert abs(out['nearest']) > 1e-4, out                             # the default's weld is not conservative
+    assert abs(out['nearest']) > 1e-4, out                             # the copying weld is not conservative
 
 
 def test_merge_weld_shares_conserves_under_nearest():

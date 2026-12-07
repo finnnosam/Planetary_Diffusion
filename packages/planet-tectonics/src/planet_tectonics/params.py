@@ -487,8 +487,9 @@ PARAMS = {
     # (as built): each big node over small's territory copies the nearest small node's column; small nodes read twice
     # are duplicated, unread ones lost, the seam fill copies whole columns, and hidden nodes the weld read are carried
     # again (seed 1001 at -21 Myr: +6.3% of the small plate's crust, -3.5% in the merge before). 'shares': pass 143's
-    # conservative weld (events._merge_shares, spread_columns), which claim_rule 'coverage' always uses
-    'merge_weld': 'copy',
+    # conservative weld (events._merge_shares, spread_columns), which claim_rule 'coverage' always uses. 'shares' adopted
+    # 7 Dec (defect fix; Merge Weld Sweep sweep-20261207-121816 / -131012: every veto passes, merges book 0)
+    'merge_weld': 'shares',
     # plate pieces (item B-b, thirty-seventh pass). A plate's world territory can fall into separate pieces (a plate
     # growing inside another cuts its host in two; overrides at trenches); with 'shared' (as built) every piece keeps
     # the plate's one Euler pole, thousands of km away: 6-13% of the surface at 0 Myr, 35-53% of all boundary and half
@@ -783,8 +784,10 @@ PARAMS = {
     # is water-loaded (x rho_m / (rho_m - rho_w)) where the dry result lies below the sea, so the law jumps 0.45 |dl| at
     # the shore (pass 136, journal 193: most of the land and water one more solve flips). 'below': only the part of the
     # motion below the sea is water-loaded (local isostasy with the water depth's own load): the same away from the
-    # shore, continuous across it. No number
-    'thermal_water_rule': 'whole',
+    # shore, continuous across it. No number. 'below' adopted 7 Dec (pass 156, journal 216; Merge Weld Sweep
+    # sweep-20261207-121816 / -131012 on merge_weld 'shares': every veto passes on both sets; holes -36 / -55, shore
+    # step -61 / -76 m)
+    'thermal_water_rule': 'below',
     # C at collisions (seventy-seventh pass, journal 101). 'reset' (as built, journal 78): a collision contact resets the
     # lithosphere's thermal age to 0 (L = lith_L0_km, thin and buoyant), so the thickest crust sits on the thinnest
     # lithosphere (pressure arm, 0 Myr: crust 45-55 km on L p50 105 km, 35-45 km on 134; L and crust thickness
