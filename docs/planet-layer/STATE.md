@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 7 Dec 2026, after pass 160 (journal 220; the adoption is 216; Astra's broad review is 213, the ocean review 206, Codex 192).** Rewrite this file at the end of every
+**As of 7 Dec 2026, after pass 161 (journal 221; the adoption is 216; Astra's broad review is 213, the ocean review 206, Codex 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -17,29 +17,29 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov). References: the Merge Weld Sweep's adopted arms (CLAUDE.md).
-- **Astra (213):** interiors high at a given crust (A1); roots scarce, pressure density lowers the high tail (A2);
-  node-scale relief and the shore jump (A3); opening fast (A4). Passes 150–154: the young floor follows the ridge flux.
 - **Adopted 7 Dec (214–216):** `merge_weld` 'shares' and `thermal_water_rule` 'below' (holes 145 → 109, shore step
   213 → 152 m). Suture stacking (30–60 km hidden crust onto 57–64 km) stays open (with A2).
-- **Passes 157–158 (217–218), A1:** far land's missing lowlands are height at matched crust, not the crust mix. The
-  dynamic field's excess under far land is mostly selection on its plate-blind part (+7 m on the crust-defined
-  interior); its variance makes the lowlands. Parked: the short field's amplitude under continents (not measured).
-- **Passes 159–160 (219–220):** Earth's thick-interior rest (−145 m weighted) is half CRUST1.0's thickness noise;
-  the lithosphere is not it on the median product (model C −13 m against Earth's; only SLNAAFSA passes). The model's L
-  under thick interiors has Earth's mean but neither tail (48% at the frame's cap, 1% thin; recorded). A1's remainder
-  is pass 123's "added crust stands about half Airy height".
-- **Next: pass 161, A2** (the 'pressure' density law; suture stacking; the missing 70–80 km roots), rule first.
-  **Progress check:** 157–160 changed nothing in the model; if 161 also ends without an arm built and swept, an
-  independent review falls due (tell the user). **Then:** A4's matched ridges.
+- **Passes 157–160 (217–220), A1:** far land's missing lowlands are height at matched crust, not the crust mix; not
+  the dynamic field's placement (selection), not the lithosphere (model C −13 m against Earth's, median product).
+  A1's remainder is pass 123's "added crust stands about half Airy height".
+- **Pass 161 (221), A2:** Earth's 55–65 km crust stands 1.2 km above the model's law (1.5× its equilibrium
+  densification; near uniform-density Airy). Deep Root Sweep (`sweep-20261207-154329` / `-170126`): 'uniform' ×
+  foundering at 72.04 km (the law's neutral depth), crossed. **Nothing adopted**: no arm met its prediction on both
+  sets. 'uniform' lifts the high tail (land > 4 km 0.12 → 0.23 / 0.54%, p99 +190 / +686 m) but less than frozen
+  columns promise; 72 km makes no 70 km crust: flow and erosion cap thickening first. Both options stay off.
+- **Next: pass 162, A2, evidence checkpoint** (rule first): the volume budget of crust ≥ 55 km by term (collision
+  supply, the crust flow, erosion, foundering), last 40 Myr, on the default and on arm D. The term that holds columns
+  below 65–70 km is the next arm. **Progress check:** 157–161 have not moved the target; if 162 ends without a swept
+  arm, the independent review falls due (tell the user). **Then:** A4's matched ridges.
 - **Review findings, checklist; tell the user when none is open (CLAUDE.md).** Codex (192): 1 ridges open too much:
   open (with A4). 2 land high, crossings: open (with A1, A3). 3 done (136). 4 rejected (146). 5b borrow check, 5c
   source revision: open (next tooling change). 5a, 5d done. **Ocean (206):** O1 young floor: open (with A4). O2 plate
   births and deaths ungrounded: open. O3 fixed (149). O4 ownership: 'coverage' off; oceanic crust ledger: open
   (tooling). O5 geography: with A1–A3. O6 provenance: with 5c. **Astra (213):** A1 interiors high: open (157 split it; 158–160: not the field's placement, not L; remainder 'half Airy'). A2
-  plateaus: open (161). A3 shore: done ('below' adopted, 216); crossings: open (with A1). A4 opening speed: open. A5 concentration: answered
+  plateaus: open (161 swept the density law and foundering depth, not adopted; 162 the thick crust's budget). A3 shore: done ('below' adopted, 216); crossings: open (with A1). A4 opening speed: open. A5 concentration: answered
   (Earth 0.436 masked). A6 continental area ledger residual, A7 save the loading sea level,
   A8 provenance and exporter units: open (next tooling change).
-- Sweeps: ~30 min per seed set (two arms, five borrowed). Pre-check seeds used through 1055; next 1056. Last default
+- Sweeps: ~30 min per seed set (two arms, five borrowed). Pre-check seeds used through 1055; next 1056. Sweeps of four arms: ~1:20 per seed set. Last default
   change: 7 Dec (`merge_weld` 'shares', `thermal_water_rule` 'below'). Data restored 5 Dec (198 §5). Independent review: Astra's ocean
   review, 5 Dec; Astra's broad review, 6 Dec (213); next due by ~pass 170 or on a stall.
 
@@ -74,9 +74,9 @@ marked † are pass 132's and not re-read.
 | shore step (median height jump across a land–water edge) | 152 m (213) | 132 m | close |
 | water 0–200 m deep, % of water | 6.4 (5.2) | 6.8 | close |
 | land median above sea, 0 Myr (`three_factor`) | 483 m (499); 2001–2006: 452 (473) | 380 m | **middle high** |
-| land p99, m ° ; top 1% of the surface on the datum, 0 Myr (`hyps`) † | 3,066 ° ; 2,458 m | 4,680 ; 2,461 m | top short ° |
-| land above 4 km, % of land; largest connected area above 4 km ° | 0.15; 0.08 Mkm² | 1.90; 2.10 Mkm² | no plateaus |
-| median height of continent at 60–65 km total crust, 1° cells ° | 2,855 m | 4,023 m | thick crust stands low |
+| land p99 above sea, window (`hightail`, pass 161); top 1% of the surface on the datum, 0 Myr (`hyps`) † | 2,752 m (2001–2006: 2,771); 2,458 m | 4,680; 2,461 m | top short |
+| land above 4 km, % of land; largest connected area above 4 km (window, pass 161) | 0.12; 0.064 Mkm² | 1.90; 2.10 Mkm² | no plateaus |
+| crystalline crust 60–65 km, mean height above sea; crust ≥ 65 / ≥ 70 km, Mkm² (0 Myr, pass 161) | 2,724 m; 0.27 / 0 | 3,880 m; 1.64 / 0.70 | thick crust low, no roots |
 | crust ≥ 30 km below the datum, share (diagnostic, window; pass 115) † | 0.219 | 0.112 | low tail |
 | continental crust area / median thickness ° | 39.5% / 37.3 km | 38.4% / 37.0 km | good |
 | ocean floor production (plate pieces T4, −100 … 0 Myr) ; floor < 10 Myr at 0 Myr, median | 4.94 (5.17) km²/yr; floor < 10 Myr 47.5 (pass 154, not re-read) | 3.37; 29.9 | renews too fast |
@@ -94,9 +94,9 @@ marked † are pass 132's and not re-read.
 2. **Rough coastlines and missing inland lowlands.** 209 sub-sea basins (Earth 32), not the conversion's (107). The
    thermal water loading jumps 0.45 |dl| at the shore (136); 'below' cuts the shore step 40–80 m and holes by
    50–75 (137–139, 155, 156; adopted 7 Dec: holes 145 → 109, shore step 213 → 152 m). Lone specks are the island excess's material (138). Sliding boundaries alias (140); 'coverage' off.
-3. **Plateaus: thick crust stands low and the thickest roots are missing.** More 60–65 km crust than Earth, 1.2 km
-   lower; no 70–80 km cells (Earth 0.81 Mkm²). Pick the broadest sustained collision; book flux, root growth,
-   spreading, foundering and the 'pressure' density; the lithosphere product matters as much (123).
+3. **Plateaus: thick crust stands low and the thickest roots are missing.** 55–65 km crust 1.0 km below Earth's,
+   all in the law (Earth stands near uniform Airy, 161); no crust ≥ 70 km (Earth 0.70 Mkm²). Neither 'uniform' nor
+   foundering at 72 km fixes it in a run (161): flow and erosion cap thickening first; their budget is next (162).
 4. **The ocean basin.** Ridges open 1.5–1.9× Earth's (147, 206), by length and speed on the generated geometry,
    not the speed law's input scale (154). Floor over 180 Myr too; transforms reset 2.2–2.9 Mkm² (140); the deep
    floor too smooth within age.

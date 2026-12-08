@@ -299,6 +299,10 @@ item when the code no longer allows the trap.
   frozen columns the plate widens the height spread. In a run, local Airy lowers the belts, erosion falls by two thirds,
   the crust thickens and the land's middle rises (seed 1033). Erosion, the collapse flow and the plate were fitted
   together: read an elevation-rule arm with its erosion feedback, on a full-length run.
+- **An area deficit does not name its sink** (pass 161, journal 221). The model's lack of crust ≥ 65 km sat right at
+  the 65 km foundering depth, but moving the depth to 72 km made no 70 km crust: flow and erosion cap thickening
+  first. Before an arm moves a bound, check that the bound is reached (book the column's terms at the thick nodes).
+  Likewise, standing thick crust higher (uniform density) made less of it: it wears and flows away faster.
 - **Never substitute patchwork thickness under a flexed plate** (pass 123, journal 175 §3 Q4). Independent points put
   into isolated cells of CRUST1.0's field become narrow loads the plate holds up at nearly their full extra thickness
   (D −2,142 m on the points against +628 locally). Substitute continuous maps over whole regions, or read locally.
