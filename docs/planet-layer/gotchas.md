@@ -303,6 +303,12 @@ item when the code no longer allows the trap.
   the 65 km foundering depth, but moving the depth to 72 km made no 70 km crust: flow and erosion cap thickening
   first. Before an arm moves a bound, check that the bound is reached (book the column's terms at the thick nodes).
   Likewise, standing thick crust higher (uniform density) made less of it: it wears and flows away faster.
+- **Vary only the dynamic field's random remainder before attributing a basin** (journal 222, G4). 80.7% of the field's
+  target power is random, and zeroing the field switches land and water over ~10% of the globe. Before reading a
+  lowland or basin's history as tectonic, redraw only that remainder (slabs, hotspots and the start held fixed) and
+  check whether the basin survives.
+- **Run the sampling and product checks in the same pass as the first attribution** (journal 222, G6): passes
+  157–160 took four passes to rule out selection and a single-product reading.
 - **Never substitute patchwork thickness under a flexed plate** (pass 123, journal 175 §3 Q4). Independent points put
   into isolated cells of CRUST1.0's field become narrow loads the plate holds up at nearly their full extra thickness
   (D −2,142 m on the points against +628 locally). Substitute continuous maps over whole regions, or read locally.
