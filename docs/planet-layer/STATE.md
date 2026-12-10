@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**As of 7 Dec 2026, after pass 161 and the GPT-6 tectonics review (journals 221–222; the adoption is 216; Astra's broad review is 213, the ocean review 206, Codex 192).** Rewrite this file at the end of every
+**As of 9 Dec 2026, after pass 162 (journal 223; the GPT-6 tectonics review is 222; the adoption is 216; Astra's broad review is 213, the ocean review 206, Codex 192).** Rewrite this file at the end of every
 pass so it is true; keep it under ~120 lines. The full STATE as it stood after pass 110 is in
 `archive/STATE-2026-11-26-pass110.md`; the traps are in `gotchas.md`.
 
@@ -17,26 +17,27 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - **Nothing is running.** Focus stays on the plate stage (user, 27 Nov). References: the Merge Weld Sweep's adopted arms (CLAUDE.md).
-- **Passes 157–160 (217–220), A1:** far land's lowlands are missing by height at matched crust; not the dynamic
-  field's placement, not the lithosphere. Remainder: pass 123's "added crust stands about half Airy height".
-- **Pass 161 (221), A2:** Earth's 55–65 km crust stands near uniform-density Airy, 1.2 km above the model's law. Deep
-  Root Sweep ('uniform' × foundering at 72.04 km; `sweep-20261207-154329` / `-170126`): **nothing adopted**.
-  'uniform' lifts land > 4 km 0.12 → 0.23 / 0.54% (short on development); 72 km makes no 70 km crust. Both off.
-- **Next: pass 162, A2, evidence checkpoint** (rule first): follow the thick belts (crust ≥ 55 km, carried with their
-  plate through remaps and merges), last 60 Myr, on the default and Deep Root arm D, with pass 134's sweep as the
-  roots-kept case. Book delivery, flow out, erosion, foundering and transfer losses per belt; read removal against
-  height. The named term is the next arm. **Then:** A1's interior basin sediment budget (G3); A4's matched ridges.
-  **Progress check:** 157–161 have not moved the target; the GPT-6 review (222) is the independent read for this
-  stall. Next review due by ~pass 175, or if 162–164 adopt nothing.
+- **Passes 157–161 (217–221):** A1, far land's lowlands are missing by height at matched crust (remainder: pass 123's
+  "half Airy"). A2, Deep Root Sweep (`sweep-20261207-154329` / `-170126`): 'uniform' and 72.04 km built, not adopted.
+- **Pass 162 (223), A2, belt budget** (`precheck-p162-belts/`; every stage of every step booked on replays, default,
+  D and 'local'): crust flow removes 0.98 of the excess above 65 km, with a ~1 Myr time constant on every arm and seed;
+  standing roots are about one step of collision delivery and follow it seed by seed. Erosion trims the surface above
+  ~3 km but takes ~0 of the roots. Flow named (height clause 1.503×, thin).
+- **Next: pass 163, A2** (rule first): the flow's strength in thick crust. Either a transient geotherm (thickened crust
+  relaxes to the steady geotherm over its conductive time; the steady one is the code's own "upper bound") or a dry
+  lower crust (dry anorthite / mafic granulite, the 'uniform' arm's premise), whichever Earth's evidence founds better.
+  Build it and sweep it against the default, both seed sets. **Then:** A1's interior basin sediment budget (G3); A4's
+  matched ridges. **Progress check:** 157–162 have not moved the target. Next review due by ~pass 175, or if 162–164
+  adopt nothing.
 - **Review findings, checklist; tell the user when none is open (CLAUDE.md).** Codex (192): 1 ridges open too much:
   open (with A4). 2 land high, crossings: open (with A1, A3). 3 done (136). 4 rejected (146). 5b borrow check, 5c
   source revision: open (next tooling change). 5a, 5d done. **Ocean (206):** O1 young floor: open (with A4). O2 plate
   births and deaths ungrounded: open. O3 fixed (149). O4 ownership: 'coverage' off; oceanic crust ledger: open
   (tooling). O5 geography: with A1–A3. O6 provenance: with 5c. **Astra (213):** A1 interiors high: open (157 split it; 158–160: not the field's placement, not L; remainder 'half Airy'). A2
-  plateaus: open (161 swept the density law and foundering depth, not adopted; 162 the thick crust's budget). A3 shore: done ('below' adopted, 216); crossings: open (with A1). A4 opening speed: open. A5 concentration: answered
+  plateaus: open (161 density law, foundering depth: not adopted; 162: crust flow removes the roots; 163 its strength). A3 shore: done ('below' adopted, 216); crossings: open (with A1). A4 opening speed: open. A5 concentration: answered
   (Earth 0.436 masked). A6 continental area ledger residual, A7 save the loading sea level,
-  A8 provenance and exporter units: open (next tooling change). **GPT-6 (222):** G1 root buoyancy, G2 belt
-  budget: open (162). G3 connected lowlands, interior sediment: open (after 162; measures at the next tooling change).
+  A8 provenance and exporter units: open (next tooling change). **GPT-6 (222):** G1 root buoyancy: open (163).
+  G2 belt budget: answered (162: flow removes the roots, erosion trims the high surface). G3 connected lowlands, interior sediment: open (after 163; measures at the next tooling change).
   G4 dynamic topography: answered (kept; random part an assumption, audit; remainder test, gotchas). G5 provenance:
   with A8. G6 history: noted.
 - Sweeps: ~30 min per seed set (two arms, five borrowed), ~1:20 for four arms. Pre-check seeds used through 1055;
@@ -93,8 +94,9 @@ marked † are pass 132's and not re-read.
 2. **Rough coastlines.** 209 sub-sea basins (Earth 32); 'below' adopted (holes 145 → 109, shore step 213 → 152 m);
    lone specks are the island excess's material (138); sliding boundaries alias (140); 'coverage' off.
 3. **Plateaus: thick crust stands low and the thickest roots are missing.** 55–65 km crust 1.0 km below Earth's, in
-   the law (161); no crust ≥ 70 km (Earth 0.70 Mkm²). Roots and high land trade off in runs (134 kept roots, no high
-   land; 161 'uniform' the reverse; 222): the belts' delivery and removal budget is next (162).
+   the law (161); no crust ≥ 70 km (Earth 0.70 Mkm²). The steady-geotherm crust flow removes the excess above 65 km
+   within ~1 Myr (162; roots = one step of collision delivery); erosion trims land above ~3 km. Next: the flow's
+   strength in thick crust (163).
 4. **The ocean basin.** Ridges open 1.5–1.9× Earth's (147, 206), by length and speed on the generated geometry,
    not the speed law's input scale (154). Floor over 180 Myr too; transforms reset 2.2–2.9 Mkm² (140); the deep
    floor too smooth within age.

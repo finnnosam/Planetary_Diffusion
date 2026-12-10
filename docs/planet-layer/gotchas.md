@@ -307,6 +307,13 @@ item when the code no longer allows the trap.
   target power is random, and zeroing the field switches land and water over ~10% of the globe. Before reading a
   lowland or basin's history as tectonic, redraw only that remainder (slabs, hotspots and the start held fixed) and
   check whether the basin survives.
+- **Thick crust at a step's read is not thick crust at the snapshot** (pass 162, journal 223). The collision volume
+  enters the plate rasters at the end of a step, and the next step's flow removes most of it within that step (time
+  constant ~1 Myr above 65 km). So crust ≥ 65 km at the read (0.44 Mkm²) is more than twice the snapshot's (0.18).
+  Say which one a number is.
+- **Book a step's stage by the world's change around the call, not by its return value** (pass 162). `_rift` fills
+  opened gaps in `world['thick']` in place, `_sediment_basins_to_continent` thickens converted nodes in place, and
+  `crust_flow.flow` changes its input array. Copy before the call, and check that the stage sum reproduces the world.
 - **Run the sampling and product checks in the same pass as the first attribution** (journal 222, G6): passes
   157–160 took four passes to rule out selection and a single-product reading.
 - **Never substitute patchwork thickness under a flexed plate** (pass 123, journal 175 §3 Q4). Independent points put
