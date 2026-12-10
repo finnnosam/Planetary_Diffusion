@@ -49,7 +49,7 @@ PLANET_TESTS = ('test_shelf', 'test_plates', 'test_contour_lengths', 'test_spher
                 'test_water_load', 'test_sediment_rock', 'test_crust_ledger_series', 'test_start_cover', 'test_marine_diffusion',
                 'test_borrow_control', 'test_return_transfer', 'test_remap_tent', 'test_rift_area', 'test_return_material', 'test_therm_read',
                 'test_geography', 'test_parallel_kernels', 'test_kernel_column', 'test_sea_level_read',
-                'test_dock_spread', 'test_ownership')
+                'test_dock_spread', 'test_ownership', 'test_flow_geotherm')
 # the tests run on TEST_WORKERS pytest-xdist workers, one test at a time each (journal 154: 6 min -> 1.5 min on 8;
 # 14 were slower), each worker's parallel kernels on TEST_THREADS threads; without pytest-xdist installed they run in
 # one process as before

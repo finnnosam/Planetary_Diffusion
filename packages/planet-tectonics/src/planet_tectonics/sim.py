@@ -45,6 +45,11 @@ from planet_tectonics.motion import MotionMixin
 from planet_tectonics.events import EventsMixin
 
 
+def _ratio(new, old):
+    """new / old where old > 0, else 1 (a node's share of a column follows the column)."""
+    return np.where(old > 0, np.clip(new, 0., None)/np.where(old > 0, old, 1.), 1.)
+
+
 class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMixin, EventsMixin):
     """Plates on a planet_grid.sphere_graph.CubeSphere (n = 217 for 46 km)."""
 
@@ -150,6 +155,9 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
                 th = th1
             T -= h
         dthick = th-before+rift_dthick
+        transient = p['flow_geotherm'] == 'transient'
+        if transient:                                    # flow_geotherm: flowing crust keeps its node's cold share
+            cold = w['cold']*_ratio(th+rift_dthick, before)
         thin = w['cont'] & (rift_dthick < 0) & (before > 0)
         if thin.any():                                   # C: uniform stretching thins the lithosphere with the crust
             ratio = np.clip((before[thin]+rift_dthick[thin])/before[thin], 0., 1.)
@@ -158,6 +166,8 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         th = th+rift_dthick
         dsed = np.zeros(g.size)
         sub = self._subduction_thickening()
+        if transient:                                    # margin shortening thickens cold (pure shear)
+            cold = cold+np.where(w['cont'], np.maximum(sub, 0.), 0.)
         if p['belt_lithosphere'] == 'shorten':
             # C (journal 105): the crust margin shortening adds to the arc belt thickens its lithosphere by pure shear,
             # L -> L (T + dT) / T (bounded at the frame's top), as collisions do; those nodes are not reset this step
@@ -194,10 +204,20 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
             self.new_continent = arc
         else:
             self.new_continent = np.zeros(g.size, bool)
+        if transient:                                    # a foundered root takes its cold part with it
+            cold = np.minimum(cold, th)
         if p['erosion']:
             e_cont, dsed = self._erode(th)
             dthick = dthick+e_cont
+            if transient:                                # eroding crust keeps its node's cold share
+                cold = cold*_ratio(th+e_cont, th)
             th = th+e_cont
+        dcold = None
+        if transient:                                    # conduction warms it: the lithosphere's slowest mode
+            tau = (crust_flow.lith_km(self)*1e3)**2/(np.pi**2*p['flow_kappa_thermal_m2_s'])/(3.15576e7*1e6)
+            cold = np.where(w['cont'], np.clip(cold*np.exp(-dt/tau), 0., th), 0.)
+            dcold = cold-w['cold']
+            w['cold'] = cold
         w['thick'] = th
         if p['pelagic_m_myr'] > 0:
             pel = np.where(w['cont'], 0., p['pelagic_m_myr']*dt)
@@ -216,7 +236,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
             r = np.maximum(r, sed-loose_cap(w['cont'], p))
             drock = r-r0
             w['rock'] = r
-        self._update_rasters(dthick, idx, dsed, drock)
+        self._update_rasters(dthick, idx, dsed, drock, **({} if dcold is None else {'dcold': dcold}))
         if p['backarc_extension']:
             self._backarc_strips()
         self.plates = [pl for pl in self.plates if pl.mask.any()]
@@ -292,6 +312,8 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
                 'tectonic_thickening_m': getattr(self, 'tectonic', np.zeros(self.g.size)).astype(np.float32)}
         if self.p['sediment_rock'] != 'none':           # the sediment's lithified part, solid m
             out['sediment_rock_m'] = w['rock'].astype(np.float32)
+        if self.p['flow_geotherm'] == 'transient':      # the thickening not yet warmed, at the step's end
+            out['cold_m'] = w['cold'].astype(np.float32)
         fl = self.mantle.flow if self.mantle is not None else None
         if fl is None and self.mantle is not None and self.mantle.wet_loaded:     # 'measured'
             out['dynamic_topography_air_m'] = self.mantle.topography(self.t).astype(np.float32)   # no water factor

@@ -19,6 +19,7 @@ class Plate:
         self.sed = np.zeros(size, np.float32)            # sediment, m (on continental crust too with continental_sediment)
         self.rock = np.zeros(size, np.float32)           # the sediment's lithified part, solid m (<= sed; sediment_rock)
         self.slab = np.zeros(size, np.float32)           # underthrust convergence beside this plate's overriding edge, km
+        self.cold = np.zeros(size, np.float32)           # thickening not yet warmed to the steady geotherm, m (flow_geotherm)
 
     def omega(self, radius):
         """Angular velocity vector, rad/yr."""

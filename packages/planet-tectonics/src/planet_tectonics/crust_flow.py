@@ -58,6 +58,7 @@ YEAR_S = 3.15576e7
 T_AXIS_KM = np.arange(10., 100.5, 1.)
 L_AXIS_KM = np.arange(40., 320.5, 5.)
 LOGS_AXIS = np.arange(-6., -.49, .25)
+G_AXIS = np.linspace(.40, 1., 13)               # flow_geotherm 'transient': (T - cold) / T, the column's thermal share
 NPTS = 200
 
 
@@ -121,6 +122,71 @@ def _flux_table(T_ax, L_ax, logS_ax, share, A1, A2, k_c, k_m, t0, tl, law1, law2
     return out
 
 
+@njit(cache=True, parallel=True)
+def _flux_table_g(T_ax, L_ax, logS_ax, G_ax, share, A1, A2, k_c, k_m, t0, tl, law1, law2, rho_c, g, mode, npts):
+    """_flux_table with a fourth axis (flow_geotherm 'transient'): the column of crust T over lithosphere L carries the
+    steady geotherm of the column it was before pure-shear thickening, crust T gc over lithosphere L gc (gc on G_ax),
+    stretched to T: the temperature at depth z is that column's at z gc. Returns (T, L, G, S)."""
+    out = np.empty((T_ax.shape[0], L_ax.shape[0], G_ax.shape[0], logS_ax.shape[0]))
+    for it in prange(T_ax.shape[0]):
+        d = np.empty(npts)
+        c = np.empty(npts)
+        nn = np.empty(npts)
+        gam = np.empty(npts)
+        T = T_ax[it]*1e3
+        for il in range(L_ax.shape[0]):
+            for ig in range(G_ax.shape[0]):
+                gc = G_ax[ig]
+                Tg = T*gc
+                L = max(L_ax[il]*1e3*gc, Tg+10e3)
+                Tf = Tg*(1.-share)
+                q0a = A1*Tf+A2*(Tg-Tf)
+                a = t0+q0a*Tf/k_c-A1*Tf*Tf/(2.*k_c)+(q0a-A1*Tf)*(Tg-Tf)/k_c-A2*(Tg-Tf)**2/(2.*k_c)
+                b = Tg/k_c
+                qm = (tl-a)/(b+(L-Tg)/k_m)
+                q0 = qm+q0a
+                for i in range(npts):
+                    z = (i+.5)/npts*T
+                    d[i] = z
+                    zz = z*gc
+                    if zz < Tf:
+                        temp = t0+q0*zz/k_c-A1*zz*zz/(2.*k_c)
+                        A, n, Q = law1[0], law1[1], law1[2]
+                    else:
+                        temp = t0+q0*Tf/k_c-A1*Tf*Tf/(2.*k_c)+(q0-A1*Tf)*(zz-Tf)/k_c-A2*(zz-Tf)**2/(2.*k_c)
+                        A, n, Q = law2[0], law2[1], law2[2]
+                    temp = min(temp, tl)
+                    c[i] = 3.**((n+1.)/2.)*A*np.exp(-Q/(R_GAS*(temp+273.15)))
+                    nn[i] = n
+                w = T/npts
+                for js in range(logS_ax.shape[0]):
+                    G = rho_c*g*10.**logS_ax[js]/1e6
+                    if mode == 1:
+                        lo = 0.
+                        hi = T
+                        for _ in range(40):
+                            mid = .5*(lo+hi)
+                            s = 0.
+                            for i in range(npts):
+                                tau = G*(d[i]-mid)
+                                s += c[i]*np.sign(tau)*np.abs(tau)**nn[i]
+                            if s > 0.:
+                                lo = mid
+                            else:
+                                hi = mid
+                        d0 = .5*(lo+hi)
+                    else:
+                        d0 = 0.
+                    q = 0.
+                    for i in range(npts):
+                        tau = G*(d[i]-d0)
+                        gam[i] = c[i]*np.sign(tau)*np.abs(tau)**nn[i]
+                        q += d[i]*gam[i]*w
+                    q = abs(q)*YEAR_S
+                    out[it, il, ig, js] = np.log10(max(q, 1e-300))
+    return out
+
+
 def moho_state(T_m, L_m, p):
     """(Moho heat flux, surface heat flux in W/m^2, Moho temperature in C) of the steady geotherm _flux_table uses, for
     crust T_m (m) over lithosphere L_m (m; at least T_m + 10 km)."""
@@ -177,6 +243,31 @@ def _publish_flux_table(path, table):
         if temp is not None:
             with suppress(OSError):
                 temp.unlink()
+
+
+def flux_table_g(p, mode):
+    """flow_geotherm 'transient': the (T, L, G, S) table for mode 'channel' or 'sheet' (cached as flux_table)."""
+    mode = {'channel': 1, 'sheet': 0}[mode]
+    axes = (T_AXIS_KM, L_AXIS_KM, LOGS_AXIS, G_AXIS)
+    gravity = 9.81
+    key = ('g', _FLUX_TABLE_VERSION, mode, NPTS, R_GAS, YEAR_S, gravity,
+           tuple((ax.dtype.str, ax.tobytes()) for ax in axes), p['lower_crust_share'], p['flow_heat_upper_w_m3'],
+           p['flow_heat_lower_w_m3'], p['flow_k_crust'], p['flow_k_mantle'], p['flow_t_surface_c'], p['flow_t_lab_c'],
+           tuple(p['flow_law_upper']), tuple(p['flow_law_lower']), p['rho_crust'])
+    if key not in _TABLES:
+        digest = hashlib.sha256(repr((key, _flux_runtime())).encode('utf-8')).hexdigest()
+        path = OUTPUTS/'cache'/'crust-flow'/f'{digest}.npy'
+        shape = (T_AXIS_KM.size, L_AXIS_KM.size, G_AXIS.size, LOGS_AXIS.size)
+        table = _load_flux_table(path, shape)
+        if table is None:
+            table = _flux_table_g(T_AXIS_KM, L_AXIS_KM, LOGS_AXIS, G_AXIS, p['lower_crust_share'],
+                                  p['flow_heat_upper_w_m3'], p['flow_heat_lower_w_m3'], p['flow_k_crust'],
+                                  p['flow_k_mantle'], p['flow_t_surface_c'], p['flow_t_lab_c'],
+                                  np.array(p['flow_law_upper'], np.float64), np.array(p['flow_law_lower'], np.float64),
+                                  p['rho_crust'], gravity, mode, NPTS)
+            _publish_flux_table(path, table)
+        _TABLES[key] = table
+    return _TABLES[key]
 
 
 def flux_table(p, mode=None):
@@ -236,6 +327,36 @@ def _interp_at_l(tab, T_ax, S_ax, T, logS, j, fj):
                 wc = fk if cc else 1.-fk
                 v += wa*wb*wc*tab[i+a, j+b, k+cc]
     return v
+
+
+@njit(cache=True, inline='always')
+def _interp_g(tab, T_ax, S_ax, G_ax, T, logS, j, fj, gv):
+    """_interp_at_l on a (T, L, G, S) table, linear in G too (gv clamped to the axis)."""
+    m, fm = _idx(G_ax, gv)
+    i, fi = _idx(T_ax, T)
+    k, fk = _idx(S_ax, logS)
+    v = 0.
+    for a in range(2):
+        wa = fi if a else 1.-fi
+        for b in range(2):
+            wb = fj if b else 1.-fj
+            for e in range(2):
+                we = fm if e else 1.-fm
+                for cc in range(2):
+                    wc = fk if cc else 1.-fk
+                    v += wa*wb*we*wc*tab[i+a, j+b, m+e, k+cc]
+    return v
+
+
+@njit(cache=True, inline='always')
+def _edge_k_g(ti, tj, d, tb, T_ax, S_ax, G_ax, airy, smin, j, fj, gv):
+    """_edge_k_at_l with the edge's thermal share gv (flow_geotherm 'transient')."""
+    grad = abs(tj-ti)/d
+    S = airy*grad
+    Tm = .5*(ti+tj)/1e3
+    if S > smin:
+        return 10.**_interp_g(tb, T_ax, S_ax, G_ax, Tm, np.log10(S), j, fj, gv)/grad
+    return 10.**_interp_g(tb, T_ax, S_ax, G_ax, Tm, S_ax[0], j, fj, gv)/(smin/airy)*(S/smin)**2
 
 
 @njit(cache=True)
@@ -405,6 +526,92 @@ def hot_subcycle(th, hot, hot_nodes, L_km, nbr, dist, axis, cell_area, tab, T_ax
     return out, steps
 
 
+@njit(cache=True, parallel=True)
+def edge_kappa_g(th, gn, domain, nbr, dist, axis, tab, tab_pinned, pinned, use_pinned, T_ax, S_ax, G_ax, airy, k_normal,
+                 k_max, rev, lith):
+    """edge_kappa for flow_geotherm 'transient': each edge reads the (T, L, G, S) table at its mean thermal share
+    (gn per node). Same symmetry, counts and bit-identity at any thread count."""
+    n = th.shape[0]
+    K = np.zeros(nbr.shape)
+    kmax = 0.
+    capped = 0
+    counted = 0
+    smin = 10.**S_ax[0]
+    for i in prange(n):
+        if not domain[i]:
+            continue
+        for kk in range(nbr.shape[1]):
+            j = nbr[i, kk]
+            if j < 0 or not axis[i, kk] or not domain[j]:
+                continue
+            if j < i or rev[i, kk] < 0:
+                continue
+            tb = tab
+            if use_pinned and (pinned[i] or pinned[j]):
+                tb = tab_pinned
+            kf = _edge_k_g(th[i], th[j], dist[i, kk], tb, T_ax, S_ax, G_ax, airy, smin, lith[0][i, kk], lith[1][i, kk],
+                           .5*(gn[i]+gn[j]))
+            counted += 1
+            if kf >= k_max:
+                kf = k_max
+                capped += 1
+            K[i, kk] = k_normal+kf
+            K[j, rev[i, kk]] = K[i, kk]
+            kmax = max(kmax, K[i, kk])
+    return K, kmax, capped, counted
+
+
+@njit(cache=True)
+def hot_subcycle_g(th, gn, hot, hot_nodes, nbr, dist, axis, cell_area, tab, T_ax, S_ax, G_ax, airy, k_normal, k_max,
+                   pinned, tab_pinned, use_pinned, h_total, bound, rev, lith):
+    """hot_subcycle for flow_geotherm 'transient' (gn: each node's thermal share, fixed over the step)."""
+    smin = 10.**S_ax[0]
+    K = np.zeros(nbr.shape)
+    rem = h_total
+    steps = 0
+    out = th.copy()
+    while rem > 0.:
+        kmax = 0.
+        for ii in range(hot_nodes.shape[0]):
+            i = hot_nodes[ii]
+            for kk in range(nbr.shape[1]):
+                if not hot[i, kk]:
+                    continue
+                j = nbr[i, kk]
+                if j < i:
+                    continue
+                tb = tab
+                if use_pinned and (pinned[i] or pinned[j]):
+                    tb = tab_pinned
+                kf = _edge_k_g(out[i], out[j], dist[i, kk], tb, T_ax, S_ax, G_ax, airy, smin, lith[0][i, kk],
+                               lith[1][i, kk], .5*(gn[i]+gn[j]))
+                if kf > k_max:
+                    kf = k_max
+                K[i, kk] = k_normal+kf
+                K[j, rev[i, kk]] = K[i, kk]
+                if K[i, kk] > kmax:
+                    kmax = K[i, kk]
+        if kmax <= 0.:
+            break
+        h = min(rem, .9/(kmax*bound))
+        new = np.empty(hot_nodes.shape[0])
+        for ii in range(hot_nodes.shape[0]):
+            i = hot_nodes[ii]
+            s = 0.
+            for kk in range(nbr.shape[1]):
+                if not hot[i, kk]:
+                    continue
+                j = nbr[i, kk]
+                d = dist[i, kk]
+                s += K[i, kk]*(out[j]-out[i])/d*(np.sqrt(cell_area[i]*cell_area[j])/d)
+            new[ii] = out[i]+h*s/cell_area[i]
+        for ii in range(hot_nodes.shape[0]):
+            out[hot_nodes[ii]] = new[ii]
+        rem -= h
+        steps += 1
+    return out, steps
+
+
 def lith_km(sim):
     """L (km) per node from C's thermal age; the frame's reference where C is off or the age is unknown."""
     from planet_tectonics.lithosphere import frame, thickness_km
@@ -455,10 +662,20 @@ def flow(sim, th, dt_myr):
         sim._flow_rev = reverse_index(g.nbr)
     rev = sim._flow_rev
     lith = _edge_lithosphere(L, w['cont'], g.nbr, g.axis, rev, L_AXIS_KM)
+    gn = None
+    if p['flow_geotherm'] == 'transient':            # each node's thermal share (T - cold) / T, fixed over the step
+        gn = np.clip(1.-w['cold']/np.maximum(th, 1.), G_AXIS[0], 1.)
+        tab = flux_table_g(p, 'sheet' if p['crust_flow_rule'] in ('rey', 'sheet') else 'channel')
+        tp = flux_table_g(p, 'channel') if use_p else tab
     while T > 0:
-        K, kmax, capped, counted = edge_kappa(th, w['cont'], L, g.nbr, g.dist, g.axis, tab, T_AXIS_KM, L_AXIS_KM,
-                                              LOGS_AXIS, airy, p['crust_kappa_normal_m2_yr'], p['flow_kappa_max_m2_yr'],
-                                              pinned, tab_p, rev, lith)
+        if gn is None:
+            K, kmax, capped, counted = edge_kappa(th, w['cont'], L, g.nbr, g.dist, g.axis, tab, T_AXIS_KM, L_AXIS_KM,
+                                                  LOGS_AXIS, airy, p['crust_kappa_normal_m2_yr'], p['flow_kappa_max_m2_yr'],
+                                                  pinned, tab_p, rev, lith)
+        else:
+            K, kmax, capped, counted = edge_kappa_g(th, gn, w['cont'], g.nbr, g.dist, g.axis, tab, tp, pin, use_p,
+                                                    T_AXIS_KM, LOGS_AXIS, G_AXIS, airy, p['crust_kappa_normal_m2_yr'],
+                                                    p['flow_kappa_max_m2_yr'], rev, lith)
         if kmax <= 0:
             break
         # operator split (numerical): edges above k_split take their own substeps; the rest one step of h
@@ -466,9 +683,14 @@ def flow(sim, th, dt_myr):
         h = min(T, .9/(min(kmax, k_split)*sim.bound), p['flow_split_step_myr']*1e6)
         if hot.any():
             hn = np.flatnonzero(hot.any(1))
-            th, inner = hot_subcycle(th, hot, hn, L, g.nbr, g.dist, g.axis, g.area, tab, T_AXIS_KM, L_AXIS_KM, LOGS_AXIS,
-                                     airy, p['crust_kappa_normal_m2_yr'], p['flow_kappa_max_m2_yr'], pin, tp, use_p, h,
-                                     sim.bound, rev, lith)
+            if gn is None:
+                th, inner = hot_subcycle(th, hot, hn, L, g.nbr, g.dist, g.axis, g.area, tab, T_AXIS_KM, L_AXIS_KM,
+                                         LOGS_AXIS, airy, p['crust_kappa_normal_m2_yr'], p['flow_kappa_max_m2_yr'], pin, tp,
+                                         use_p, h, sim.bound, rev, lith)
+            else:
+                th, inner = hot_subcycle_g(th, gn, hot, hn, g.nbr, g.dist, g.axis, g.area, tab, T_AXIS_KM, LOGS_AXIS,
+                                           G_AXIS, airy, p['crust_kappa_normal_m2_yr'], p['flow_kappa_max_m2_yr'], pin,
+                                           tp, use_p, h, sim.bound, rev, lith)
             tot['crust_flow_substeps'] = tot.get('crust_flow_substeps', 0.)+float(inner)
             K = np.where(hot, 0., K)
         th = diffuse_edges(th, w['cont'], K, h, g.nbr, g.dist, g.axis, g.area)

@@ -264,7 +264,7 @@ def trace_cut(cut, pred, s, e, nbr, axis):
         i = j
 
 
-def spread_columns(pl, dst, src, area, names=('thick', 'sed', 'rock')):
+def spread_columns(pl, dst, src, area, names=('thick', 'sed', 'rock', 'cold')):
     """claim_rule 'coverage' (pass 143, journal 200): refilled nodes `dst` that copied a continental node `src` take
     their crust from it. Each continental source's column (thickness, sediment, lithified sediment: volumes per area)
     is spread evenly over the source and every node filled from it, so the plate's volumes are unchanged. Under

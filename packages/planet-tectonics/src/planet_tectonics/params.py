@@ -573,6 +573,16 @@ PARAMS = {
     # numerical: edges above flow_kappa_split_m2_yr take their own substeps inside steps of at most flow_split_step_myr
     # (crust_flow.hot_subcycle; on a bumpy n = 217 state as close to a 10x finer explicit run as the plain explicit step)
     'flow_kappa_split_m2_yr': 2e3, 'flow_split_step_myr': .1,
+    # flow_geotherm (pass 163, journal 224): the temperature the crust flow reads. 'steady' (as built): the steady
+    # geotherm of the column's T and L, which crust_flow's own note calls the upper bound. 'transient': thickening by
+    # shortening stretches the column's geotherm (pure shear: the rock keeps its temperature as it is carried down;
+    # England & Thompson 1984), and the column warms back to the steady geotherm by conduction. Each continental node
+    # carries `cold` (m, 0 <= cold <= T): the thickness collision volume and margin shortening added that has not yet
+    # warmed; the flow reads the steady geotherm of the column before that thickening (crust T - cold, lithosphere
+    # L (T - cold) / T) stretched to T. cold decays as exp(-t / tau), tau = L^2 / (pi^2 kappa_thermal), the slowest
+    # conductive mode of the lithosphere with fixed surface and base (L from C; ~70 Myr at 150 km); kappa_thermal
+    # 1e-6 m^2/s (Turcotte & Schubert). Crust flowing or eroding keeps its node's cold share. Built, off until its sweep
+    'flow_geotherm': 'steady', 'flow_kappa_thermal_m2_s': 1e-6,
     # collapse past the continent edge (seventeenth pass): the collapse part of the crust flow (crust thicker than
     # collapse_thick_m) may also cross the coastline into oceanic nodes of the same plate that are not on a plate
     # boundary, volume-conserving; such nodes become continental crust through the arc rule (arc_to_continent_thick_m).

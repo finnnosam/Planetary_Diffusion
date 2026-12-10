@@ -314,6 +314,12 @@ item when the code no longer allows the trap.
 - **Book a step's stage by the world's change around the call, not by its return value** (pass 162). `_rift` fills
   opened gaps in `world['thick']` in place, `_sediment_basins_to_continent` thickens converted nodes in place, and
   `crust_flow.flow` changes its input array. Copy before the call, and check that the stage sum reproduces the world.
+- **Tests and probes wrap `PlateSim` methods with their old signatures** (pass 163). `test_rift_area` and pass 162's
+  `belt_budget.py` replace `_update_rasters` with a four-argument wrapper, so a new argument broke them. Pass a new
+  argument only when its option is on (`**({} if x is None else {'x': x})`), and run the full suite, not only the new
+  tests, before a pre-check.
+- **Carry hightail with `PLANET_SEEDS` on a pre-check** (pass 163): `precheck-p161-thick/hightail.py` reads the
+  development seeds by default and prints nan for a run on 1056.
 - **Run the sampling and product checks in the same pass as the first attribution** (journal 222, G6): passes
   157–160 took four passes to rule out selection and a single-product reading.
 - **Never substitute patchwork thickness under a flexed plate** (pass 123, journal 175 §3 Q4). Independent points put

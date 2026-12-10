@@ -30,7 +30,7 @@ class EventsMixin:
         lab = part[wn] & pl.mask
         new = self._new_plate(pl.axis, pl.speed)
         new.Q = pl.Q.copy()
-        for name in ('mask', 'cont', 'thick', 'born', 'orog', 'under', 'sed', 'slab', 'therm', 'rock'):
+        for name in ('mask', 'cont', 'thick', 'born', 'orog', 'under', 'sed', 'slab', 'therm', 'rock', 'cold'):
             arr = getattr(pl, name)
             na = getattr(new, name)
             na[lab] = arr[lab]
@@ -98,10 +98,10 @@ class EventsMixin:
         cover = self._merge_conservative()
         if cover:                                        # pass 143: small's crust moves whole (see _merge_shares)
             sh, free = self._merge_shares(small, k, j, free, big)
-        for name in ('cont', 'thick', 'born', 'orog', 'sed', 'slab', 'therm', 'rock'):
+        for name in ('cont', 'thick', 'born', 'orog', 'sed', 'slab', 'therm', 'rock', 'cold'):
             getattr(big, name)[k[free]] = getattr(small, name)[j[free]]
         if cover:
-            for name in ('thick', 'sed', 'rock'):
+            for name in ('thick', 'sed', 'rock', 'cold'):
                 arr = getattr(big, name); arr[k[free]] = np.where(small.cont[j[free]], sh[name][j[free]], arr[k[free]])
         big.under[k[free]] = 0
         big.mask[k[free]] = True
@@ -113,14 +113,15 @@ class EventsMixin:
             near, _ = nearest_label(src_lab, g.nbr, g.dist)
             src = near[need]
             big.mask[need] = True
-            for name in ('cont', 'thick', 'born', 'orog', 'sed', 'slab', 'therm', 'rock'):
+            for name in ('cont', 'thick', 'born', 'orog', 'sed', 'slab', 'therm', 'rock', 'cold'):
                 arr = getattr(big, name); arr[need] = arr[src]
             if cover:                                    # pass 143: the seam takes its crust from its sources
                 spread_columns(big, np.flatnonzero(need), src, g.area)
         both = ~free & small.cont[j] & big.cont[k]
         self.area_ledger['merge'] = self.area_ledger.get('merge', 0.)-float(g.area[k[both]].sum())
-        add = sh if cover else {name: getattr(small, name) for name in ('thick', 'sed', 'rock')}
+        add = sh if cover else {name: getattr(small, name) for name in ('thick', 'sed', 'rock', 'cold')}
         np.add.at(big.thick, k[both], add['thick'][j[both]].astype(big.thick.dtype))
+        np.add.at(big.cold, k[both], add['cold'][j[both]].astype(big.cold.dtype))   # flow_geotherm: stacked, still cold
         if self.p['continental_sediment']:
             np.add.at(big.sed, k[both], add['sed'][j[both]].astype(big.sed.dtype))
             np.add.at(big.rock, k[both], add['rock'][j[both]].astype(big.rock.dtype))
@@ -161,7 +162,7 @@ class EventsMixin:
         n = g.size
         pulled = np.bincount(j, weights=a[k], minlength=n)
         own = (self.owner[self._forward_nodes(small)] == small.id) & small.mask
-        V = {name: getattr(small, name).astype(np.float64)*a*(small.mask & small.cont) for name in ('thick', 'sed', 'rock')}
+        V = {name: getattr(small, name).astype(np.float64)*a*(small.mask & small.cont) for name in ('thick', 'sed', 'rock', 'cold')}
         orphan = np.flatnonzero(own & small.cont & (pulled == 0))
         if orphan.size:
             lab = np.where((pulled > 0) & small.cont, np.arange(n), -1).astype(np.int64)
@@ -192,7 +193,7 @@ class EventsMixin:
         if not hid.size:
             return
         byid = {q.id: q for q in self.plates}
-        names = ('cont', 'thick', 'born', 'orog', 'sed', 'slab', 'therm', 'rock')
+        names = ('cont', 'thick', 'born', 'orog', 'sed', 'slab', 'therm', 'rock', 'cold')
         for pid in np.unique(own[hid]):
             P = byid.get(int(pid))
             if P is None or P is small:
@@ -206,13 +207,14 @@ class EventsMixin:
             kt, jt = kp[take], js[take]
             for name in names:
                 getattr(P, name)[kt] = getattr(small, name)[jt]
-            for name in ('thick', 'sed', 'rock'):
+            for name in ('thick', 'sed', 'rock', 'cold'):
                 arr = getattr(P, name)
                 arr[kt] = (getattr(small, name)[jt]*f[take]).astype(arr.dtype)
             P.mask[kt] = True
             P.under[kt] = 0
             st = ~take
             np.add.at(P.thick, kp[st], (small.thick[js[st]]*f[st]).astype(P.thick.dtype))
+            np.add.at(P.cold, kp[st], (small.cold[js[st]]*f[st]).astype(P.cold.dtype))
             if self.p['continental_sediment']:
                 np.add.at(P.sed, kp[st], (small.sed[js[st]]*f[st]).astype(P.sed.dtype))
                 np.add.at(P.rock, kp[st], (small.rock[js[st]]*f[st]).astype(P.rock.dtype))
@@ -302,7 +304,7 @@ class EventsMixin:
 
         def vol(pl, r, f):
             return float((f[r].astype(np.float64)*a[r]*(pl.mask[r] & pl.cont[r])).sum())
-        names = ('cont', 'thick', 'born', 'orog', 'sed', 'slab', 'therm', 'rock')
+        names = ('cont', 'thick', 'born', 'orog', 'sed', 'slab', 'therm', 'rock', 'cold')
         v0 = vol(src, ro, src.thick)+vol(dst, k, dst.thick)
         s0 = vol(src, ro, src.sed)+vol(dst, k, dst.sed)
         if k.size:
@@ -319,6 +321,7 @@ class EventsMixin:
             dst.under[kt] = 0
             ks, js = k1[stack], j1[stack]
             np.add.at(dst.thick, ks, src.thick[js])
+            np.add.at(dst.cold, ks, src.cold[js])
             if self.p['continental_sediment']:
                 np.add.at(dst.sed, ks, src.sed[js])
                 np.add.at(dst.rock, ks, src.rock[js])

@@ -194,6 +194,7 @@ class StartMixin:
             pl.therm[:] = np.where(cont, therm_c, np.nan)
             pl.sed[:] = sed0
             pl.rock[:] = rock0
+            pl.cold[:] = 0.
 
 
     def _start_poles_from_forces(self):

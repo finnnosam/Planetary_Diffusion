@@ -191,6 +191,7 @@ class CompositionMixin:
         wsed = np.zeros(g.size)
         wtherm = np.full(g.size, np.nan)
         wrock = np.zeros(g.size)
+        wcold = np.zeros(g.size)
         for k, pl in enumerate(self.plates):
             ws = np.flatnonzero((slot == k) & ~gap)
             js = idx[k, ws]
@@ -201,6 +202,7 @@ class CompositionMixin:
             wsed[ws] = pl.sed[js]
             wtherm[ws] = pl.therm[js]
             wrock[ws] = pl.rock[js]
+            wcold[ws] = pl.cold[js]
         if p['therm_read'] not in ('remap', 'nearest'):
             raise ValueError(f"therm_read {p['therm_read']!r}: 'remap' or 'nearest'")
         if p['remap_rule'] in ('tent', 'overlap'):        # pass 108: interpolated / overlap read (see PARAMS)
@@ -208,8 +210,18 @@ class CompositionMixin:
         elif p['remap_rule'] != 'nearest':
             raise ValueError(f"remap_rule {p['remap_rule']!r}: 'nearest', 'tent' or 'overlap'")
         wrock = np.clip(wrock, 0., np.maximum(wsed, 0.))         # sediment_rock: never more rock than sediment
+        if p['flow_geotherm'] == 'transient':
+            if p['remap_rule'] in ('tent', 'overlap'):    # read as the thickness is, by the composition's weights
+                for k, pl in enumerate(self.plates):
+                    ws, cs, wt = self._tent[k]
+                    if ws.size:
+                        wcold[ws] = (pl.cold[cs].astype(np.float64)*wt).sum(1)
+            wcold = np.where(wcont, np.clip(wcold, 0., wthick), 0.)
+        elif p['flow_geotherm'] != 'steady':
+            raise ValueError(f"flow_geotherm {p['flow_geotherm']!r}: 'steady' or 'transient'")
         self.new_crust = gap
-        self.world = {'cont': wcont, 'thick': wthick, 'born': wborn, 'orog': worog, 'sed': wsed, 'therm': wtherm, 'rock': wrock}
+        self.world = {'cont': wcont, 'thick': wthick, 'born': wborn, 'orog': worog, 'sed': wsed, 'therm': wtherm, 'rock': wrock,
+                      'cold': wcold}
         self.therm_changed = np.zeros(g.size, bool)      # C: world nodes whose thermal age changed this step
 
 
@@ -370,7 +382,7 @@ class CompositionMixin:
 
 
     def _return_cur(self, pl, name):
-        return {'thick': pl.thick, 'sed': pl.sed, 'rock': pl.rock}[name]
+        return {'thick': pl.thick, 'sed': pl.sed, 'rock': pl.rock, 'cold': pl.cold}[name]
 
 
     def _return_floor(self, pl, name):
@@ -542,7 +554,7 @@ class CompositionMixin:
         return out
 
 
-    def _update_rasters(self, dthick, idx, dsed=None, drock=None):
+    def _update_rasters(self, dthick, idx, dsed=None, drock=None, dcold=None):
         """Update every plate raster after a step.
 
         Ownership: forward lookup (plate node j -> world node). Overlapped crust stays hidden for hidden_steps before
@@ -689,6 +701,9 @@ class CompositionMixin:
                 if drock is not None:
                     pl.rock[J] = np.clip(pl.rock[J]+self._conserved(drock[wJ], a[J], drock[ws], a[ws], 'rock'), 0.,
                                          pl.sed[J]).astype(np.float32)
+                if dcold is not None:                       # flow_geotherm 'transient': collision volume arrives cold
+                    pl.cold[read] += d_vol[read].astype(np.float32)
+                    pl.cold[J] += self._conserved(dcold[wJ], a[J], dcold[ws], a[ws], 'cold').astype(np.float32)
             elif tent:                                  # remap_rule 'tent': the composition's weights, conserved
                 d_vol = np.bincount(js, weights=dVc[ws], minlength=g.size)/a    # collision volume as 'read'
                 pl.thick[read] += d_vol[read].astype(np.float32)
@@ -707,6 +722,10 @@ class CompositionMixin:
                 if drock is not None:
                     Jr, dr_ = self._tent_return(k, pl, wn, drock, 'rock', geometry)
                     pl.rock[Jr] = np.clip(pl.rock[Jr]+dr_, 0., pl.sed[Jr]).astype(np.float32)
+                if dcold is not None:                       # flow_geotherm 'transient': collision volume arrives cold
+                    pl.cold[read] += d_vol[read].astype(np.float32)
+                    Jc, dc_ = self._tent_return(k, pl, wn, dcold, 'cold', geometry)
+                    pl.cold[Jc] = (pl.cold[Jc]+dc_).astype(np.float32)
             else:
                 d_int = np.bincount(js, weights=dthick[ws], minlength=g.size)/np.maximum(nread, 1)
                 d_vol = np.bincount(js, weights=dVc[ws], minlength=g.size)/a
@@ -717,6 +736,9 @@ class CompositionMixin:
                 if drock is not None:                       # sediment_rock: the rock layer's change, as the sediment's
                     d_rk = np.bincount(js, weights=drock[ws], minlength=g.size)/np.maximum(nread, 1)
                     pl.rock[read] = np.clip(pl.rock[read]+d_rk[read], 0., pl.sed[read]).astype(np.float32)
+                if dcold is not None:
+                    d_cd = np.bincount(js, weights=dcold[ws], minlength=g.size)/np.maximum(nread, 1)
+                    pl.cold[read] += (d_cd[read]+d_vol[read]).astype(np.float32)
             self.ledger['increments'] += float((pl.thick*a*(pl.mask & pl.cont)).sum())-before_v
             vs1 = self._plate_cont_sed(pl)
             self.sed_ledger['increments'] += vs1-vs
@@ -731,6 +753,7 @@ class CompositionMixin:
                     pl.thick[un] = w['thick'][wu]
                     pl.sed[un] = np.maximum(w['sed'][wu], 0.)
                     pl.rock[un] = np.clip(w['rock'][wu], 0., pl.sed[un])
+                    pl.cold[un] = w['cold'][wu]
                     pl.therm[un] = w['therm'][wu]
                     pl.orog[un] = w['orog'][wu]
                     self.ledger['return_state'] = self.ledger.get('return_state', 0.)+float(
@@ -769,6 +792,7 @@ class CompositionMixin:
             pl.therm[new] = w['therm'][wn[new]]
             pl.sed[new] = w['sed'][wn[new]]
             pl.rock[new] = w['rock'][wn[new]]
+            pl.cold[new] = w['cold'][wn[new]]
             pl.under[new] = 0
             pl.slab[new] = 0
             self.ledger['new_nodes'] += float((pl.thick[new]*a[new]*pl.cont[new]).sum())
@@ -796,7 +820,7 @@ class CompositionMixin:
                     hn = np.flatnonzero(hole); us = np.unique(src[hn])
                     v0 = float((pl.thick[us].astype(np.float64)*a[us]*pl.cont[us]).sum())
                     s0 = float((pl.sed[us].astype(np.float64)*a[us]*pl.cont[us]).sum())
-                for arr in (pl.cont, pl.thick, pl.born, pl.orog, pl.sed, pl.slab, pl.therm, pl.rock):
+                for arr in (pl.cont, pl.thick, pl.born, pl.orog, pl.sed, pl.slab, pl.therm, pl.rock, pl.cold):
                     arr[hole] = arr[hs]
                 if p['claim_rule'] == 'coverage':
                     spread_columns(pl, hn, src[hn], a)
@@ -808,6 +832,8 @@ class CompositionMixin:
                     self.sed_ledger['holes'] += float((pl.sed[hole]*a[hole]*pl.cont[hole]).sum())
                 self.area_ledger['holes'] = self.area_ledger.get('holes', 0.)+float(a[hole & pl.cont].sum())
             self.holes_filled = getattr(self, 'holes_filled', 0)+int(hole.sum())
+            if dcold is not None:                           # unwarmed thickening: continental, within the thickness
+                pl.cold[:] = np.where(pl.mask & pl.cont, np.clip(pl.cold, 0., pl.thick), 0.)
         # collision volume that reached a world node no plate node reads is lost. Its removal is already booked in
         # pass 1 (collision_out) and what arrives is booked as increments, so it is counted here, not booked again
         # (until the thirty-eighth pass it was also booked as ledger 'cont_lost_other': a double count)
