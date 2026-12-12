@@ -9,6 +9,7 @@ import numpy as np
 from planet_grid.fields import equirect_nodes
 from planet_grid.paths import DATA, OUTPUTS
 from planet_grid.sphere_graph import CubeSphere
+from planet_reviews.atlas_terrain import reduce_grid, weights
 from scripts.earth_drift import AGES, REFERENCE, SEEDS, compare, snapshot
 from scripts.simulate_plates import MAP_STOPS_M
 
@@ -42,18 +43,6 @@ def model_maps(arm, seed, index):
                 raise ValueError('Invalid simulation elevation')
             rows.append(reduce_grid(z, 4))
     return np.stack(rows)
-
-
-def weights(n):
-    return np.sin(np.pi*(np.arange(n)+.5)/n)[:, None]
-
-
-def reduce_grid(z, k):
-    """Area-weighted blocks on a regular cell-centred latitude/longitude grid."""
-    h, w = z.shape[-2:]
-    a = weights(h)
-    return ((a*z).reshape(*z.shape[:-2], h//k, k, w//k, k).sum(axis=(-3, -1))
-            / (a.reshape(h//k, k).sum(axis=1, keepdims=True)*k))
 
 
 def turnover(a, b):
@@ -129,12 +118,12 @@ def encode(z):
     return base64.b64encode(code(z).astype(np.uint8).tobytes()).decode('ascii')
 
 
-def viewer(out, motion, stats, grids, labels, seed, groups):
+def viewer(out, motion, stats, grids, labels, seed, groups, profiles=None):
     for name, stages in motion.items():
         if [r['age'] for r in stages] != list(range(250, 0, -10)) or len(grids[name]) != len(AGES):
             raise ValueError(f'Incomplete trajectory {name}')
     data = dict(ages=AGES, motion=motion, stats=stats, grids=grids, seed=seed, palette=COLORS, cuts=CUTS,
-                labels=labels, groups=groups)
+                labels=labels, groups=groups, profiles=profiles)
     template = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
     text = template.replace('@@SOURCE@@', LINK).replace('@@ATLAS@@', json.dumps(data, allow_nan=False))
     (out/'index.html').write_text(text, encoding='utf-8')

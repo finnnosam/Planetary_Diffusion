@@ -50,7 +50,7 @@ def monitor(sim, st):
                 volume_km3=float(a[c]@thick[c]/1e9))
 
 
-def record(sim, arm, seed, meta):
+def record(sim, arm, seed, meta, *, progress=False):
     folder = arm/f'seed{seed}'
     (folder/'snapshots').mkdir(parents=True, exist_ok=False)
     start = sim.t
@@ -68,6 +68,8 @@ def record(sim, arm, seed, meta):
                 np.savez_compressed(path, **{k: st[k] for k in FIELDS}, time_myr=-age, solver_time_myr=sim.t)
                 path.with_name(path.stem+'-plates.json').write_text(json.dumps(sim.plate_table()))
                 print(step, rows[-1], file=log, flush=True)
+                if progress:
+                    print(f"{age:3} Ma   land {rows[-1]['land']:.1%}   peak {rows[-1]['peak']:.0f} m", flush=True)
     stats = dict(seed=seed, solver_start=start, series=rows, events=sim.events[count:],
                  margin_budget=sim.margin_budget, **meta)
     (folder/'history.json').write_text(json.dumps(stats, allow_nan=False))

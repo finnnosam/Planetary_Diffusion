@@ -90,12 +90,12 @@ def perturb(v, member):
 class HistoricalSim(PlateSim):
     """Substitute the initial rasters and stage poles only. Evolution is inherited."""
 
-    def __init__(self, g, arrays, member):
+    def __init__(self, g, arrays, member, changes=None):
         self.initial = arrays
         self.member = member
         # The existing "random" branch preserves the supplied Euler vectors
         # instead of overwriting them with the initial ocean force estimate.
-        super().__init__(g, seed=SEED, params={'threads': 2, 'start_poles': 'random'})
+        super().__init__(g, seed=SEED, params={**(changes or {}), 'threads': 2, 'start_poles': 'random'})
         del self.initial
         if not np.array_equal(self.owner, arrays['owner']):
             raise ValueError('Initial composition changed plate labels')
@@ -137,10 +137,10 @@ class HistoricalSim(PlateSim):
         raise RuntimeError('Initial poles come from the reconstruction')
 
 
-def historical(path, member):
+def historical(path, member, changes=None):
     with np.load(path, allow_pickle=False) as data:
         arrays = dict(data)
-    sim = HistoricalSim(CubeSphere(int(arrays['n'])), arrays, member)
+    sim = HistoricalSim(CubeSphere(int(arrays['n'])), arrays, member, changes)
     return sim, dict(initial_ids=arrays['ids'].tolist(), coverage=float(arrays['coverage']),
                      rng_seed=SEED, perturbation=member)
 

@@ -465,3 +465,20 @@ Use `python -m scripts.origin_report --out PATH --atlas PATH/reference` to rebui
 viewer, maps, sensitivity figure and tables without rerunning the simulations. These compact
 diagnostic outputs are unsuitable for borrowing into production sweeps. The shared elevation
 stops live in `scripts/simulate_plates.py`. Tests in `tests/test_plate_origins.py`.
+
+Pass 171 (12 Dec, [journal 232](planet-layer/journal/232_2026-12-12_pass-171.md)).
+`Earth Start.cmd` runs one 250 Myr Müller start at n = 217 with the current physics, two threads,
+the pass 170 random seed and unperturbed initial velocities. Requires the local Müller and PALEOMAP
+files, h5py and pyGPlates. No sweep or restart cache needed. Each invocation writes a new folder
+under `outputs/earth-start-*` unless given `--out NEW_FOLDER`.
+
+- `Earth Start.cmd --initial-only` builds the starting map and comparisons in about ten seconds.
+- `Earth Start.cmd --arm water_load_rule=column` demonstrates how to test a parameter change.
+  The launcher accepts the same scalar overrides as Plate Preview except for the replaced start rules.
+- `Earth Start.cmd --from-run outputs/plate-origins-170` rebuilds the full report from saved
+  central maps. Also accepts a previous full Earth Start directory.
+- `scripts/earth_start.py` writes `start.png` and `terrain.json`, plus the offline `index.html` for
+  full histories. Raw, marine and fixed-land-area sensitivity measures use the 1° and 3° grids.
+  `planet_reviews.atlas_terrain` adds 1° raw and marine first and last maps to regular sweep reviews.
+  `tests/test_earth_start.py` checks the measurements and launcher. The one-off frozen surface test
+  is in `outputs/planet-calibration/precheck-p171-earth/columns.py`.

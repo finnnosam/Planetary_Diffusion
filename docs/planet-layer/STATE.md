@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**12 Dec 2026, pass 170.** [Warm starts, Earth and initial velocity](journal/231_2026-12-12_pass-170.md).
+**12 Dec 2026, pass 171.** [Earth Start and initial relief](journal/232_2026-12-12_pass-171.md).
 [Fast previews](previews.md) and the [separate follow-up list](follow-up-164.md).
 See [gotchas](gotchas.md). Earlier lists below are preserved as of 9 Dec.
 
@@ -17,9 +17,9 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - No active sweep. References are `water_load_rule-displaced` in `sweep-20261211-174751` and `sweep-20261211-181820`.
-- `Plate Origins.cmd` compares 250 Myr windows. Motion rises from 68 to 149 km per 10 Myr after warm-up (Earth 166).
-  Low flat interior falls to 5.4%. Warm 1006 exceeded the peak limit and later hit zero thickness. Keep defaults.
-- Separate inherited slab history from the plate layout at a matched restart. Lowlands and high plateaus remain scarce.
+- `Earth Start.cmd` for routine comparisons, `--initial-only` for 250 Ma in ~10 s. Model median 840 m vs 320 m.
+  Enclosed waters 72 vs 17. Uniform sediment reduces spotting but raises the median. Keep defaults.
+- Next test how initial sediment fills basins on the flexed surface. [Warm starts](journal/231_2026-12-12_pass-170.md) improve motion and lose lowlands.
 - `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 

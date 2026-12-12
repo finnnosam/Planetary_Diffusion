@@ -93,6 +93,11 @@ and writes the reasoning in the journal. Routine sweeps, tests and probes Claude
 
 ### Plate sweep workflow
 
+- Use `Earth Start.cmd` as a routine historical comparison for changes to terrain or plate motion.
+  Run `--initial-only` for the fast 250 Ma test and the full trajectory for a candidate going to a decision.
+  Use `--arm key=value` to test an option. Compare against the unchanged baseline on the same grid.
+  This is a separate diagnostic. Keep the six-world decision and confirmation rules below.
+  Regular sweeps include first and last map statistics under `reviews/atlas_terrain.json`.
 - For quick development checks see [fast plate previews](docs/planet-layer/previews.md). Use
   `Surface Preview.cmd` for immediate effects and isolated erosion on saved n = 217 endpoints.
   `Branch Preview.cmd` tests changes on six mature worlds over 5–40 Myr at n = 217.
