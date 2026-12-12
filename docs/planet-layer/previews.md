@@ -33,6 +33,12 @@ equation. Other older rules may have discontinuities and require a recorded inpu
 The report in `surface.json` includes the source, changes in command order, per-seed
 measurements and reconstruction errors.
 
+For mantle loading, use `--arm mantle_water_rule=continuous` on the pass 164 endpoints.
+The alternative uses the saved air field, including swells. The reverse comparison needs
+an erosion mask that continuous snapshots lack. Even a short series of erosion steps with
+fixed mantle forcing can reverse direction under moving plates, as in
+[journal 228](journal/228_2026-12-11_pass-167.md).
+
 ## A dynamics or code check
 
 ```powershell

@@ -125,12 +125,13 @@ class CrustMixin:
         dT = np.zeros(g.size); dS = np.zeros(g.size)
         if not p['basin_to_continent']:
             return dT, dS
+        loading = getattr(self, 'sea_level', 0.)
         z = self._elevation_with_sediment()[0]          # a solve of the step: stores its sea level
         conv = (~w['cont']) & ((w['sed'] > p['basin_to_continent_sed_m']) | ((w['sed'] > 500.) & (z > 0)))
         if not conv.any():
             return dT, dS
         rm, rc, rw = p['rho_mantle'], p['rho_crust'], p['rho_water']
-        zr = z-self.dyn
+        zr = z-self._mantle_displacement(z, getattr(self, 'sea_level', 0.), loading)
         dry = np.where(zr > 0, zr, zr*(rm-rw)/rm)
         T_new = p['cont_ref_thick_m']+(dry-p['cont_ref_elev_m'])*rm/(rm-rc)
         T_new = np.maximum(T_new, w['thick'])

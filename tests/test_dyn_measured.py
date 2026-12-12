@@ -75,3 +75,43 @@ def test_m4_plate_sim_runs_with_the_measured_field():
     r = (sb['dynamic_topography_m']-sw)/(sb['dynamic_topography_air_m']-sw)
     ok = np.abs(sb['dynamic_topography_air_m']-sw) > 1.
     assert np.allclose(np.unique(np.round(r[ok], 3)), [1., round(3300/2270, 3)], atol=2e-3)
+
+
+def test_continuous_mantle_crosses_the_sea_reversibly():
+    from planet_tectonics.lithosphere import submerged_increment
+    p = P.PARAMS
+    k = p['rho_mantle']/(p['rho_mantle']-p['rho_water'])
+    z = np.array([-300.*k, -40.*k, 25., 300., 0.])
+    air = np.array([100., 100., -100., -100., -50.])
+    end = z+submerged_increment(z, air, p)
+    np.testing.assert_allclose(end, [-200.*k, 60., -75.*k, 200., -50.*k])
+    np.testing.assert_allclose(end+submerged_increment(end, -air, p), z, atol=1e-10)
+    # The frozen screening experiment combined the two dry increments in one solve.
+    other = np.array([300., -130., 120., -250., 10.])
+    np.testing.assert_allclose(end+submerged_increment(end, other, p),
+                               z+submerged_increment(z, air+other, p), atol=1e-10)
+
+
+@pytest.mark.parametrize('rule', ['slabs', 'measured'])
+def test_continuous_mantle_reports_the_increment_and_ignores_last_mask(rule):
+    from scripts.preview_surface import FrozenSurface
+    p = dict(threads=1, dyn_rule=rule, mantle_water_rule='continuous')
+    sim = P.PlateSim(CubeSphere(48), seed=3, params=p)
+    sim.step()
+    sim.z_last[:] = -1000.
+    sim.step()
+    st = sim.state()
+    np.testing.assert_array_equal(sim.dyn.astype(np.float32), st['dynamic_topography_air_m'])
+    replay = FrozenSurface(sim.g, st, sim.p)
+    replay.baseline(st, sim.loading_sea_level)
+    assert np.any(np.abs(st['dynamic_topography_m']-st['dynamic_topography_air_m']) > 1.)
+    sim.sea_level = sim.loading_sea_level
+    z = sim.elevation()
+    sim.dyn = np.zeros(sim.g.size)
+    bare, _, level = sim.surface()
+    expected = st['elevation_m'].astype(float)+st['sea_level_m']-(bare+level)
+    np.testing.assert_allclose(st['dynamic_topography_m'], expected, atol=.003)
+    np.testing.assert_array_equal(z.astype(np.float32), st['elevation_m'])
+    sim.p['mantle_water_rule'] = 'unknown'
+    with pytest.raises(ValueError, match='mantle_water_rule'):
+        sim.surface()

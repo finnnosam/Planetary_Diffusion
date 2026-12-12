@@ -310,8 +310,17 @@ def water_loaded_term(z, dl, p, dyn=0., s0=0.):
         return np.where(z+dl+dyn < s0, dl*rm/(rm-rw), dl)
     if rule != 'below':
         raise ValueError(f"thermal_water_rule {rule!r}: 'whole' or 'below'")
-    k = rm/(rm-rw)
-    u = z+dyn-s0
+    return submerged_increment(z+dyn-s0, dl, p)
+
+
+def submerged_increment(u, dl, p):
+    """Actual displacement for a dry increment dl starting at height u above the loading sea.
+
+    Convert the immersed part of the starting height to its dry equivalent, add the
+    increment and invert. Applying the negative increment at the result undoes the move.
+    """
+    rm = p['rho_mantle']
+    k = rm/(rm-p['rho_water'])
     y = np.where(u < 0, u/k, u)+dl
     return np.where(y < 0, y*k, y)-u
 

@@ -366,6 +366,9 @@ PARAMS = {
     # dyn_rule-slabs_flow_power-measured of sweep-20261121-133838 passed every veto; the measured field's power per
     # degree, placed by the planet's own slab record instead of random phases)
     'dyn_rule': 'slabs',
+    # Mantle water loading (journal 228). 'lagged' uses the last erosion mask.
+    # 'continuous' applies the air field at the current surface, including hotspot swells.
+    'mantle_water_rule': 'lagged',
     'slab_dip_deg': 58., 'lm_sink_mm_yr': 12., 'flow_z_cut_km': 300., 'flow_lmax': 31,
     'viscosity_file': None,        # None: data/mantle/visc.sh08
     # the slab's density anomaly with depth: 'constant' keeps the surface expansivity of GDH1 (3.1e-5 /K) at all

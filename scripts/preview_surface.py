@@ -24,7 +24,7 @@ from planet_reviews.geography import Geo
 from planet_tectonics.surface import SurfaceMixin
 from scripts.preview_plates import DEVELOPMENT, WARNING, comparison, measure, output_folder, overrides, run_group
 
-SURFACE_KEYS = {'water_load_rule', 'thermal_water_rule', 'crust_density_rule', 'rho_lower_crust',
+SURFACE_KEYS = {'water_load_rule', 'thermal_water_rule', 'mantle_water_rule', 'crust_density_rule', 'rho_lower_crust',
                 'lower_crust_share', 'densify_start_gpa', 'densify_neutral_gpa', 'thinning_local_isostasy',
                 'thickening_local_isostasy', 'te_m', 'cont_ref_elev_m', 'cont_ref_thick_m', 'water_volume_km3'}
 EROSION_KEYS = {'erosion_K_factor', 'erosion_Kd_factor', 'erosion_Sc', 'erosion_theta', 'marine_diffusion',
@@ -36,7 +36,8 @@ class FrozenSurface(SurfaceMixin):
     def __init__(self, g, snap, params):
         self.g, self.p = g, params
         self.t = float(snap['time_myr'])
-        self.dyn = snap['dynamic_topography_m'].astype(float)
+        field = 'dynamic_topography_air_m' if self._continuous_mantle() else 'dynamic_topography_m'
+        self.dyn = snap[field].astype(float)
         self.world = dict(cont=snap['continental'], thick=snap['crust_thickness_m'].astype(float),
                           sed=snap['sediment_m'].astype(float), therm=self.t-snap['lithosphere_age_myr'].astype(float),
                           born=self.t-snap['ocean_age_myr'].astype(float))
@@ -96,6 +97,8 @@ def replay(seed, folder, changes, erode):
     with np.load(path/'snapshots'/'t+0000.0.npz') as data:
         keys = ['time_myr', 'sea_level_m', 'continental', 'crust_thickness_m', 'sediment_m',
                 'dynamic_topography_m', 'lithosphere_age_myr', 'ocean_age_myr', 'elevation_m']
+        if 'dynamic_topography_air_m' in data:
+            keys.append('dynamic_topography_air_m')
         if erode:
             keys.extend(['orogeny_age_myr', 'boundary_type'])
             if p['sediment_rock'] == 'burial':
@@ -108,6 +111,8 @@ def replay(seed, folder, changes, erode):
     base, p95, peak = control.baseline(snap, loading)
     values = []
     for change in changes:
+        if control._continuous_mantle() and change.get('mantle_water_rule') == 'lagged':
+            raise ValueError('Cannot infer the previous erosion mask from a continuous run')
         trial = FrozenSurface(g, snap, {**p, **change})
         trial.sea_level = control.sea_level
         result = trial.eroded(snap) if erode else dict(snap, elevation_m=trial.elevation())

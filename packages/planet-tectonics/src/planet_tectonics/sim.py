@@ -121,7 +121,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
             if self.mantle.wet_loaded:                # the slab flow or the measured field: water-loaded under the sea
                 if self.mantle.flow is not None:
                     self._feed_slab_record(dt)
-                wet = self.z_last < 0 if hasattr(self, 'z_last') else None
+                wet = self.z_last < 0 if hasattr(self, 'z_last') and not self._continuous_mantle() else None
                 self.dyn = self.mantle.topography(self.t, wet)
             else:
                 self.dyn = self.mantle.topography(self.t)
@@ -301,9 +301,12 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         ocean_age = np.where(w['cont'], np.nan, self.t-w['born'])
         t, elev, sediment_bulk = self._surface
         sea = getattr(self, 'sea_level', 0.)
+        loading = self.loading_sea_level
         if t != self.t:                                  # the world was stepped by hand past the last commit
+            loading = sea
             elev, sediment_bulk, sea = self.surface()
             sea = 0. if sea is None else sea
+        dyn = self._mantle_displacement(elev, sea, loading)
         out = {'time_myr': self.t, 'plate_id': self.owner.astype(np.int32), 'continental': w['cont'],
                 'crust_thickness_m': w['thick'].astype(np.float32), 'crust_age_myr': (self.t-w['born']).astype(np.float32),
                 'ocean_age_myr': ocean_age.astype(np.float32), 'orogeny_age_myr': (self.t-w['orog']).astype(np.float32),
@@ -312,7 +315,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
                 'convergence_mm_yr': (self.conv_rate*1e3).astype(np.float32) if hasattr(self, 'conv_rate') else np.zeros(self.g.size, np.float32),
                 'elevation_m': elev.astype(np.float32), 'sediment_m': w['sed'].astype(np.float32),
                 'sediment_bulk_m': sediment_bulk.astype(np.float32),
-                'dynamic_topography_m': self.dyn.astype(np.float32), 'new_crust': self.new_crust,
+                'dynamic_topography_m': dyn.astype(np.float32), 'new_crust': self.new_crust,
                 'sea_level_m': np.float32(sea),
                 'tectonic_thickening_m': getattr(self, 'tectonic', np.zeros(self.g.size)).astype(np.float32)}
         if self.p['sediment_rock'] != 'none':           # the sediment's lithified part, solid m

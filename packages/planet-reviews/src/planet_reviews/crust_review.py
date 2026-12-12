@@ -50,6 +50,7 @@ LEGACY_DEFAULTS = {'sediment_compaction': False, 'piece_rule': 'shared', 'erosio
 # old behaviour (lithosphere: added 1 Nov, pass 56, as 'none'; 'thermal_age' is PARAMS since pass 69)
 PREDATING = {'lithosphere': 'none', 'rift_speed_cm_yr': 0., 'rift_line': 'voronoi', 'crust_density_rule': 'uniform',
              'flow_slope': 'uniform',
+             'mantle_water_rule': 'lagged',
              'collision_lithosphere': 'reset', 'lith_frame': 'artemieva', 'start_lithosphere': 'distance',
              'belt_lithosphere': 'reset', 'ocean_depth_rule': 'gdh1', 'margin_wedge': False,
              'crust_flow_rule': 'fitted', 'sediment_entrainment': 'bedrock', 'boundary_length': 'nodes',

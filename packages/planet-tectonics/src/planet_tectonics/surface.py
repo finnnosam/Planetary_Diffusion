@@ -7,7 +7,7 @@ from planet_landscape import graph_landscape as gl
 from planet_tectonics import shelf as shelf_mod
 
 from planet_tectonics.isostasy import bulk_thickness, ocean_depth, sea_level_for_volume, sediment_column
-from planet_tectonics.lithosphere import elevation_term, water_loaded_term
+from planet_tectonics.lithosphere import elevation_term, submerged_increment, water_loaded_term
 from planet_tectonics.deep_crust import densified_mass
 
 
@@ -29,6 +29,18 @@ def displaced_surface(base, height, mass, rm, rw, flex_dry, flex_wet):
 
 class SurfaceMixin:
     """PlateSim, surface: coarse erosion on the composed surface and the isostatic and flexural elevation."""
+
+    def _continuous_mantle(self):
+        rule = self.p.get('mantle_water_rule', 'lagged')
+        if rule not in ('lagged', 'continuous'):
+            raise ValueError(f"mantle_water_rule {rule!r}: 'lagged' or 'continuous'")
+        return rule == 'continuous' and self.p['mantle'] and self.p['dyn_rule'] in ('measured', 'slabs')
+
+    def _mantle_displacement(self, elevation, sea, loading):
+        """Recover the final mantle increment on the solved surface, without another flexure solve."""
+        if not self._continuous_mantle():
+            return self.dyn
+        return -submerged_increment(elevation+sea-loading, -self.dyn, self.p)
 
     @cached_property
     def _shelf_edges(self):
@@ -364,12 +376,13 @@ class SurfaceMixin:
             z = s0+displaced_surface(base, height, mass, rm, rw, self.flex_dry, self.flex_wet)
         else:
             z = self._column_surface(cont, anomaly, thin, load, floor, sh, sm_dry, sm_wet, dense, s0)
+        continuous = self._continuous_mantle()
         if p['lithosphere'] == 'thermal_age':            # C: the mantle lithosphere's thermal state, locally compensated
             dl = np.where(cont, elevation_term(self.t-w['therm'], p), 0.)
-            z = z+water_loaded_term(z, dl, p, self.dyn, s0)   # water-loaded under the sea (thermal_water_rule)
+            z = z+water_loaded_term(z, dl, p, 0. if continuous else self.dyn, s0)
         elif p['lithosphere'] != 'none':
             raise ValueError(f"lithosphere {p['lithosphere']!r}: 'none' or 'thermal_age'")
-        z = z+self.dyn                                    # dynamic topography: non-load surface motion
+        z = z+(submerged_increment(z-s0, self.dyn, p) if continuous else self.dyn)
         if p['water_volume_km3'] is None:
             return z, sh, None
         level = sea_level_for_volume(z, self.g.area, p['water_volume_km3']*1e9)

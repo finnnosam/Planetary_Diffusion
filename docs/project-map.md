@@ -420,3 +420,12 @@ Pass 166 (11 Dec, [journal 227](planet-layer/journal/227_2026-12-11_pass-166.md)
 saved production-grid columns. `Plate Preview.cmd` runs `scripts.preview_plates` for lightweight trajectory
 checks. `PlateSim.commit_surface` remembers the loading level and `simulate_plates.summary` writes
 `loading_sea_level_m` to stats. See `tests/test_plate_preview.py`.
+
+Pass 167 (11 Dec, [journal 228](planet-layer/journal/228_2026-12-11_pass-167.md)) tests
+`mantle_water_rule` in `sim.py` and `surface.py`. The thermal and mantle laws share
+`lithosphere.submerged_increment`. Use `Mantle Water Sweep.cmd` followed by
+`Mantle Water Sweep.cmd confirm`. Run the scripts in
+`outputs/planet-calibration/precheck-p167-interior/` from the repository root. `track.py` follows
+inland crust, `relax.py` freezes the plates during erosion and `maps.py` compares the sweep outputs.
+`islands.py`, `support.py`, `convert.py` and `pairs.py` diagnose island persistence and the height
+change when arcs convert. `transition_plot.py` plots the last two comparisons.
