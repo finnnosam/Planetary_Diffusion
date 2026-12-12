@@ -261,6 +261,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         sediment it returns are what state() reads until the next step. It is the solve state() made after every
         step before pass 136, so a run read once per step (scripts.simulate_plates) is unchanged and a run read any
         number of times follows that same trajectory. Call it again after changing the world or the parameters by hand."""
+        self.loading_sea_level = getattr(self, 'sea_level', 0.)  # diagnostic for frozen surface replays
         z, sh = self._elevation_with_sediment()
         self._surface = (self.t, z, sh)
 

@@ -1,8 +1,8 @@
 # Planet layer: current state
 
-**11 Dec 2026, pass 165.** [Journal 226](journal/226_2026-12-11_pass-165.md) tests the first item on the
-[separate follow-up list](follow-up-164.md). [Journal 225](journal/225_2026-12-11_pass-164.md) records the
-displaced-water default. See [gotchas](gotchas.md). Earlier lists below are preserved as of 9 Dec.
+**11 Dec 2026, pass 166.** [Fast previews](previews.md) and [journal 227](journal/227_2026-12-11_pass-166.md).
+[Journal 226](journal/226_2026-12-11_pass-165.md) tests item 1 of the [separate follow-up list](follow-up-164.md).
+See [gotchas](gotchas.md). Earlier lists below are preserved as of 9 Dec.
 
 ## Target
 
@@ -17,7 +17,7 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - No active sweep. References are `water_load_rule-displaced` in `sweep-20261211-174751` and `sweep-20261211-181820`.
-- The default still uses displaced water and uniform flow slope. Output fields are unchanged.
+- A7 answered. The loading sea is now in stats. Replay surfaces at n = 217. Use n = 96 for code checks only.
 - The column slope raised land ≥4 km on eleven worlds but lost 1.27 points of flat interior on development.
   It stays off. The replay shows 41% less spreading loss above 60 km thickness. Even at comparable
   thickness, too little land reaches 4 km. Brief gaps in convergence account for little of the loss.

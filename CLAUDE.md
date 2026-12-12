@@ -93,6 +93,10 @@ and writes the reasoning in the journal. Routine sweeps, tests and probes Claude
 
 ### Plate sweep workflow
 
+- For quick development checks see [fast plate previews](docs/planet-layer/previews.md). Use
+  `Surface Preview.cmd` for immediate effects and isolated erosion on saved n = 217 endpoints.
+  `Plate Preview.cmd` supports prefixes and coarse tests. At n = 96 the root response reversed and
+  the default exceeded the peak limit. Keep all decisions on the standard sweeps below.
 - Keep the sweep in a root `.cmd` with its reading rule in the `rem` header. Launch it through `scripts.run_sweep`
   and pass the printed sweep directory to any extra probes. See [Transfer Sweep.cmd](Transfer%20Sweep.cmd) for an
   example with separate development and confirmation runs.

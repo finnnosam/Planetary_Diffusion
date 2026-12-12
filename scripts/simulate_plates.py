@@ -75,6 +75,7 @@ def summary(sim, st, *, plate_table=None):
             'dock_stats': dict(getattr(sim, 'dock_stats', {})),
             'elevation_percentiles_m': {str(q): float(np.percentile(st['elevation_m'], q)) for q in (5, 25, 50, 75, 95)},
             'sea_level_on_datum_m': float(st.get('sea_level_m', 0.)),
+            'loading_sea_level_m': float(sim.loading_sea_level),
             # continental area (flag) change over the run and by mechanism, as fractions of the surface; the
             # residual is nearest-node bookkeeping (twenty-seventh pass)
             'continental_area_change_frac': float((g.area[st['continental']].sum()-getattr(sim, 'area0', np.nan))/A),

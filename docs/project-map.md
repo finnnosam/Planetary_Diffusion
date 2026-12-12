@@ -414,3 +414,9 @@ record paired flow losses in the experimental seeds' `root_flow.json` files. The
 unchanged. Run scripts in `outputs/planet-calibration/precheck-p165-slope/` from the repo root with the
 sweep directory as argument. `loss.py`, `width.py` and `overlap.py` read the development run only.
 `ranges.py` draws the endpoint comparison for either set.
+
+Pass 166 (11 Dec, [journal 227](planet-layer/journal/227_2026-12-11_pass-166.md)) adds the
+[preview workflow](planet-layer/previews.md). `Surface Preview.cmd` runs `scripts.preview_surface` on
+saved production-grid columns. `Plate Preview.cmd` runs `scripts.preview_plates` for lightweight trajectory
+checks. `PlateSim.commit_surface` remembers the loading level and `simulate_plates.summary` writes
+`loading_sea_level_m` to stats. See `tests/test_plate_preview.py`.
