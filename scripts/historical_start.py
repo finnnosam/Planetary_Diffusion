@@ -23,6 +23,17 @@ from planet_tectonics.start import start_sediment
 SEED = 17001
 
 
+def reconstruction():
+    import pygplates as pg
+
+    root = DATA/'Muller2019'
+    name = 'Muller_etal_2019_PlateMotionModel_v2.0_Tectonics_Updated'
+    src = root/name/name/'SimplifiedFiles'
+    rot = pg.RotationModel(str(src/'Muller_etal_2019_CombinedRotations.rot'))
+    topo = pg.FeatureCollection(str(src/'Muller_etal_2019_PlateBoundaries_DeformingNetworks.gpmlz'))
+    return rot, topo
+
+
 def prepare(path, n=217):
     """Rasterize once. Retain plate IDs, stage vectors and source coverage."""
     import h5py
@@ -30,10 +41,7 @@ def prepare(path, n=217):
 
     g = CubeSphere(n)
     root = DATA/'Muller2019'
-    name = 'Muller_etal_2019_PlateMotionModel_v2.0_Tectonics_Updated'
-    src = root/name/name/'SimplifiedFiles'
-    rot = pg.RotationModel(str(src/'Muller_etal_2019_CombinedRotations.rot'))
-    topo = pg.FeatureCollection(str(src/'Muller_etal_2019_PlateBoundaries_DeformingNetworks.gpmlz'))
+    rot, topo = reconstruction()
     resolved = []
     pg.resolve_topologies(topo, rot, resolved, 250.)
     rigid = [r for r in resolved if isinstance(r, pg.ResolvedTopologicalBoundary)]

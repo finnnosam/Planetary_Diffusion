@@ -83,6 +83,11 @@ const data = JSON.parse($('dataset').textContent);
 const {ages,grids,stats,motion,palette,cuts} = data;
 const {labels,groups,profiles}=data;
 $('history').hidden=$('start').hidden=!profiles;
+if(data.conditioned){
+  $('start').hidden=false;
+  $('start').textContent='Earth Start infers crystalline crust from the 250 Ma PALEOMAP relief and Müller plates. Later elevations evolve freely.'+
+    (profiles?' Bars show dry land by elevation. Small islands cover at most 100,000 km² each. Connectivity includes diagonals.':'');
+}
 $('origins').hidden=!groups['Perturbed'];
 const colors=['#00776e','#c55629','#8b9ca6'];
 const change=['#143c5d','#b7c6c6','#fa9951','#28baa1'];
@@ -184,6 +189,7 @@ function render(){
   const third=benchmark?'Earth':(groups[mean]?mean:Object.keys(groups)[0])+' mean';
   const isFamily=n=>groups['Central']?.includes(n)||groups['Perturbed']?.includes(n);
   let summary=step?('Land turnover over '+step+' Myr  ·  '+[left,s].map(n=>labels[n]+'  '+(mode===2?direct(n,prev):stats[n][1].from_start[index]).toFixed(1)+'%').join('     /     ')):'Starting maps at 250 Ma.';
+  if(data.conditioned&&!step&&(isFamily(left)||isFamily(s)))summary+=' Earth Start uses 250 Ma elevation data. Assess predictions at later dates.';
   if(isFamily(left)&&isFamily(s))summary+='   ·   Land masks differ on '+direct(left,index,s,true).toFixed(1)+'% of the globe at 1°.';
   $('summary').textContent=summary;
   for(const id of (profiles?['median_m','enclosed','coasts','motion']:['coasts','motion']))

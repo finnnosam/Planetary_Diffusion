@@ -1,0 +1,125 @@
+"""Infer an initial crystalline crust from one historical height distribution.
+
+PALEOMAP and Müller are in different frames. Use relative ranks within
+continental material and the global area quantiles, preserving ocean crust.
+No reconstructed elevation is added to an evolving surface.
+"""
+import json
+
+import numpy as np
+
+from planet_landscape.graph_landscape import priority_flood
+from planet_reviews.atlas_terrain import weights
+from planet_tectonics.crust_kernels import quantile_map
+
+
+def continental_heights(rank, area, globe_area, reference):
+    """Give continental material the upper part of the global height distribution."""
+    if (reference.ndim != 2 or reference.shape[1] != 2*len(reference)
+            or not np.isfinite(reference).all() or not reference.min() < 0 < reference.max()):
+        raise ValueError('Expected a finite 2:1 reconstruction with land and ocean')
+    v = reference.ravel()
+    order = np.argsort(v)
+    a = np.broadcast_to(weights(len(reference)), reference.shape).ravel()[order]
+    # Cumulative probability conditional on belonging to the top continental fraction.
+    q = 1.-(np.cumsum(a[::-1])[::-1]-.5*a)/a.sum()*globe_area/area.sum()
+    return quantile_map(rank, area, q=q, target=v[order])
+
+
+def adjust(thickness, error, p):
+    """Invert one local correction, holding nonlocal deflection fixed.
+
+    The solver supports thinning locally. Thickened crust contributes its
+    full height before deflection. Work in height units through the join.
+    """
+    ref = p['cont_ref_thick_m']
+    rise = 1.-p['rho_crust']/p['rho_mantle']
+    x = thickness-ref
+    # Submerged thinning is amplified by the water load. Use the wet
+    # derivative for thin cells to avoid oscillation around the waterline.
+    wet = 1.-p['rho_water']/p['rho_mantle']
+    height = np.where(x < 0, rise*x, x)+np.where(x < 0, wet*error, error)
+    return np.clip(ref+np.where(height < 0, height/rise, height),
+                   p['ocean_thick_m'], p['eclogite_thick_m'])
+
+
+def sample(reference, xyz):
+    """Bilinear centre sampling with periodic longitude and constant polar caps."""
+    n = len(reference)
+    y = np.clip(np.arccos(xyz[:, 2].clip(-1, 1))*n/np.pi-.5, 0, n-1)
+    x = np.arctan2(xyz[:, 1], xyz[:, 0])*n/np.pi+n-.5
+    i, j = np.floor(y).astype(int), np.floor(x).astype(int)
+    u, v = y-i, x-j
+
+    def row(k):
+        return (1-v)*reference[k, j%(2*n)]+v*reference[k, (j+1)%(2*n)]
+
+    return (1-u)*row(i)+u*row(np.minimum(i+1, n-1))
+
+
+def infer(sim, reference, *, drainage=False, spatial=False):
+    """Solve the reference physics on untouched initial columns. Return material and diagnostics."""
+    g, w, p = sim.g, sim.world, sim.p
+    c = w['cont']
+    a = g.area[c]
+    original = w['thick']
+    if (sim.t != -250 or not p['thinning_local_isostasy'] or p['thickening_local_isostasy']
+            or p['water_load_rule'] != 'displaced' or p['water_volume_km3'] is None):
+        raise ValueError('Expected the initial Earth Start reference physics')
+    bare = sim.surface(sed=np.where(c, 0., w['sed']))[0]
+    rank = bare[c]
+    if drainage:
+        spill = priority_flood(bare, ~c, c, g.nbr, 0.)
+        rank = np.argsort(np.lexsort((rank, spill[c])))
+    if spatial:
+        rank = np.argsort(np.lexsort((rank, sample(reference, g.xyz[c]))))
+    goal = continental_heights(rank, a, g.area.sum(), reference)
+    thick = original.copy()
+    initial = sim.sea_level
+    try:
+        for i in range(80):
+            z, _, sea = sim.surface(thick)
+            error = goal-z[c]
+            rms = float(np.sqrt(np.average(error**2, weights=a)))
+            change = adjust(thick[c], error, p)
+            delta = abs(sea-sim.sea_level)
+            sim.sea_level = sea
+            if delta < .01 and np.max(abs(change-thick[c])) < 1.:
+                break
+            thick[c] = change
+        else:
+            raise ValueError('Earth Start thickness inversion did not converge')
+        meta = dict(iterations=i+1, rms_m=rms, sea_m=sea, sea_change_m=delta, min_m=thick[c].min(),
+                    max_m=thick[c].max(), target_min_m=goal.min(), target_max_m=goal.max(),
+                    volume_change_pct=100*((a@thick[c])/(a@original[c])-1),
+                    bound_pct=100*a[(thick[c] == p['ocean_thick_m']) |
+                                    (thick[c] == p['eclogite_thick_m'])].sum()/a.sum())
+        return thick, meta
+    finally:
+        sim.sea_level = initial
+
+
+def install(sim, thick, sea):
+    """Rebuild the real plate columns and solve the surface before the first step."""
+    if sim.t != -250 or any(not np.array_equal(pl.Q, np.eye(3)) for pl in sim.plates):
+        raise ValueError('Only valid before initial plate motion')
+    if thick.shape != (sim.g.size,) or not np.isfinite(thick).all() or thick.min() <= 0 or not np.isfinite(sea):
+        raise ValueError('Invalid inferred Earth Start columns')
+    for pl in sim.plates:
+        pl.thick[pl.cont] = thick[pl.cont]
+    sim.compose_from_plates()
+    sim.sea_level = sea
+    sim.commit_surface()
+
+
+def save(out, thick, fit):
+    """Share a single reference inversion across members and velocity perturbations."""
+    with (out/'relief.npz').open('xb') as f:
+        np.savez_compressed(f, thick=thick, diagnostics=json.dumps(fit, allow_nan=False))
+
+
+def restore(out, sim):
+    with np.load(out/'relief.npz', allow_pickle=False) as d:
+        fit = json.loads(str(d['diagnostics']))
+        install(sim, d['thick'], fit['sea_m'])
+    return fit

@@ -95,7 +95,9 @@ and writes the reasoning in the journal. Routine sweeps, tests and probes Claude
 
 - Use `Earth Start.cmd` as a routine historical comparison for changes to terrain or plate motion.
   Run `--initial-only` for the fast 250 Ma test and the full trajectory for a candidate going to a decision.
-  Use `--arm key=value` to test an option. Compare against the unchanged baseline on the same grid.
+  Starting crust uses 250 Ma PALEOMAP ranks. Assess predictions after initialization. Use
+  `--replay` to compare free and prescribed motion for ten Myr and `--independent` for the old free start.
+  Use `--arm key=value` to test an option with crust inferred under the reference physics.
   This is a separate diagnostic. Keep the six-world decision and confirmation rules below.
   Regular sweeps include first and last map statistics under `reviews/atlas_terrain.json`.
 - For quick development checks see [fast plate previews](docs/planet-layer/previews.md). Use

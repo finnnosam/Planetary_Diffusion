@@ -72,7 +72,7 @@ def measures(arm, seed, geo, central=None):
         series = info['series']
         if len(series) != 251 or series[-1]['t']-series[0]['t'] != 250:
             raise ValueError('Incomplete trajectory')
-        result.update(peak=max(r['peak'] for r in series), minimum=min(r['minimum'] for r in series),
+        result.update(relief=info.get('relief'), peak=max(r['peak'] for r in series), minimum=min(r['minimum'] for r in series),
                       peak_warnings=[i for i, r in enumerate(series) if r['peak'] > 8850.],
                       empty_columns=[i for i, r in enumerate(series) if r['minimum'] == 0.],
                       margin_budget=info['margin_budget'])
@@ -112,7 +112,9 @@ def write_table(root, rows, metrics):
     """Keep warnings visible even when they fell between displayed maps."""
     text = ['# Initial conditions and continental motion', '',
             '[Open the interactive comparison](index.html) · [Maps](origins.png) · [Sensitivity](sensitivity.png)',
-            '', 'Earth uses the Müller rotation model, PALEOMAP land masks and modern ETOPO terrain. '
+            '', ('Historical starts use 250 Ma PALEOMAP relief to infer starting crust. '
+                 if metrics['central']['relief'] else 'Historical starts are independent of PALEOMAP. ')+
+            'Earth uses the Müller rotation model, PALEOMAP land masks and modern ETOPO terrain. '
             'Simulation terrain averages nine saves over the final 40 Myr. Motion measures absolute '
             'change in great-circle distance between continental points every ten Myr. '
             'Turnover divides gained plus lost land by the sum of the two land areas.', '',
@@ -277,7 +279,7 @@ def build(root, atlas):
     ensemble_figure(root, metrics, rows)
     write_table(root, rows, metrics)
     grids = {s: [encode(z) for z in frames] for s, frames in maps.items()}
-    viewer(root, motion, stats, grids, LABELS, 'central', GROUPS)
+    viewer(root, motion, stats, grids, LABELS, 'central', GROUPS, conditioned=bool(metrics['central']['relief']))
 
 
 if __name__ == '__main__':

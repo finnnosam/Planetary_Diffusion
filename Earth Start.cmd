@@ -1,5 +1,6 @@
 @echo off
-rem Compare one 250 Ma Earth start with PALEOMAP. Use --initial-only for a fast check.
+rem Infer the initial crust from 250 Ma relief. Use --initial-only for a fast check.
+rem --replay pairs free and prescribed rotations to 240 Ma. --independent restores the original free start.
 rem Report height, fragmentation and motion separately. No production adoption from this run.
 setlocal
 cd /d "%~dp0"

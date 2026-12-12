@@ -84,6 +84,9 @@ def worker(kind, root, seed, cache):
     else:
         from scripts.historical_start import historical
         sim, meta = historical(root/'initial.npz', seed)
+        if (root/'relief.npz').exists():
+            from scripts.earth_relief import restore
+            meta['relief'] = restore(root, sim)
     peak = record(sim, root/kind, seed, meta)
     return seed, peak, perf_counter()-now
 
@@ -100,10 +103,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('kind', choices=['warm', 'historical', 'all'])
     parser.add_argument('--cache', type=Path)
+    parser.add_argument('--independent', action='store_true', help='Reproduce the original independent starts in all mode')
     parser.add_argument('--out', type=Path)
     parser.add_argument('--workers', type=int, default=6, choices=range(1, 8))
     parser.add_argument('--members', type=int, choices=range(7), nargs='+', help='Historical members only')
     args = parser.parse_args()
+    if args.independent and args.kind != 'all':
+        parser.error('Existing folders determine their own historical starting conditions')
     os.environ['NUMBA_NUM_THREADS'] = '2'
     if args.kind != 'historical' and not args.cache:
         latest = max((OUTPUTS/'planet-calibration').glob('preview-*/verified.json'), default=None)
@@ -113,14 +119,19 @@ def main():
     if args.members and (args.kind != 'historical' or len(set(args.members)) != len(args.members)):
         parser.error('Choose distinct members for the historical experiment')
     if args.kind == 'all':
-        from scripts.historical_start import prepare
-        from scripts.earth_history import build as atlas
+        from scripts.historical_start import historical, prepare
+        from scripts.earth_history import build as atlas, read_earth
+        from scripts.earth_relief import infer, save
         from scripts.origin_report import build
 
         out = args.out or OUTPUTS/datetime.now().strftime('plate-origins-%Y%m%d-%H%M%S')
         out.mkdir(parents=True, exist_ok=False)
         print(out, flush=True)
         prepare(out/'initial.npz')
+        if not args.independent:
+            sim, _ = historical(out/'initial.npz', 0)
+            save(out, *infer(sim, read_earth(250), spatial=True))
+            del sim
         atlas(REFERENCE, out/'reference')
         execute('warm', out, SEEDS, args.cache, args.workers)
         execute('historical', out, range(7), None, args.workers)

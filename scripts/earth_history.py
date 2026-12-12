@@ -118,12 +118,12 @@ def encode(z):
     return base64.b64encode(code(z).astype(np.uint8).tobytes()).decode('ascii')
 
 
-def viewer(out, motion, stats, grids, labels, seed, groups, profiles=None):
+def viewer(out, motion, stats, grids, labels, seed, groups, profiles=None, conditioned=False):
     for name, stages in motion.items():
         if [r['age'] for r in stages] != list(range(250, 0, -10)) or len(grids[name]) != len(AGES):
             raise ValueError(f'Incomplete trajectory {name}')
     data = dict(ages=AGES, motion=motion, stats=stats, grids=grids, seed=seed, palette=COLORS, cuts=CUTS,
-                labels=labels, groups=groups, profiles=profiles)
+                labels=labels, groups=groups, profiles=profiles, conditioned=conditioned)
     template = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
     text = template.replace('@@SOURCE@@', LINK).replace('@@ATLAS@@', json.dumps(data, allow_nan=False))
     (out/'index.html').write_text(text, encoding='utf-8')

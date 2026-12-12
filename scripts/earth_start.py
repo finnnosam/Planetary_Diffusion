@@ -13,6 +13,7 @@ from planet_reviews.atlas_terrain import readings, reduce_grid, shoreline, terra
 from scripts.earth_drift import AGES, earth_stages, model_stage, points
 from scripts.earth_history import COLORS, code, encode, model_maps, projection, read_earth, statistics, viewer
 from scripts.historical_start import historical, prepare
+from scripts.earth_relief import infer, install, save
 from scripts.origin_report import motion_summary
 from scripts.plate_origins import monitor, record
 from scripts.preview_plates import overrides
@@ -37,7 +38,22 @@ def comparison(earth, model):
     return result
 
 
-def poster(out, earth, model, row):
+def start_warnings(initial, fit):
+    """Keep initialization biases visible even for an arm changing surface physics."""
+    ref, model = (initial[k]['raw'] for k in ('Earth', 'model'))
+    checks = {
+        'median height': abs(model['median_m']-ref['median_m']) <= 100,
+        'land area': abs(model['land_pct']-ref['land_pct']) <= 3,
+        'high land': abs(model['above_1km_pct_land']-ref['above_1km_pct_land']) <= 3,
+        'local relief': .5*ref['dry_step_m'] <= model['dry_step_m'] <= 2*ref['dry_step_m'],
+        'enclosed water': model['enclosed'] < 45,
+        'small islands': model['small_pct_land'] < 1,
+        'crust volume': abs(fit['volume_change_pct']) <= 15,
+    }
+    return [name for name, ok in checks.items() if not ok]
+
+
+def poster(out, earth, model, row, conditioned=False):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
@@ -75,8 +91,9 @@ def poster(out, earth, model, row):
             label(x+.0555, .185-.05*n, '<0.1%' if 0 < pct < .05 else f'{pct:.1f}%', 12, True, 'center')
     for n, name in enumerate(names):
         label(.04, .185-.05*n, name, 11)
-    label(.04, .07, 'Enclosed water excludes the largest connected ocean. These depressions may be dry. '
-          'The simulator generates heights independently.', 10)
+    source = ('PALEOMAP at 250 Ma informs the initial crust. Later maps are independent checks.'
+              if conditioned else 'The simulator generates heights independently.')
+    label(.04, .07, 'Enclosed water excludes the largest connected ocean. '+source, 10)
     label(.04, .033, 'Scotese & Wright (2018) PALEOMAP, regridded and coloured under CC BY 4.0    /    '
           'Initial plates and ocean ages from Müller et al. (2019)', 10)
     fig.savefig(out/'start.png', dpi=125)
@@ -84,22 +101,26 @@ def poster(out, earth, model, row):
 
 
 def report(out, arm, index, first=None):
+    info = json.loads(((arm/'seed0/history.json') if first is None else (out/'initial.json')).read_text())
+    conditioned = 'relief' in info
     ages = AGES if first is None else [250]
     earth = np.stack([read_earth(age) for age in ages])
     model = model_maps(arm, 0, index) if first is None else [reduce_grid(first[index], 4)]
     rows = [dict(age=age, **comparison(a, b)) for age, a, b in zip(ages, earth, model, strict=True)]
     initial = rows[0]['1']
-    poster(out, earth[0], model[0], initial)
-    data = dict(frames=rows)
+    poster(out, earth[0], model[0], initial, conditioned)
+    data = dict(frames=rows, relief=info.get('relief'), changes=info.get('changes', {}))
+    if conditioned:
+        data['start_warnings'] = start_warnings(initial, info['relief'])
+        print('Initial terrain warnings', data['start_warnings'])
     for name in ('Earth', 'model'):
         r = initial[name]['raw']
         print(f"{name} at 250 Ma   median {r['median_m']:.0f} m   above 1 km {r['above_1km_pct_land']:.1f}%"
               f"   small islands {r['small_islands']}   enclosed water bodies {r['enclosed']}")
     if first is None:
-        info = json.loads((arm/'seed0/history.json').read_text())
         if info['perturbation'] != 0 or [r['t'] for r in info['series']] != list(range(-250, 1)):
             raise ValueError('Expected an unperturbed, complete Earth start')
-        data.update(source=str(arm.resolve()), changes=info.get('changes', {}),
+        data.update(source=str(arm.resolve()),
                     peak_m=max(r['peak'] for r in info['series']),
                     min_crust_m=min(r['minimum'] for r in info['series']))
         if data['peak_m'] > 8850 or data['min_crust_m'] <= 0:
@@ -116,7 +137,7 @@ def report(out, arm, index, first=None):
             data[name] = dict(motion=motion_summary(motion[name]), stages=motion[name], turnover=stats[name])
             print(name, 'mean motion (km per 10 Myr)', round(data[name]['motion']['motion'], 1))
         viewer(out, motion, stats, grids, {'Earth': 'Reconstructed Earth', 'model': 'Earth Start'},
-               'model', {'Central': ['model']}, profiles=profiles)
+               'model', {'Central': ['model']}, profiles=profiles, conditioned=conditioned)
     (out/'terrain.json').write_text(json.dumps(data, indent=2, allow_nan=False))
 
 
@@ -124,10 +145,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--initial-only', action='store_true', help='Solve and compare the first frame only')
+    mode.add_argument('--replay', action='store_true', help='Pair free and prescribed rotations from 250 to 240 Ma')
     mode.add_argument('--from-run', type=Path, help='Report an existing Earth Start or Plate Origins folder')
+    parser.add_argument('--independent', action='store_true', help='Use the original start without PALEOMAP heights')
     parser.add_argument('--out', type=Path, help='New output directory')
     parser.add_argument('--arm', type=parameters, help='Comma-separated parameter changes, e.g. water_load_rule=column')
     args = parser.parse_args(argv)
+    if args.independent and (args.from_run or args.replay):
+        parser.error('The independent start is available on fresh free runs only')
     if args.from_run and args.arm:
         parser.error('Cannot change parameters when reporting saved maps')
     out = args.out or OUTPUTS/datetime.now().strftime('earth-start-%Y%m%d-%H%M%S-%f')
@@ -137,15 +162,28 @@ def main(argv=None):
     first = None
     if not args.from_run:
         prepare(out/'initial.npz')
-        sim, meta = historical(out/'initial.npz', 0, args.arm)
+        # Infer once on reference physics. An experimental arm must never
+        # adjust the starting thickness to hide its own surface response.
+        sim, meta = historical(out/'initial.npz', 0, args.arm if args.independent else None)
+        if not args.independent:
+            thick, fit = infer(sim, read_earth(250), spatial=True)
+            if args.arm:
+                del sim
+                sim, meta = historical(out/'initial.npz', 0, args.arm)
+            install(sim, thick, fit['sea_m'])
+            meta['relief'] = fit
+            save(out, thick, fit)
         meta.update(changes=args.arm or {})
         (out/'initial.json').write_text(json.dumps(dict(**meta, **monitor(sim, sim.state())), indent=2))
-        if args.initial_only:
+        if args.initial_only or args.replay:
             first = sim.state()['elevation_m']
         else:
             record(sim, arm, 0, meta, progress=True)
         del sim
     report(out, arm, equirect_nodes(CubeSphere(217), 720), first)
+    if args.replay:
+        from scripts.earth_replay import replay
+        replay(out, args.arm)
 
 
 if __name__ == '__main__':

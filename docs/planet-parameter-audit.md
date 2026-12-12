@@ -206,3 +206,13 @@ the next ones:
 
 After each step the bands are read, not fitted. A band that then fails points to a missing mechanism, which is the
 next item, as with the shelves and the deep-sea sink.
+
+## Historical diagnostic only (12 Dec, pass 172)
+
+Earth Start infers one initial crystalline thickness field using 250 Ma PALEOMAP
+ranks and area quantiles within the Müller material mask. Bounds use the
+existing oceanic thickness and foundering depth. The iterative surface solve
+stops below 1 m maximum thickness correction and 0.01 m loading sea change,
+and fails after 80 iterations. These are numerical tolerances. The initial
+map is input to this test. No inferred thickness, motion schedule or new
+parameter enters production worlds. [Derivation and checks](planet-layer/journal/233_2026-12-12_pass-172.md).

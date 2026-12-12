@@ -482,3 +482,18 @@ under `outputs/earth-start-*` unless given `--out NEW_FOLDER`.
   `planet_reviews.atlas_terrain` adds 1° raw and marine first and last maps to regular sweep reviews.
   `tests/test_earth_start.py` checks the measurements and launcher. The one-off frozen surface test
   is in `outputs/planet-calibration/precheck-p171-earth/columns.py`.
+
+Pass 172 (12 Dec, [journal 233](planet-layer/journal/233_2026-12-12_pass-172.md)).
+Both `Earth Start.cmd` and `Plate Origins.cmd` now start the historical members with
+continental crust inferred from the 250 Ma PALEOMAP relief. `--independent` restores the
+pass 170 initialization without ancient heights. Each new experiment stores the inferred
+crust and convergence diagnostics in `relief.npz`. The same crust is used for all velocity
+variants. `scripts/earth_relief.py` solves with baseline physics even when an Earth Start
+`--arm` changes the surface response. Score predictions after initialization.
+
+`Earth Start.cmd --replay` runs a paired 250 to 240 Ma test with free and prescribed rotations.
+`scripts/earth_replay.py` checks topology and motion, saves the maps and writes `replay.png`
+and `replay.json`. The paired test ends at the first change in reconstructed plate IDs.
+Only the full free experiment produces the long atlas. Scripts under
+`outputs/planet-calibration/precheck-p172-earth/` test sediment placement, the first
+ten free steps and historical motion coverage. Run them from the root with `PYTHONPATH=.`.

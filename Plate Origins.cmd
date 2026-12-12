@@ -1,5 +1,6 @@
 @echo off
-rem Pass 170 diagnostics. Build a verified Branch Preview cache once first.
+rem Build a verified Branch Preview cache once first. Use --independent to reproduce pass 170.
+rem Earth members share one crust inferred from 250 Ma PALEOMAP relief.
 rem Continue six mature defaults, then run one Earth start and six velocity variants.
 rem Creates a new folder and comparison atlas. Never changes production defaults.
 setlocal

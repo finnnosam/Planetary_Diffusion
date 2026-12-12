@@ -80,7 +80,7 @@ def test_full_launcher_wires_the_central_history(tmp_path, monkeypatch):
     monkeypatch.setattr(earth_start, 'equirect_nodes', lambda g, h: (g, h))
     monkeypatch.setattr(earth_start, 'report', lambda *args: calls.append(args))
     out = tmp_path/'run'
-    earth_start.main(['--out', str(out), '--arm', 'te_m=20000'])
+    earth_start.main(['--out', str(out), '--arm', 'te_m=20000', '--independent'])
     assert calls == [out/'initial.npz', (sim, out/'historical', 0, dict(perturbation=0, changes={'te_m': 20000})),
                      (out, out/'historical', (217, 720), None)]
     with pytest.raises(FileExistsError):
@@ -95,3 +95,97 @@ def test_viewer_profiles_are_optional(tmp_path):
         text = (tmp_path/'index.html').read_text(encoding='utf-8')
         data = json.loads(text.split('type="application/json">')[1].split('</script>')[0])
         assert data['profiles'] == profiles
+
+
+def test_histogram_transfer_and_longitude_wrap():
+    from scripts.earth_relief import continental_heights, sample
+    # Equal-area rows on this grid. The upper half includes the shelf.
+    z = np.array([[-4000., -3000., -1800., -50.], [-2200., 200., 500., 800.]])
+    result = continental_heights(np.array([4, 1, 3, 2]), np.ones(4), 8., z)
+    np.testing.assert_allclose(result, [800, -50, 500, 200])
+    xyz = np.array([[-1., 0., 0.], [-1., -0., 0.], [0., 0., 1.]])
+    np.testing.assert_allclose(sample(z, xyz), [z[:, [0, -1]].mean()]*2+[z[0, 1:3].mean()])
+    with pytest.raises(ValueError):
+        continental_heights(np.arange(2), np.ones(2), 8., -abs(z))
+
+
+def test_inferred_crust_is_installed_in_material_without_surface_override(tmp_path):
+    from planet_grid.sphere_graph import CubeSphere
+    from scripts.earth_relief import infer, install, restore, save
+    from scripts.historical_start import HistoricalSim
+    # The n=32 fixture under-resolves flexure and the inversion diverges.
+    g = CubeSphere(64)
+    data = dict(owner=(g.xyz[:, 1] < 0.).astype(int), ages=np.where(g.xyz[:, 0] > .3, np.nan, 70.),
+                velocity=np.array([[1., 0., 0.], [-1., 0., 0.]]))
+    sim = HistoricalSim(g, data, 0)
+    before = sim.state()
+    ref = np.tile([-4500., -3500., -3200., -2700., -2000., 100., 300., 900.], (4, 1))
+    thick, fit = infer(sim, ref, spatial=True)
+    for k, v in before.items():
+        np.testing.assert_array_equal(sim.state()[k], v)
+    install(sim, thick, fit['sea_m'])
+    c = before['continental']
+    after = sim.state()
+    assert not np.array_equal(before['crust_thickness_m'][c], after['crust_thickness_m'][c])
+    np.testing.assert_array_equal(before['crust_thickness_m'][~c], after['crust_thickness_m'][~c])
+    np.testing.assert_array_equal(before['sediment_m'], after['sediment_m'])
+    for pl in sim.plates:
+        np.testing.assert_array_equal(pl.thick[pl.cont], thick[pl.cont].astype('f'))
+    np.testing.assert_allclose(sim.surface()[0], after['elevation_m'], atol=1.)
+    save(tmp_path, thick, fit)
+    variant = HistoricalSim(g, data, 1)
+    assert restore(tmp_path, variant) == fit
+    for k, v in after.items():
+        np.testing.assert_array_equal(variant.state()[k], v)
+    with pytest.raises(FileExistsError):
+        save(tmp_path, thick, fit)
+    sim.step()
+    with pytest.raises(ValueError, match='before initial'):
+        install(sim, thick, fit['sea_m'])
+
+
+def test_prescribed_velocity_and_topology_guard():
+    from types import SimpleNamespace
+    from scripts.earth_replay import prescribe
+    pl = SimpleNamespace(id=0, Q=np.eye(3))
+    sim = SimpleNamespace(g=SimpleNamespace(radius=6371000.), plates=[pl], p={'dt_myr': 1.})
+    matrix = np.diag([-1., -1., 1.])
+    rotations = [(np.array([0., 0., 1.]), -np.pi, matrix)]
+    expected = prescribe(sim, rotations)
+    np.testing.assert_array_equal(pl.axis, [0., 0., -1.])
+    assert pl.speed == pytest.approx(np.pi*637.1)
+    np.testing.assert_array_equal(expected[0], matrix)
+    pl.id = 2
+    with pytest.raises(ValueError, match='unchanged'):
+        prescribe(sim, rotations)
+
+
+def test_experimental_surface_cannot_recalibrate_its_own_initial_crust(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    calls = []
+
+    def historical(path, member, changes):
+        calls.append(changes)
+        return SimpleNamespace(state=lambda: {'elevation_m': np.array([0.])}), {}
+
+    monkeypatch.setattr(earth_start, 'historical', historical)
+    monkeypatch.setattr(earth_start, 'prepare', lambda path: None)
+    monkeypatch.setattr(earth_start, 'read_earth', lambda t: t)
+    monkeypatch.setattr(earth_start, 'infer', lambda sim, ref, spatial: (np.array([ref]), {'sea_m': 0.}))
+    monkeypatch.setattr(earth_start, 'install', lambda sim, thick, sea: calls.append(int(thick[0])))
+    monkeypatch.setattr(earth_start, 'monitor', lambda *args: {})
+    monkeypatch.setattr(earth_start, 'CubeSphere', lambda n: n)
+    monkeypatch.setattr(earth_start, 'equirect_nodes', lambda g, h: (g, h))
+    monkeypatch.setattr(earth_start, 'report', lambda *args: None)
+    earth_start.main(['--out', str(tmp_path/'test'), '--arm', 'te_m=20000', '--initial-only'])
+    assert calls == [None, {'te_m': 20000}, 250]
+
+
+def test_start_warnings_expose_changed_initial_surface():
+    ref = dict(median_m=320, land_pct=29., above_1km_pct_land=4., dry_step_m=74.,
+               enclosed=17, small_pct_land=.08)
+    initial = dict(Earth=dict(raw=ref), model=dict(raw=ref.copy()))
+    fit = dict(volume_change_pct=-11.)
+    assert earth_start.start_warnings(initial, fit) == []
+    initial['model']['raw'].update(median_m=840., enclosed=72)
+    assert earth_start.start_warnings(initial, fit) == ['median height', 'enclosed water']
