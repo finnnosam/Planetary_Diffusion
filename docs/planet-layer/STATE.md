@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**12 Dec 2026, pass 168.** [Arc loads, mature branches and high interiors](journal/229_2026-12-12_pass-168.md).
+**12 Dec 2026, pass 169.** [Earth history and relative motion](journal/230_2026-12-12_pass-169.md).
 [Fast previews](previews.md) and the [separate follow-up list](follow-up-164.md).
 See [gotchas](gotchas.md). Earlier lists below are preserved as of 9 Dec.
 
@@ -17,9 +17,9 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - No active sweep. References are `water_load_rule-displaced` in `sweep-20261211-174751` and `sweep-20261211-181820`.
-- Margin transfers now respect the remaining donor crust. Arc load retention stays off. Single-cell islands
-  fell 18% / 20%, but low flat interior lost 2.48 / 1.02 points. Continuous mantle loading also stays off.
-- Smooth interiors below 500 m are 59% on development vs 94% on Earth. Trace how the 500–1,000 m group acquired its crust.
+- `Earth History.cmd` builds an offline, synchronized atlas. Mean continental pair distance changes by 68 km
+  per 10 Myr vs 166 on Earth. Investigate early breakup and the area separated. Cross-plate rates are similar.
+- [Pass 168](journal/229_2026-12-12_pass-168.md) fixed margin overdraw. Arc retention off. Smooth interiors are high.
 - `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 

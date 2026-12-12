@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earth and the simulated worlds · 250 million years</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5ee;color:#163247;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1560px;margin:auto;padding:2.1vw 3.5vw 36px}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,3vw,48px);letter-spacing:-.045em;line-height:1.13}
+h2{font-size:clamp(17px,1.45vw,24px);letter-spacing:-.02em}p,small{color:#496171}
+header,.controls,.heading,.bar,.legend,.opts{display:flex;align-items:center;gap:12px}
+header,.heading,.bar{justify-content:space-between}header{flex-wrap:wrap;margin-bottom:20px}header p{margin-top:6px}
+.eyebrow{color:#006f66;font-size:12px;letter-spacing:.15em;text-transform:uppercase;font-weight:750;margin-bottom:8px}
+button,select{color:inherit;background:#fffef9;border:1px solid #adbabc;border-radius:7px;padding:9px 13px;font:inherit;font-weight:600;cursor:pointer}
+button:hover,select:hover{background:#e4eeea}#play{background:#006e66;color:white;min-width:88px;border-color:#006e66}
+.controls{padding:15px;background:#e6ece8;border-radius:10px}.controls button{min-width:43px}
+.track{flex:1;min-width:135px}input{width:100%;margin:0;accent-color:#00776d;cursor:pointer}
+.bar{position:relative}.bar small:nth-child(2),.bar small:nth-child(3){position:absolute;transform:translateX(-50%)}
+.bar small:nth-child(2){left:34.48%}.bar small:nth-child(3){left:68.97%}
+output{font-weight:720;font-size:22px;min-width:103px;text-align:center;font-variant-numeric:tabular-nums}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.5vw;margin-top:16px}
+.heading{height:47px;margin-bottom:6px}.heading small{font-size:14px}.map{width:100%;display:block}
+.legend{justify-content:center;gap:8px 16px;flex-wrap:wrap;font-size:13px;color:#345060;margin:18px 0}
+.legend i{width:14px;height:14px;display:inline-block;vertical-align:-2px;margin-right:5px;border-radius:3px}
+.charts{border-top:1px solid #c8d1cd;padding-top:16px;margin-top:15px}
+.charts p,footer{font-size:14px}strong{color:#19354b}#summary{margin:6px 0 0}
+.chart{width:100%;height:160px;display:block;cursor:crosshair}
+footer{border-top:1px solid #c8d1cd;padding-top:14px;margin-top:22px}a{color:#00685f}
+@media(max-width:850px){main{padding:18px}.controls,.opts{flex-wrap:wrap;gap:6px}.track{order:5;flex-basis:100%}
+.bar small:nth-child(3){left:66%}
+.split{grid-template-columns:1fr}.heading{height:auto;flex-wrap:wrap}button,select{padding:7px;font-size:14px}.legend{gap:6px 10px}}
+</style>
+<main>
+<header><div><div class="eyebrow">Planetary Diffusion &nbsp; / &nbsp; Plate history</div>
+<h1>250 million years of continental drift</h1>
+<p>Compare the same dates at a fixed scale. Use ← and → to step through time.</p></div>
+<div class="opts"><select id="mode" aria-label="Map layer"><option>Elevation</option><option>Changes since 250 Ma</option><option>Changes since previous map</option></select>
+<select id="rate" aria-label="Playback speed"><option value="1200">Slow</option><option selected value="650">Normal</option><option value="300">Fast</option></select></div></header>
+<div class="controls"><button id="play">Play</button><button id="older" aria-label="Older">←</button><button id="newer" aria-label="Newer">→</button>
+<div class="track"><input id="time" aria-label="Historical map" type="range" min="0" value="0" max="29" step="1">
+<div class="bar"><small>250 Ma</small><small>150 Ma</small><small>50 Ma</small><small>Present</small></div></div>
+<output id="date"></output></div>
+<div class="split">
+<section><div class="heading"><h2>Earth &nbsp;·&nbsp; PALEOMAP</h2><small id="es"></small></div>
+<canvas id="earth" class="map" width="1200" height="600" aria-label="Reconstructed Earth"></canvas></section>
+<section><div class="heading"><select id="seed" aria-label="Simulated world"></select><small id="ms"></small></div>
+<canvas id="model" class="map" width="1200" height="600" aria-label="Simulated world"></canvas></section>
+</div><div class="legend" id="key"></div>
+<p id="summary"></p>
+<div class="split charts">
+<section><h2>How much did the land outline change?</h2>
+<p>Land lost plus land gained as a percentage of the two land areas combined.</p>
+<canvas class="chart" id="coasts" aria-label="Ten million year land turnover"></canvas></section>
+<section><h2>How far did continents move relative to each other?</h2>
+<p>Mean absolute change in distance between continental points over 10 Myr.</p>
+<canvas class="chart" id="motion" aria-label="Relative plate motion in kilometres"></canvas></section></div>
+<div class="legend" id="lines"></div>
+<footer><p>Ma means million years ago. Saved maps are spaced 10 Myr apart, then 5 Myr over the final 40 Myr. Charts use 10 Myr steps throughout. Click a chart to jump to an interval’s end. All maps use a shared 1° grid and an equal-area projection. The two worlds have independent starting layouts.</p>
+<p>Elevation and shorelines use <a href="@@SOURCE@@">Scotese &amp; Wright’s PALEOMAP PaleoDEMs (2018)</a>, regridded and coloured under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Ancient elevations are estimates. Flooding and uplift also change coastlines.</p>
+<p>Plate motion uses a separate <a href="https://doi.org/10.1029/2018TC005462">Müller et al. (2019)</a> reconstruction. Rigid rotations are sampled on continental regions, excluding points without a usable rotation. The simulated sample follows the starting plate through each interval. Whole-world rotation does not change pair distances.</p></footer>
+</main>
+<script id="dataset" type="application/json">@@ATLAS@@</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const data = JSON.parse($('dataset').textContent);
+const {ages,grids,stats,motion,palette,cuts} = data;
+const seeds = Object.keys(grids).filter(s=>s!=='Earth');
+const colors=['#00776e','#c55629','#8b9ca6'];
+const change=['#143c5d','#b7c6c6','#fa9951','#28baa1'];
+const rgb = c => c.map(x=>[1,3,5].map(k=>parseInt(x.slice(k,k+2),16)));
+const pretty = t => t===0?'Present':t+' Ma';
+function legend(id,c,n){
+  $(id).innerHTML=c.map((v,i)=>'<span><i style="background:'+v+'"></i>'+n[i]+'</span>').join('');
+}
+for(const s of seeds)$('seed').add(new Option('World '+s,s));
+$('seed').value=data.seed;
+$('time').max=ages.length-1;
+let index=0, timer=null;
+const w=1200,h=600;
+const source=new Int32Array(w*h).fill(-1);
+for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const a=(x+.5)/h-1,b=1-(y+.5)*2/h;
+  if(a*a+b*b>1)continue;
+  const theta=Math.asin(b),lon=180*a/Math.cos(theta),lat=180/Math.PI*Math.asin((2*theta+Math.sin(2*theta))/Math.PI);
+  source[y*w+x]=Math.floor(90-lat)*360+Math.floor(lon+180)%360;
+}
+const unpack = (name,i) => new Int16Array(Uint8Array.from(atob(grids[name][i]),s=>s.charCodeAt(0)).buffer);
+function draw(name,id,prev,mode){
+  const z=unpack(name,index),before=unpack(name,prev),c=rgb(mode?change:palette);
+  const ctx=$(id).getContext('2d'),img=ctx.createImageData(w,h);
+  let land=0,total=0;
+  const table=new Uint8Array(z.length);
+  for(let i=0;i<z.length;i++){
+    const weight=Math.sin(Math.PI*(Math.floor(i/360)+.5)/180);
+    total+=weight;
+    if(z[i]>0)land+=weight;
+    if(mode)table[i]=z[i]>0?(before[i]>0?1:3):(before[i]>0?2:0);
+    else{let k=0;while(k<cuts.length && z[i]>cuts[k])k++;table[i]=k;}
+  }
+  for(let i=0;i<source.length;i++){
+    const j=source[i];if(j<0)continue;
+    const col=c[table[j]],p=i*4;
+    img.data[p]=col[0];img.data[p+1]=col[1];img.data[p+2]=col[2];img.data[p+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+  $(id==='earth'?'es':'ms').textContent=(100*land/total).toFixed(1)+'% land';
+}
+function chart(id,seed){
+  const canvas=$(id),ctx=canvas.getContext('2d'),width=canvas.clientWidth,dpr=window.devicePixelRatio||1;
+  canvas.width=width*dpr;canvas.height=160*dpr;ctx.scale(dpr,dpr);
+  const values=s=>id==='motion'?motion[s].map(r=>r.separation_km):stats[s][1].stages;
+  const avg=values(seed).map((v,i)=>seeds.reduce((a,s)=>a+values(s)[i],0)/seeds.length);
+  const max=Math.ceil(Math.max(...Object.keys(grids).flatMap(values))/(id==='motion'?100:10))*(id==='motion'?100:10);
+  const X=t=>48+(width-64)*(250-t)/250,Y=v=>128-110*v/max;
+  ctx.font='12px system-ui';ctx.fillStyle='#496171';
+  for(const v of [0,max/2,max]){
+    ctx.fillText(v+(id==='motion'?' km':'%'),0,Y(v)+4);ctx.fillStyle='#d6dddb';ctx.fillRect(48,Y(v),width-64,1);ctx.fillStyle='#496171';
+  }
+  ctx.textAlign='center';
+  for(const t of [250,200,150,100,50,0])ctx.fillText(t,X(t),149);
+  for(const k of [2,0,1]){
+    const vals=[values('Earth'),values(seed),avg][k];
+    ctx.beginPath();ctx.strokeStyle=colors[k];ctx.lineWidth=k===2?1.7:2.6;ctx.setLineDash(k===2?[4,3]:[]);
+    vals.forEach((v,i)=>ctx.lineTo(X(245-i*10),Y(v)));ctx.stroke();
+  }
+  ctx.fillStyle='#17344b';ctx.fillRect(X(ages[index])-1,9,2,122);
+  const interval=e=>Math.min(24,Math.max(0,Math.floor((e.offsetX-48)/(width-64)*25)));
+  canvas.onclick=e=>go(ages.indexOf(240-interval(e)*10));
+  canvas.onmousemove=e=>{
+    const i=interval(e),unit=id==='motion'?' km':'%';
+    canvas.title=(250-10*i)+' to '+(240-10*i)+' Ma   ·   Earth '+values('Earth')[i].toFixed(1)+unit+
+      '   ·   '+seed+'  '+values(seed)[i].toFixed(1)+unit+'   ·   Mean '+avg[i].toFixed(1)+unit;
+  };
+}
+function render(){
+  const s=$('seed').value,mode=$('mode').selectedIndex,prev=mode===2?Math.max(0,index-1):0;
+  $('time').value=index;$('time').setAttribute('aria-valuetext',pretty(ages[index]));$('date').textContent=pretty(ages[index]);
+  $('older').disabled=!index;$('newer').disabled=index===ages.length-1;
+  draw('Earth','earth',prev,mode);draw(s,'model',prev,mode);
+  if(mode)legend('key',change,['Still water','Still land','Submerged','Emerged']);
+  else legend('key',palette,['≤ −4 km','−4 to −2 km','−2 to −0.2 km','Shallow water','0–200 m','200–500 m','0.5–1 km','1–2 km','2–4 km','>4 km']);
+  const step=ages[prev]-ages[index];
+  $('summary').textContent=step?('Land turnover over '+step+' Myr  ·  '+['Earth',s].map(n=>n+'  '+(mode===2?direct(n,prev):stats[n][1].from_start[index]).toFixed(1)+'%').join('     /     ')):'Starting maps at 250 Ma. Each world begins with its own geography.';
+  chart('coasts',s);chart('motion',s);legend('lines',colors,['Earth','World '+s,'Six-world mean']);
+}
+function direct(n,prev){
+  const a=unpack(n,index),b=unpack(n,prev);
+  let diff=0,sum=0;
+  for(let i=0;i<a.length;i++){
+    const w=Math.sin(Math.PI*(Math.floor(i/360)+.5)/180),x=a[i]>0,y=b[i]>0;
+    sum+=w*(x+y);if(x!==y)diff+=w;
+  }
+  return 100*diff/sum;
+}
+function stop(){clearTimeout(timer);timer=null;$('play').textContent='Play';}
+function go(i){stop();index=Math.min(ages.length-1,Math.max(0,i));render();}
+function tick(){
+  if(index===ages.length-1){stop();return;}
+  timer=setTimeout(()=>{index++;render();tick();},+$('rate').value*(ages[index]-ages[index+1])/10);
+}
+$('play').onclick=()=>{if(timer!==null){stop();return;}if(index===ages.length-1)go(0);$('play').textContent='Pause';tick();};
+$('time').oninput=e=>go(+e.target.value);$('older').onclick=()=>go(index-1);$('newer').onclick=()=>go(index+1);
+$('seed').onchange=$('mode').onchange=render;
+window.addEventListener('keydown',e=>{if(['INPUT','SELECT'].includes(e.target.tagName))return;
+  if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();go(index+(e.key==='ArrowRight'?1:-1));}});
+window.addEventListener('resize',render);
+render();
+</script>
+</html>

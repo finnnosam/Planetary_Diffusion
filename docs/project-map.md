@@ -441,3 +441,17 @@ In `outputs/planet-calibration/precheck-p168-arc/`, pass the development sweep p
 `jumps.py`, `persistence.py`, `release.py`, `histories.py`, `interior.py` and `smooth.py`.
 Use `arc_maps.py` with either sweep for maps or both for a paired chart. `bounds.py 2001`
 replays the column that ran out of crust.
+
+Pass 169 (12 Dec, [journal 230](planet-layer/journal/230_2026-12-12_pass-169.md)).
+`Earth History.cmd` builds `outputs/earth-history/index.html` and `comparison.png` with
+`scripts/earth_history.py`, the adjacent HTML template and `scripts/earth_drift.py`.
+Uses the local 1° PALEOMAP grids, Müller v2.0 updated model and age grids, pyGPlates,
+h5py and the six pass 164 development runs. Override with `--arm PATH --out PATH`.
+`outputs/planet-calibration/precheck-p169-earth/reverse.py` checks child plates,
+deforming networks and the share of continental crust on the largest host plate.
+`python -m scripts.sweep_storage` is a read-only inventory of October and November
+2026 snapshots, excluding linked files with any protected name. It saves a CSV
+under `outputs/storage`. The default preserves the final 40 Myr, `--recent five`
+keeps 5 Myr intervals there, and `--recent none` keeps only 50 Myr spacing
+throughout. All three preserve the present. Tests in `tests/test_earth_history.py`
+and `tests/test_sweep_storage.py`.
