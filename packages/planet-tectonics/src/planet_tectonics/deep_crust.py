@@ -27,6 +27,24 @@ def _ramp_integral(u):
     return np.where(u <= 0., 0., np.where(u <= 1., .5*u*u, u-.5))
 
 
+def bare_mass_gradient(thick, p):
+    """d(densified_mass)/dT in kg/m³ for a bare continental column of thickness T (m).
+
+    Both ends of the lower layer move as the column thickens. Its base moves by dT
+    and its top by b*dT, where b is the upper layer's share of the crust.
+    """
+    T = np.maximum(np.asarray(thick, np.float64), 0.)
+    if p.get('crust_density_rule', 'uniform') == 'uniform':
+        return np.zeros_like(T)
+    if p['crust_density_rule'] != 'pressure':
+        raise ValueError(f"crust_density_rule {p['crust_density_rule']!r}: 'uniform' or 'pressure'")
+    b = 1.-p['lower_crust_share']
+    p1, p2 = p['densify_start_gpa']*1e9, p['densify_neutral_gpa']*1e9
+    base = G_EARTH*p['rho_crust']*T
+    fraction = np.clip((base-p1)/(p2-p1), 0., 1.)-b*np.clip((b*base-p1)/(p2-p1), 0., 1.)
+    return (p['rho_mantle']-p['rho_lower_crust'])*fraction
+
+
 def densified_mass(thick, sed_dry_mass, cont, p):
     """Excess mass per area (kg/m^2) of the densified lower crust; 0 off the continent and under 'uniform'."""
     thick = np.asarray(thick, np.float64)

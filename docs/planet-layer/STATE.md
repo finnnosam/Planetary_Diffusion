@@ -1,8 +1,8 @@
 # Planet layer: current state
 
-**11 Dec 2026, pass 164.** [Journal 225](journal/225_2026-12-11_pass-164.md) records the displaced-water
-default. See the [separate follow-up list](follow-up-164.md) and [gotchas](gotchas.md). The earlier lists below
-are preserved as of 9 Dec, including the proposed basin study. Pass 164 addressed coastal loading instead.
+**11 Dec 2026, pass 165.** [Journal 226](journal/226_2026-12-11_pass-165.md) tests the first item on the
+[separate follow-up list](follow-up-164.md). [Journal 225](journal/225_2026-12-11_pass-164.md) records the
+displaced-water default. See [gotchas](gotchas.md). Earlier lists below are preserved as of 9 Dec.
 
 ## Target
 
@@ -17,10 +17,10 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - No active sweep. References are `water_load_rule-displaced` in `sweep-20261211-174751` and `sweep-20261211-181820`.
-- Water mass now follows the change in depth when sediment and crust load the plate, with one correction
-  for bending. The mantle and thermal terms are unchanged. No change to the output fields.
-- Both sets passed. Crossings fell on every world, single-cell islands on eleven. Flat interiors grew.
-  The height distribution, large lowlands and land on small islands varied by set. Ocean production rose.
+- The default still uses displaced water and uniform flow slope. Output fields are unchanged.
+- The column slope raised land ≥4 km on eleven worlds but lost 1.27 points of flat interior on development.
+  It stays off. The replay shows 41% less spreading loss above 60 km thickness. Even at comparable
+  thickness, too little land reaches 4 km. Brief gaps in convergence account for little of the loss.
 - G3 now measures connected lowlands. The interior sediment budget remains open. Independent review is ready.
 
 ## Earlier plan and review checklist (9 Dec)

@@ -20,7 +20,9 @@ This module replaces the collapse term by the flow the crust's own rheology give
    A 1.1e-4 MPa^-4 s^-1, n 4, Q 223 kJ/mol); lower crust: wet anorthite (Rybacki & Dresen 2000: log A 2.6 MPa^-3 s^-1,
    n 3, Q 356 kJ/mol). Simple shear in the tensor form, gamma_dot = 3^((n+1)/2) A tau^n exp(-Q / R T).
 3. Driving stress from the isostatic surface slope: tau(d) = rho_c g S (d - d0), S = (1 - rho_c / rho_m) |grad T|,
-   uniform with depth in the crust. Two boundary modes (Rey, Vanderhaeghe & Teyssier 2001):
+   for flow_slope 'uniform'. For 'column' the table multiplies S by the ratio of bare Airy height derivatives
+   with and without deep densification at the edge's mean thickness. S stays the uniform reference coordinate.
+   Two boundary modes (Rey, Vanderhaeghe & Teyssier 2001):
    'channel' (fixed boundary): the upper crust is held by the plate around it, so the velocity is zero at the
      surface and at the Moho (Poiseuille with depth-dependent viscosity; d0 where the shear integrates to zero);
    'sheet' (free boundary): the whole crust spreads under its own weight on a fixed Moho (d0 = 0, the stress grows
@@ -63,7 +65,7 @@ NPTS = 200
 
 
 @njit(cache=True, parallel=True)
-def _flux_table(T_ax, L_ax, logS_ax, share, A1, A2, k_c, k_m, t0, tl, law1, law2, rho_c, g, mode, npts):
+def _flux_table(T_ax, L_ax, logS_ax, share, A1, A2, k_c, k_m, t0, tl, law1, law2, rho_c, g, slope_ratio, mode, npts):
     """log10 of the flux per unit width (m^2/yr) on the (T km, L km, log10 S) grid (each T row on its own: prange)."""
     out = np.empty((T_ax.shape[0], L_ax.shape[0], logS_ax.shape[0]))
     for it in prange(T_ax.shape[0]):
@@ -95,7 +97,7 @@ def _flux_table(T_ax, L_ax, logS_ax, share, A1, A2, k_c, k_m, t0, tl, law1, law2
                 nn[i] = n
             w = T/npts
             for js in range(logS_ax.shape[0]):
-                G = rho_c*g*10.**logS_ax[js]/1e6             # MPa per m of depth
+                G = rho_c*g*10.**logS_ax[js]/1e6*slope_ratio[it]             # MPa per m of depth
                 if mode == 1:                                # channel: d0 where the shear integrates to zero
                     lo = 0.
                     hi = T
@@ -123,7 +125,7 @@ def _flux_table(T_ax, L_ax, logS_ax, share, A1, A2, k_c, k_m, t0, tl, law1, law2
 
 
 @njit(cache=True, parallel=True)
-def _flux_table_g(T_ax, L_ax, logS_ax, G_ax, share, A1, A2, k_c, k_m, t0, tl, law1, law2, rho_c, g, mode, npts):
+def _flux_table_g(T_ax, L_ax, logS_ax, G_ax, share, A1, A2, k_c, k_m, t0, tl, law1, law2, rho_c, g, slope_ratio, mode, npts):
     """_flux_table with a fourth axis (flow_geotherm 'transient'): the column of crust T over lithosphere L carries the
     steady geotherm of the column it was before pure-shear thickening, crust T gc over lithosphere L gc (gc on G_ax),
     stretched to T: the temperature at depth z is that column's at z gc. Returns (T, L, G, S)."""
@@ -160,7 +162,7 @@ def _flux_table_g(T_ax, L_ax, logS_ax, G_ax, share, A1, A2, k_c, k_m, t0, tl, la
                     nn[i] = n
                 w = T/npts
                 for js in range(logS_ax.shape[0]):
-                    G = rho_c*g*10.**logS_ax[js]/1e6
+                    G = rho_c*g*10.**logS_ax[js]/1e6*slope_ratio[it]
                     if mode == 1:
                         lo = 0.
                         hi = T
@@ -245,6 +247,21 @@ def _publish_flux_table(path, table):
                 temp.unlink()
 
 
+def _slope_ratio(p):
+    """Scale the stress at the table knots, keeping q / |grad T| in the solver."""
+    from planet_tectonics.deep_crust import bare_mass_gradient
+
+    rule = p.get('flow_slope', 'uniform')
+    if rule == 'uniform':
+        return np.ones_like(T_AXIS_KM)
+    if rule != 'column':
+        raise ValueError(f"flow_slope {rule!r}: 'uniform' or 'column'")
+    ratio = 1.-bare_mass_gradient(T_AXIS_KM*1e3, p)/(p['rho_mantle']-p['rho_crust'])
+    if not np.all(np.isfinite(ratio) & (ratio > 0.)):
+        raise ValueError("flow_slope 'column' requires positive buoyancy gradients")
+    return ratio
+
+
 def flux_table_g(p, mode):
     """flow_geotherm 'transient': the (T, L, G, S) table for mode 'channel' or 'sheet' (cached as flux_table)."""
     mode = {'channel': 1, 'sheet': 0}[mode]
@@ -254,6 +271,9 @@ def flux_table_g(p, mode):
            tuple((ax.dtype.str, ax.tobytes()) for ax in axes), p['lower_crust_share'], p['flow_heat_upper_w_m3'],
            p['flow_heat_lower_w_m3'], p['flow_k_crust'], p['flow_k_mantle'], p['flow_t_surface_c'], p['flow_t_lab_c'],
            tuple(p['flow_law_upper']), tuple(p['flow_law_lower']), p['rho_crust'])
+    ratio = _slope_ratio(p)
+    if p.get('flow_slope') == 'column':
+        key += ('column', ratio.tobytes())
     if key not in _TABLES:
         digest = hashlib.sha256(repr((key, _flux_runtime())).encode('utf-8')).hexdigest()
         path = OUTPUTS/'cache'/'crust-flow'/f'{digest}.npy'
@@ -264,7 +284,7 @@ def flux_table_g(p, mode):
                                   p['flow_heat_upper_w_m3'], p['flow_heat_lower_w_m3'], p['flow_k_crust'],
                                   p['flow_k_mantle'], p['flow_t_surface_c'], p['flow_t_lab_c'],
                                   np.array(p['flow_law_upper'], np.float64), np.array(p['flow_law_lower'], np.float64),
-                                  p['rho_crust'], gravity, mode, NPTS)
+                                  p['rho_crust'], gravity, ratio, mode, NPTS)
             _publish_flux_table(path, table)
         _TABLES[key] = table
     return _TABLES[key]
@@ -280,6 +300,9 @@ def flux_table(p, mode=None):
            p['lower_crust_share'], p['flow_heat_upper_w_m3'], p['flow_heat_lower_w_m3'], p['flow_k_crust'],
            p['flow_k_mantle'], p['flow_t_surface_c'], p['flow_t_lab_c'], tuple(p['flow_law_upper']),
            tuple(p['flow_law_lower']), p['rho_crust'])
+    ratio = _slope_ratio(p)
+    if p.get('flow_slope') == 'column':
+        key += ('column', ratio.tobytes())
     if key not in _TABLES:
         digest = hashlib.sha256(repr((key, _flux_runtime())).encode('utf-8')).hexdigest()
         path = OUTPUTS/'cache'/'crust-flow'/f'{digest}.npy'
@@ -288,7 +311,7 @@ def flux_table(p, mode=None):
             table = _flux_table(*axes, p['lower_crust_share'], p['flow_heat_upper_w_m3'], p['flow_heat_lower_w_m3'],
                                 p['flow_k_crust'], p['flow_k_mantle'], p['flow_t_surface_c'], p['flow_t_lab_c'],
                                 np.array(p['flow_law_upper'], np.float64), np.array(p['flow_law_lower'], np.float64),
-                                p['rho_crust'], gravity, mode, NPTS)
+                                p['rho_crust'], gravity, ratio, mode, NPTS)
             _publish_flux_table(path, table)
         _TABLES[key] = table
     return _TABLES[key]

@@ -576,6 +576,8 @@ PARAMS = {
     # numerical: edges above flow_kappa_split_m2_yr take their own substeps inside steps of at most flow_split_step_myr
     # (crust_flow.hot_subcycle; on a bumpy n = 217 state as close to a 10x finer explicit run as the plain explicit step)
     'flow_kappa_split_m2_yr': 2e3, 'flow_split_step_myr': .1,
+    # 'column' reduces the driving slope by the pressure-dependent mass gradient of bare crust (journal 226).
+    'flow_slope': 'uniform',
     # flow_geotherm (pass 163, journal 224): the temperature the crust flow reads. 'steady' (as built): the steady
     # geotherm of the column's T and L, which crust_flow's own note calls the upper bound. 'transient': thickening by
     # shortening stretches the column's geotherm (pure shear: the rock keeps its temperature as it is carried down;

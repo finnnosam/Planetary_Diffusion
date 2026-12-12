@@ -14,6 +14,7 @@ so crust_budget does not need 1 Myr snapshots (forty-eighth pass). The landscape
 """
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 
@@ -146,6 +147,9 @@ def run_seed(seed, a, out):
     g = CubeSphere(a.n)
     t0 = time.perf_counter()
     sim = PlateSim(g, seed=seed, t0=-a.years, params=a.params)
+    if os.environ.get('PLANET_ROOT_TRACE') == '1' and sim.p['flow_slope'] == 'column':
+        from scripts.root_trace import RootTrace
+        sim._flow_observer = RootTrace()
     eq = fields.equirect_nodes(g, 360)
     series, maps = [], []
     passive = PassiveRecorder(g)                      # output only (sixty-sixth pass): passive margins' survival
@@ -174,6 +178,8 @@ def run_seed(seed, a, out):
                   f"sea level {r['sea_level_on_datum_m']:+.0f} m", flush=True)
     record(sim)
     sim.run(a.years, record, 1)
+    if hasattr(sim, '_flow_observer'):
+        (sdir/'root_flow.json').write_text(json.dumps(sim._flow_observer.rows, indent=1))
     st = sim.state()
     draw(sdir, maps, st, eq)
     v = [r['continental_volume_km3'] for r in series]

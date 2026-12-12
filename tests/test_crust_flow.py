@@ -161,3 +161,87 @@ def test_split_step_matches_the_plain_explicit_step():
         out[split] = cf.flow(sim, th, 1.)
         assert np.isclose((out[split]*g.area).sum(), (th*g.area).sum(), rtol=1e-10)
     assert np.abs(out[2e3]-out[1e30]).max() < 1e3          # within 1 km of a 20 km bump after 1 Myr
+
+
+def test_column_slope_matches_dry_airy_derivative():
+    from planet_tectonics.deep_crust import bare_mass_gradient, densified_mass
+    p = dict(P.PARAMS, flow_slope='column')
+    t = cf.T_AXIS_KM*1e3
+    delta = .01
+    gradient = (densified_mass(t+delta, 0., True, p)-densified_mass(t-delta, 0., True, p))/(2.*delta)
+    np.testing.assert_allclose(bare_mass_gradient(t, p), gradient, rtol=1e-7, atol=1e-6)
+    ratio = cf._slope_ratio(p)
+    np.testing.assert_allclose(ratio, 1.-gradient/(p['rho_mantle']-p['rho_crust']))
+    assert (ratio[t <= 35e3] == 1.).all() and 0. < ratio[t == 60e3].item() < 1.
+    assert (cf._slope_ratio(dict(p, crust_density_rule='uniform')) == 1.).all()
+    with pytest.raises(ValueError, match='flow_slope'):
+        cf._slope_ratio(dict(p, flow_slope='other'))
+    with pytest.raises(ValueError, match='buoyancy'):
+        cf._slope_ratio(dict(p, rho_lower_crust=1500.))
+
+
+@pytest.mark.parametrize('mode', ['channel', 'sheet'])
+def test_column_stress_in_both_tables(mode, monkeypatch, tmp_path):
+    monkeypatch.setattr(cf, 'OUTPUTS', tmp_path)
+    monkeypatch.setattr(cf, '_TABLES', {})
+    monkeypatch.setattr(cf, 'T_AXIS_KM', np.array([35., 60.]))
+    monkeypatch.setattr(cf, 'L_AXIS_KM', np.array([140., 180.]))
+    monkeypatch.setattr(cf, 'G_AXIS', np.array([.85, 1.]))
+    monkeypatch.setattr(cf, 'LOGS_AXIS', np.array([-4., -3.]))
+    old = dict(P.PARAMS, flow_slope='uniform')
+    p = dict(old, flow_slope='column')
+    for table in (cf.flux_table, cf.flux_table_g):
+        original = table(old, mode)
+        adjusted = table(p, mode)
+        np.testing.assert_array_equal(adjusted[0], original[0])
+        assert (adjusted[1] < original[1]).all()
+        assert (table(dict(p, rho_lower_crust=3000.), mode)[1] > adjusted[1]).all()
+        np.testing.assert_array_equal(table(dict(p, crust_density_rule='uniform'), mode), original)
+    np.testing.assert_allclose(cf.flux_table_g(p, mode)[:, :, -1], cf.flux_table(p, mode))
+
+
+def test_root_trace_measures_only_an_isolated_gap_on_the_same_plate(monkeypatch):
+    from types import SimpleNamespace
+    from scripts.root_trace import RootTrace
+
+    sim = SimpleNamespace(p={'crust_flow_rule': 'rey', 'flow_slope': 'column'}, owner=np.arange(4),
+                          world={'cont': np.ones(4, bool)}, g=SimpleNamespace(area=np.full(4, 1e12)),
+                          erosion_totals={})
+
+    def replay(s, th, dt):
+        assert s.p['flow_slope'] == 'uniform'
+        s.erosion_totals['added'] = 1
+        return th-2000.
+
+    monkeypatch.setattr(cf, 'flow', replay)
+    monkeypatch.setattr(cf, 'pinned_nodes', lambda s: s.pin)
+    trace = RootTrace()
+    before = np.full(4, 67000.)
+    for t, mask in [(-41, [1, 1, 1, 0]), (-40, [0, 0, 0, 0]), (-39, [1, 1, 0, 1])]:
+        sim.t, sim.pin = t, np.array(mask, bool)
+        if t == -39:
+            sim.owner[1] = 20
+        trace(sim, before, before-1000., 1.)
+    row = trace.rows[0]
+    assert len(trace.rows) == 2 and row['gap_loss60'] == pytest.approx(1.)
+    assert row['column60'] == pytest.approx(4.) and row['uniform65'] == pytest.approx(8.)
+    assert 'gap_loss60' not in trace.rows[1]
+    assert not sim.erosion_totals and sim.p['flow_slope'] == 'column'
+
+
+def test_root_replay_leaves_trajectory_and_ledger_unchanged():
+    from scripts.root_trace import RootTrace
+
+    g = CubeSphere(24)
+    p = {'crust_flow_rule': 'rey', 'flow_slope': 'column', 'threads': 1}
+    a, b = [P.PlateSim(g, seed=7, t0=-3., params=p) for _ in range(2)]
+    b._flow_observer = RootTrace()
+    for _ in range(3):
+        a.step()
+        b.step()
+        assert a.erosion_totals == b.erosion_totals
+        sa, sb = a.state(), b.state()
+        assert sa.keys() == sb.keys()
+        for key in sa:
+            np.testing.assert_array_equal(sa[key], sb[key], err_msg=key)
+    assert len(b._flow_observer.rows) == 3

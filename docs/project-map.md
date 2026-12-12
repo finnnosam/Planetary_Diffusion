@@ -406,3 +406,11 @@ Pass 162 (9 Dec, journal 223): `outputs/planet-calibration/precheck-p162-belts/b
 Pass 163 (9 Dec, journal 224): PARAMS `flow_geotherm` built ('steady' default, bit-identical; 'transient': the plates carry `cold`, `Plate.cold`, read and returned as the lithified sediment, merged, split and refilled with the crust; `crust_flow.G_AXIS`, `_flux_table_g`, `flux_table_g`, `edge_kappa_g`, `hot_subcycle_g`: the flux table's fourth axis, the warm share (T - cold) / T; `state()` adds `cold_m`) and `flow_kappa_thermal_m2_s`; `tests/test_flow_geotherm.py` (in `run_sweep.PLANET_TESTS`); `Flow Geotherm Precheck.cmd`, `Flow Geotherm Sweep.cmd`
 Pass 164 (11 Dec, [journal 225](planet-layer/journal/225_2026-12-11_pass-164.md)) adds `water_load_rule=displaced` in `surface.displaced_surface` and the component measures in `planet_reviews.geography` (tests in `test_water_load.py` and `test_geography.py`). Run `Displaced Water Sweep.cmd` for development and `Displaced Water Sweep.cmd confirm` for confirmation. In `outputs/planet-calibration/precheck-p164-shore/`, `frozen.py` changes the mantle term on saved columns, `relax.py` applies one erosion step, `residual.py` checks the water solve against iteration, `slope.py` compares one Myr of crust flow with two slopes and `atlas.py <development sweep directory>` writes equal-area maps under its `reviews/` directory.
 The same pass adds the optional sample limit in `planet_grid.sphere_flexure`, enabled in `PlateSim` for displaced water. The surface kernels in `graph_landscape` and `landscape_evolution` enforce the incoming sediment budget, tested in `test_graph_landscape.py`.
+
+Pass 165 (11 Dec, [journal 226](planet-layer/journal/226_2026-12-11_pass-165.md)) tests `flow_slope=column`
+in `crust_flow.py` using `deep_crust.bare_mass_gradient`. Run `Root Slope Sweep.cmd` and then
+`Root Slope Sweep.cmd confirm`. Development sets `PLANET_ROOT_TRACE=1` for `scripts/root_trace.py` to
+record paired flow losses in the experimental seeds' `root_flow.json` files. The plate output fields stay
+unchanged. Run scripts in `outputs/planet-calibration/precheck-p165-slope/` from the repo root with the
+sweep directory as argument. `loss.py`, `width.py` and `overlap.py` read the development run only.
+`ranges.py` draws the endpoint comparison for either set.

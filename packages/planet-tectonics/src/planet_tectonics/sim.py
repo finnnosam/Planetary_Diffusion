@@ -138,6 +138,8 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
             if p['crust_flow_rule'] not in ('channel', 'sheet', 'rey'):
                 raise ValueError(f"crust_flow_rule {p['crust_flow_rule']!r}: 'fitted', 'channel', 'sheet' or 'rey'")
             th = crust_flow.flow(self, th, dt)
+            if (observer := getattr(self, '_flow_observer', None)) is not None:
+                observer(self, before, th, dt)
             T = 0.
         while T > 0:                                     # nonlinear: substeps follow the current largest diffusivity
             kap = p['crust_kappa_normal_m2_yr']+p['crust_kappa_m2_yr']*np.minimum(
