@@ -100,7 +100,7 @@ def save_snapshot(folder, sim, st, *, plate_table=None):
 # planet_reviews/elevation_shading.py, so gentle plains draw no false contour bands.
 MAP_STOPS_M = [(-6000, '#0b2447'), (-4500, '#13386b'), (-3000, '#1f5791'), (-1500, '#3478b3'), (-500, '#5c9fd0'),
                (-150, '#8cc3e3'), (-1, '#b8ddef'),
-               (0, '#5f9654'), (150, '#7fac63'), (400, '#a9bf78'), (800, '#cfcd92'), (1300, '#dcc394'),
+               (0, '#5f9654'), (150, '#7fac63'), (400, '#a9bf78'), (800, '#cfcd92'), (1300, '#c5a881'),
                (2000, '#c49c74'), (3000, '#9c765e'), (4200, '#8d827b'), (5200, '#cbc6c2'), (6000, '#f8f8f8')]
 
 

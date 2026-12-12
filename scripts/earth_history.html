@@ -41,8 +41,8 @@ footer{border-top:1px solid #c8d1cd;padding-top:14px;margin-top:22px}a{color:#00
 <div class="bar"><small>250 Ma</small><small>150 Ma</small><small>50 Ma</small><small>Present</small></div></div>
 <output id="date"></output></div>
 <div class="split">
-<section><div class="heading"><h2>Earth &nbsp;·&nbsp; PALEOMAP</h2><small id="es"></small></div>
-<canvas id="earth" class="map" width="1200" height="600" aria-label="Reconstructed Earth"></canvas></section>
+<section><div class="heading"><select id="left" aria-label="Left world"></select><small id="es"></small></div>
+<canvas id="earth" class="map" width="1200" height="600" aria-label="Left world map"></canvas></section>
 <section><div class="heading"><select id="seed" aria-label="Simulated world"></select><small id="ms"></small></div>
 <canvas id="model" class="map" width="1200" height="600" aria-label="Simulated world"></canvas></section>
 </div><div class="legend" id="key"></div>
@@ -55,7 +55,8 @@ footer{border-top:1px solid #c8d1cd;padding-top:14px;margin-top:22px}a{color:#00
 <p>Mean absolute change in distance between continental points over 10 Myr.</p>
 <canvas class="chart" id="motion" aria-label="Relative plate motion in kilometres"></canvas></section></div>
 <div class="legend" id="lines"></div>
-<footer><p>Ma means million years ago. Saved maps are spaced 10 Myr apart, then 5 Myr over the final 40 Myr. Charts use 10 Myr steps throughout. Click a chart to jump to an interval’s end. All maps use a shared 1° grid and an equal-area projection. The two worlds have independent starting layouts.</p>
+<footer><p id="origins" hidden>Cold starts with one continental plate. Warm continues the same world after 250 Myr, replaying the breakup schedule. Earth start uses reconstructed plates, ocean ages and initial velocities with estimated subsurface layers. A, B and C vary initial velocities by 1% in opposite pairs. The dates label equivalent stages of each experiment.</p>
+<p>Ma means million years ago. Saved maps are spaced 10 Myr apart, then 5 Myr over the final 40 Myr. Charts use 10 Myr steps throughout. Click a chart to jump to an interval’s end. All maps use a shared 1° grid and an equal-area projection.</p>
 <p>Elevation and shorelines use <a href="@@SOURCE@@">Scotese &amp; Wright’s PALEOMAP PaleoDEMs (2018)</a>, regridded and coloured under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Ancient elevations are estimates. Flooding and uplift also change coastlines.</p>
 <p>Plate motion uses a separate <a href="https://doi.org/10.1029/2018TC005462">Müller et al. (2019)</a> reconstruction. Rigid rotations are sampled on continental regions, excluding points without a usable rotation. The simulated sample follows the starting plate through each interval. Whole-world rotation does not change pair distances.</p></footer>
 </main>
@@ -65,7 +66,8 @@ footer{border-top:1px solid #c8d1cd;padding-top:14px;margin-top:22px}a{color:#00
 const $ = id => document.getElementById(id);
 const data = JSON.parse($('dataset').textContent);
 const {ages,grids,stats,motion,palette,cuts} = data;
-const seeds = Object.keys(grids).filter(s=>s!=='Earth');
+const {labels,groups}=data;
+$('origins').hidden=!groups['Perturbed'];
 const colors=['#00776e','#c55629','#8b9ca6'];
 const change=['#143c5d','#b7c6c6','#fa9951','#28baa1'];
 const rgb = c => c.map(x=>[1,3,5].map(k=>parseInt(x.slice(k,k+2),16)));
@@ -73,7 +75,11 @@ const pretty = t => t===0?'Present':t+' Ma';
 function legend(id,c,n){
   $(id).innerHTML=c.map((v,i)=>'<span><i style="background:'+v+'"></i>'+n[i]+'</span>').join('');
 }
-for(const s of seeds)$('seed').add(new Option('World '+s,s));
+for(const s of ['Earth',...Object.values(groups).flat()]){
+  $('left').add(new Option(labels[s],s));
+  $('seed').add(new Option(labels[s],s));
+}
+$('left').value='Earth';
 $('seed').value=data.seed;
 $('time').max=ages.length-1;
 let index=0, timer=null;
@@ -85,7 +91,8 @@ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const theta=Math.asin(b),lon=180*a/Math.cos(theta),lat=180/Math.PI*Math.asin((2*theta+Math.sin(2*theta))/Math.PI);
   source[y*w+x]=Math.floor(90-lat)*360+Math.floor(lon+180)%360;
 }
-const unpack = (name,i) => new Int16Array(Uint8Array.from(atob(grids[name][i]),s=>s.charCodeAt(0)).buffer);
+const unpack = (name,i) => Uint8Array.from(atob(grids[name][i]),s=>s.charCodeAt(0));
+const shore=cuts.indexOf(0);
 function draw(name,id,prev,mode){
   const z=unpack(name,index),before=unpack(name,prev),c=rgb(mode?change:palette);
   const ctx=$(id).getContext('2d'),img=ctx.createImageData(w,h);
@@ -94,9 +101,8 @@ function draw(name,id,prev,mode){
   for(let i=0;i<z.length;i++){
     const weight=Math.sin(Math.PI*(Math.floor(i/360)+.5)/180);
     total+=weight;
-    if(z[i]>0)land+=weight;
-    if(mode)table[i]=z[i]>0?(before[i]>0?1:3):(before[i]>0?2:0);
-    else{let k=0;while(k<cuts.length && z[i]>cuts[k])k++;table[i]=k;}
+    if(z[i]>shore)land+=weight;
+    table[i]=mode?(z[i]>shore?(before[i]>shore?1:3):(before[i]>shore?2:0)):z[i];
   }
   for(let i=0;i<source.length;i++){
     const j=source[i];if(j<0)continue;
@@ -106,7 +112,7 @@ function draw(name,id,prev,mode){
   ctx.putImageData(img,0,0);
   $(id==='earth'?'es':'ms').textContent=(100*land/total).toFixed(1)+'% land';
 }
-function chart(id,seed){
+function chart(id,left,seed,seeds,third){
   const canvas=$(id),ctx=canvas.getContext('2d'),width=canvas.clientWidth,dpr=window.devicePixelRatio||1;
   canvas.width=width*dpr;canvas.height=160*dpr;ctx.scale(dpr,dpr);
   const values=s=>id==='motion'?motion[s].map(r=>r.separation_km):stats[s][1].stages;
@@ -120,7 +126,7 @@ function chart(id,seed){
   ctx.textAlign='center';
   for(const t of [250,200,150,100,50,0])ctx.fillText(t,X(t),149);
   for(const k of [2,0,1]){
-    const vals=[values('Earth'),values(seed),avg][k];
+    const vals=[values(left),values(seed),avg][k];
     ctx.beginPath();ctx.strokeStyle=colors[k];ctx.lineWidth=k===2?1.7:2.6;ctx.setLineDash(k===2?[4,3]:[]);
     vals.forEach((v,i)=>ctx.lineTo(X(245-i*10),Y(v)));ctx.stroke();
   }
@@ -129,27 +135,37 @@ function chart(id,seed){
   canvas.onclick=e=>go(ages.indexOf(240-interval(e)*10));
   canvas.onmousemove=e=>{
     const i=interval(e),unit=id==='motion'?' km':'%';
-    canvas.title=(250-10*i)+' to '+(240-10*i)+' Ma   ·   Earth '+values('Earth')[i].toFixed(1)+unit+
-      '   ·   '+seed+'  '+values(seed)[i].toFixed(1)+unit+'   ·   Mean '+avg[i].toFixed(1)+unit;
+    canvas.title=(250-10*i)+' to '+(240-10*i)+' Ma   ·   '+labels[left]+' '+values(left)[i].toFixed(1)+unit+
+      '   ·   '+labels[seed]+'  '+values(seed)[i].toFixed(1)+unit+'   ·   '+third+' '+avg[i].toFixed(1)+unit;
   };
 }
 function render(){
   const s=$('seed').value,mode=$('mode').selectedIndex,prev=mode===2?Math.max(0,index-1):0;
   $('time').value=index;$('time').setAttribute('aria-valuetext',pretty(ages[index]));$('date').textContent=pretty(ages[index]);
   $('older').disabled=!index;$('newer').disabled=index===ages.length-1;
-  draw('Earth','earth',prev,mode);draw(s,'model',prev,mode);
+  const left=$('left').value;
+  draw(left,'earth',prev,mode);draw(s,'model',prev,mode);
   if(mode)legend('key',change,['Still water','Still land','Submerged','Emerged']);
   else legend('key',palette,['≤ −4 km','−4 to −2 km','−2 to −0.2 km','Shallow water','0–200 m','200–500 m','0.5–1 km','1–2 km','2–4 km','>4 km']);
   const step=ages[prev]-ages[index];
-  $('summary').textContent=step?('Land turnover over '+step+' Myr  ·  '+['Earth',s].map(n=>n+'  '+(mode===2?direct(n,prev):stats[n][1].from_start[index]).toFixed(1)+'%').join('     /     ')):'Starting maps at 250 Ma. Each world begins with its own geography.';
-  chart('coasts',s);chart('motion',s);legend('lines',colors,['Earth','World '+s,'Six-world mean']);
+  const group=Object.keys(groups).find(g=>groups[g].includes(s==='Earth'?left:s));
+  const benchmark=left!=='Earth' && s!=='Earth';
+  const mean=group==='Central'||!group?'Perturbed':group;
+  const compare=benchmark?['Earth']:(groups[mean]||Object.values(groups)[0]);
+  const third=benchmark?'Earth':(groups[mean]?mean:Object.keys(groups)[0])+' mean';
+  const isFamily=n=>groups['Central']?.includes(n)||groups['Perturbed']?.includes(n);
+  let summary=step?('Land turnover over '+step+' Myr  ·  '+[left,s].map(n=>labels[n]+'  '+(mode===2?direct(n,prev):stats[n][1].from_start[index]).toFixed(1)+'%').join('     /     ')):'Starting maps at 250 Ma.';
+  if(isFamily(left)&&isFamily(s))summary+='   ·   Land masks differ on '+direct(left,index,s,true).toFixed(1)+'% of the globe at 1°.';
+  $('summary').textContent=summary;
+  for(const id of ['coasts','motion'])chart(id,left,s,compare,third);
+  legend('lines',colors,[labels[left],labels[s],third]);
 }
-function direct(n,prev){
-  const a=unpack(n,index),b=unpack(n,prev);
+function direct(n,prev,other=n,global=false){
+  const a=unpack(n,index),b=unpack(other,prev);
   let diff=0,sum=0;
   for(let i=0;i<a.length;i++){
-    const w=Math.sin(Math.PI*(Math.floor(i/360)+.5)/180),x=a[i]>0,y=b[i]>0;
-    sum+=w*(x+y);if(x!==y)diff+=w;
+    const w=Math.sin(Math.PI*(Math.floor(i/360)+.5)/180),x=a[i]>shore,y=b[i]>shore;
+    sum+=global?w:w*(x+y);if(x!==y)diff+=w;
   }
   return 100*diff/sum;
 }
@@ -161,7 +177,7 @@ function tick(){
 }
 $('play').onclick=()=>{if(timer!==null){stop();return;}if(index===ages.length-1)go(0);$('play').textContent='Pause';tick();};
 $('time').oninput=e=>go(+e.target.value);$('older').onclick=()=>go(index-1);$('newer').onclick=()=>go(index+1);
-$('seed').onchange=$('mode').onchange=render;
+$('left').onchange=$('seed').onchange=$('mode').onchange=render;
 window.addEventListener('keydown',e=>{if(['INPUT','SELECT'].includes(e.target.tagName))return;
   if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();go(index+(e.key==='ArrowRight'?1:-1));}});
 window.addEventListener('resize',render);

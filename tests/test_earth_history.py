@@ -48,8 +48,9 @@ def test_cell_area_and_shoreline_conventions():
     assert turnover(a, a) == 0 and turnover(a, ~a) == pytest.approx(100)
     assert turnover(a, z > 25) == turnover(z > 25, a)
     heights = np.array([-2., -.2, 0., .2, 6000.])
-    restored = np.frombuffer(base64.b64decode(encode(heights)), dtype='<i2')
-    np.testing.assert_array_equal(restored > 0, heights > 0)
+    restored = np.frombuffer(base64.b64decode(encode(heights)), dtype=np.uint8)
+    np.testing.assert_array_equal(restored > code(0.), heights > 0)
+    np.testing.assert_array_equal(restored, code(heights))
     assert code(0.) == 3
 
 

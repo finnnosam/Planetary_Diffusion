@@ -10,11 +10,12 @@ from planet_grid.fields import equirect_nodes
 from planet_grid.paths import DATA, OUTPUTS
 from planet_grid.sphere_graph import CubeSphere
 from scripts.earth_drift import AGES, REFERENCE, SEEDS, compare, snapshot
+from scripts.simulate_plates import MAP_STOPS_M
 
 # Elevation edges in metres. Zero belongs to water.
 CUTS = [-4000, -2000, -200, 0, 200, 500, 1000, 2000, 4000]
-COLORS = ['#123153', '#1b4d76', '#31779a', '#66b6c9', '#84d59a', '#55ae7a',
-          '#c1c583', '#e4ba79', '#b86947', '#fff2df']
+# Sample the ordinary history ramp at fixed heights for readable discrete bands.
+COLORS = [dict(MAP_STOPS_M)[z] for z in (-6000, -3000, -1500, -150, 0, 400, 800, 1300, 3000, 5200)]
 LINK = 'https://www.earthbyte.org/webdav/ftp/Data_Collections/Scotese_Wright_2018_PaleoDEM/'
 
 
@@ -124,11 +125,20 @@ def poster(out, earth, sample, seed):
 
 
 def encode(z):
-    # Keep the sign of sub-metre land when rounding heights for the visual layer.
-    q = np.where(z > 0, np.maximum(1., np.rint(z)), np.minimum(0., np.rint(z)))
-    if np.any(np.abs(q) > 32767):
-        raise ValueError('Out-of-range elevation')
-    return base64.b64encode(q.astype('<i2').tobytes()).decode('ascii')
+    # One palette index per cell, preserving the land mask down to sub-metre elevations.
+    return base64.b64encode(code(z).astype(np.uint8).tobytes()).decode('ascii')
+
+
+def viewer(out, motion, stats, grids, labels, seed, groups):
+    for name, stages in motion.items():
+        if [r['age'] for r in stages] != list(range(250, 0, -10)) or len(grids[name]) != len(AGES):
+            raise ValueError(f'Incomplete trajectory {name}')
+    data = dict(ages=AGES, motion=motion, stats=stats, grids=grids, seed=seed, palette=COLORS, cuts=CUTS,
+                labels=labels, groups=groups)
+    template = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
+    text = template.replace('@@SOURCE@@', LINK).replace('@@ATLAS@@', json.dumps(data, allow_nan=False))
+    (out/'index.html').write_text(text, encoding='utf-8')
+    print('Atlas', out/'index.html')
 
 
 def build(arm, out):
@@ -146,11 +156,8 @@ def build(arm, out):
         if name == str(seed):
             poster(out, earth, z, seed)
     (out/'turnover.json').write_text(json.dumps(stats, indent=2, allow_nan=False))
-    data = dict(ages=AGES, motion=motion, stats=stats, grids=grids, seed=seed, palette=COLORS, cuts=CUTS)
-    template = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
-    text = template.replace('@@SOURCE@@', LINK).replace('@@ATLAS@@', json.dumps(data, allow_nan=False))
-    (out/'index.html').write_text(text, encoding='utf-8')
-    print('Atlas', out/'index.html')
+    labels = {'Earth': 'Earth · PALEOMAP', **{str(s): f'World {s}' for s in SEEDS}}
+    viewer(out, motion, stats, grids, labels, str(seed), {'Six worlds': list(map(str, SEEDS))})
 
 
 if __name__ == '__main__':

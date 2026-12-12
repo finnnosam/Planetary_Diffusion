@@ -455,3 +455,13 @@ under `outputs/storage`. The default preserves the final 40 Myr, `--recent five`
 keeps 5 Myr intervals there, and `--recent none` keeps only 50 Myr spacing
 throughout. All three preserve the present. Tests in `tests/test_earth_history.py`
 and `tests/test_sweep_storage.py`.
+
+Pass 170 (12 Dec, [journal 231](planet-layer/journal/231_2026-12-12_pass-170.md)).
+`Plate Origins.cmd` runs all three start experiments into a new `outputs/plate-origins-*` directory
+(about an hour here, including an existing verified pass 168 cache). Requires the pass 169 inputs
+and a successful `Branch Preview.cmd build`. `scripts/historical_start.py` makes the 250 Ma grid
+and initial velocities. `scripts/plate_origins.py` performs the warm restarts and the Earth runs.
+Use `python -m scripts.origin_report --out PATH --atlas PATH/reference` to rebuild the offline
+viewer, maps, sensitivity figure and tables without rerunning the simulations. These compact
+diagnostic outputs are unsuitable for borrowing into production sweeps. The shared elevation
+stops live in `scripts/simulate_plates.py`. Tests in `tests/test_plate_origins.py`.
