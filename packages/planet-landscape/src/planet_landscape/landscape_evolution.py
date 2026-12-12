@@ -213,7 +213,13 @@ def erode_and_deposit(z, zf, ocean, rec, dist, stack, area, K, m, G, Sc, dt, cel
     out = np.zeros(n)
     for k in range(stack.shape[0]-1, -1, -1):
         i = stack[k]; j = rec[i]
-        out[i] += (z[i]-zn[i])*cell_area
+        # Limit the implicit deposition estimate to the incoming flux, as on the graph.
+        if deposited[i]*cell_area > out[i]:
+            deposited[i] = out[i]/cell_area
+            zn[i] = z[i]+deposited[i]
+            out[i] = 0.
+        else:
+            out[i] += (z[i]-zn[i])*cell_area
         if out[i] > 0.:
             d = 0.
             if lake[i]:

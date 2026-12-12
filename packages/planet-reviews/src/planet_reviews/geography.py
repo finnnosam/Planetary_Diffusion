@@ -24,7 +24,11 @@ graph of the n = 217 cube; elevation relative to sea level):
   shelf200      water 0-200 m deep, % of the water area
   coast_step    median height jump across a land-water axis edge, m (edges weighted by their estimated shared face,
                 sqrt(a_i a_j) / d_ij)
-(The last four added 27 Nov, journal 151, from the independent review of 27 Nov: interiors.py and spatial.py in
+  small_islands  % of land on connected land masses smaller than 100,000 km² (including one-cell islands)
+  largest_low    largest connected area of land below 200 m, million km²
+  high2, high4   % of land at or above 2,000 and 4,000 m
+  largest_high2, largest_high4  largest connected area above each inclusive threshold, million km²
+(The measures far300_sea through coast_step added 27 Nov, journal 151, from the independent review of 27 Nov: interiors.py and spatial.py in
 outputs/review-astra/2026-11-27/. Read far300 and far300_sea side by side: the difference does not say which
 depressions should be lakes, dry basins or shallow seas, and the sea solve counts every node below the level.)
 The first arm is the reference of the paired differences (per seed, then the mean and sd over seeds). Earth: ETOPO on
@@ -45,13 +49,15 @@ from pathlib import Path
 
 import numpy as np
 
+from planet_grid.jit import njit
 from planet_grid.paths import OUTPUTS
 from planet_grid.sphere_graph import CubeSphere
 from planet_landscape import graph_landscape as gl
 from planet_tectonics.graphops import components
 
 KEYS = ('land', 'holes', 'islands', 'crossings', 'dry4', 'lowflat4', 'low200', 'far300', 'low_far300',
-        'far300_sea', 'low_far300_sea', 'shelf200', 'coast_step')
+        'far300_sea', 'low_far300_sea', 'shelf200', 'coast_step', 'small_islands', 'largest_low',
+        'high2', 'largest_high2', 'high4', 'largest_high4')
 
 
 MARINE_SEED_M = -1500.   # the deep ocean that seeds the marine water (Astra's p12)
@@ -85,6 +91,44 @@ def wmedian(v, w):
     return float(v[o][np.searchsorted(c, 0.5*c[-1])])
 
 
+def connected_land(z, land, g):
+    """Component areas in million km² on the valid land mask. Masked cells cannot join two regions."""
+    def areas(mask):
+        labels = components(mask, g.nbr)
+        return np.bincount(labels[mask], weights=g.area[mask])/1e12
+
+    masses = areas(land)
+    total = masses.sum()
+
+    def percent(area):
+        return 100.*area/total if total else 0.
+
+    out = {'small_islands': percent(masses[masses < .1].sum()),
+           'largest_low': areas(land & (z < 200.)).max(initial=0.)}
+    for km in (2, 4):
+        high = areas(land & (z >= km*1000.))
+        out[f'high{km}'] = percent(high.sum())
+        out[f'largest_high{km}'] = high.max(initial=0.)
+    return out
+
+
+@njit(cache=True)
+def _ring_extrema(z, valid, nb, rings):
+    """Propagate min, max and validity together without materializing three N by 8 arrays per ring."""
+    lo, hi, ok = z.copy(), z.copy(), valid.copy()
+    next_lo, next_hi, next_ok = np.empty_like(lo), np.empty_like(hi), np.empty_like(ok)
+    for _ in range(rings):
+        for i in range(z.size):
+            a, b, v = lo[i], hi[i], ok[i]
+            for j in nb[i]:
+                a, b, v = min(a, lo[j]), max(b, hi[j]), v and ok[j]
+            next_lo[i], next_hi[i], next_ok[i] = a, b, v
+        lo, next_lo = next_lo, lo
+        hi, next_hi = next_hi, hi
+        ok, next_ok = next_ok, ok
+    return lo, hi, ok
+
+
 class Geo:
     def __init__(self, g, valid=None):
         self.g = g
@@ -105,9 +149,7 @@ class Geo:
         island = land & (~land[nb]).all(1) & v
         L = land & v
         aland = a[L].sum()
-        low, high, ok = z.copy(), z.copy(), v.copy()
-        for _ in range(4):
-            low = low[nb].min(1); high = high[nb].max(1); ok = ok[nb].all(1)
+        low, high, ok = _ring_extrema(z, v, nb, 4)
         dry4 = L & ok & (low > 0)
         lowflat = dry4 & (high-low < 300.) & (z < 500.)
         coast_w = ~land & land[nb].any(1)
@@ -130,7 +172,8 @@ class Geo:
                 'far300_sea': 100*float(a[far_sea].sum()/aland),
                 'low_far300_sea': 100*float(a[far_sea & (z < 200.)].sum()/max(a[far_sea].sum(), 1.)),
                 'shelf200': 100*float(a[W & (z >= -200.)].sum()/max(a[W].sum(), 1.)),
-                'coast_step': wmedian(np.abs(z[self.ei[cross]]-z[self.ej[cross]]), self.ew[cross])}
+                'coast_step': wmedian(np.abs(z[self.ei[cross]]-z[self.ej[cross]]), self.ew[cross]),
+                **connected_land(z, L, g)}
 
 
 def seed_read(geo, sd, window):
@@ -148,8 +191,9 @@ def seed_read(geo, sd, window):
     zs = {t: np.load(f)['elevation_m'].astype(np.float64) for t, f in sorted(tags.items())}
     out = {'n_window': len(zs)}
     for suffix, surf in (('', lambda z: z), ('_marine', lambda z: marine_surface(z, geo.g)[0])):
-        win = [geo.measures(surf(z)) for z in zs.values()]
-        out['end'+suffix] = geo.measures(surf(zs[0.0]))
+        by_time = {t: geo.measures(surf(z)) for t, z in zs.items()}
+        win = by_time.values()
+        out['end'+suffix] = by_time[0.]
         out['window'+suffix] = {k: float(np.mean([w[k] for w in win])) for k in KEYS}
     return out
 

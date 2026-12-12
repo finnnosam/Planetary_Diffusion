@@ -36,11 +36,17 @@ def test_none_does_not_cut_deep_submerged_continent():
     node deeper than 700 m (with every neighbour deeper than 650 m) loses crust or sediment under 'none'."""
     cut = {}
     for rule in ('uniform', 'none'):
-        sim = _sim(rule)
-        th = sim.world['thick'].astype(float)
+        # Supply a submerged shelf with a real gradient inside the 700–1,000 m test
+        # interval. A generated coastline need not have any adjacent cells in it.
+        sim = _sim(rule, mantle=False, water_volume_km3=None, lithosphere='none', start_sediment='none')
+        x = sim.g.xyz[:, 0]
+        sim.world['cont'] = x > 0.
+        th = np.where(x > 0., 31300.+700.*x, sim.p['ocean_thick_m'])
+        sim.world['born'][:] = sim.t
         z0 = sim.elevation(th, sim.world['sed'])
         nb = sim.g.nbr
         deep = (z0 < -700.) & np.all(np.where(nb >= 0, z0[np.clip(nb, 0, None)] < -650., True), axis=1)
+        assert (deep & (z0 > -1000.) & sim.world['cont']).any()
         e, ds = sim._erode(th)
         cut[rule] = float(np.minimum(e+ds, 0.)[deep].sum())
     assert cut['none'] == 0.

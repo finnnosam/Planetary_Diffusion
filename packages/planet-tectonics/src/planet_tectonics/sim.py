@@ -67,10 +67,12 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         self.h_min = graph.spacing_min()
         # loads are passed as mass per area (kg/m^2): subaerial loads displace mantle against air (rho_m), submarine
         # loads replace water and the depression fills with water (rho_m - rho_w)
-        self.flex_dry = SphereFlexure.for_graph(graph, self.p['te_m'], rho_load=1., rho_mantle=self.p['rho_mantle'],
-                                                nthreads=self.p['threads'])
-        self.flex_wet = SphereFlexure.for_graph(graph, self.p['te_m'], rho_load=1.,
-                                                rho_mantle=self.p['rho_mantle']-self.p['rho_water'], nthreads=self.p['threads'])
+        # Water feedback magnifies spurious deflection on under-resolved grids. Keep the historical
+        # transforms for the older rules. At n=217 both transforms already fit the sample budget.
+        flex = dict(rho_load=1., nthreads=self.p['threads'], limit_modes=self.p['water_load_rule'] == 'displaced')
+        self.flex_dry = SphereFlexure.for_graph(graph, self.p['te_m'], rho_mantle=self.p['rho_mantle'], **flex)
+        self.flex_wet = SphereFlexure.for_graph(graph, self.p['te_m'],
+                                                rho_mantle=self.p['rho_mantle']-self.p['rho_water'], **flex)
         mp = {k: self.p[k] for k in ('dyn_std_m', 'dyn_lmax', 'dyn_slope', 'dt_knot_myr')}
         if self.p['dyn_rule'] != 'random':           # D: the slab flow (planet_tectonics.mantle_flow); or 'measured'
             mp.update({k: self.p[k] for k in ('dyn_rule', 'rho_mantle', 'rho_water', 'threads', 'slab_dip_deg',

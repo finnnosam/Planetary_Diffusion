@@ -195,7 +195,14 @@ def erode_and_deposit_cover(z, zf, ocean, rec, rdist, stack, area, K, m, G, Sc, 
     out = np.zeros(n)
     for k in range(stack.shape[0]-1, -1, -1):
         i = stack[k]; j = rec[i]
-        out[i] += (z[i]-zn[i])*cell_area[i]
+        # The last implicit iterate can request more sediment than the upstream cells
+        # delivered. Match the solid-column budget before passing the remainder on.
+        if deposited[i]*cell_area[i] > out[i]:
+            deposited[i] = out[i]/cell_area[i]
+            zn[i] = z[i]+deposited[i]
+            out[i] = 0.
+        else:
+            out[i] += (z[i]-zn[i])*cell_area[i]
         if out[i] > 0.:
             d = 0.
             if lake[i]:

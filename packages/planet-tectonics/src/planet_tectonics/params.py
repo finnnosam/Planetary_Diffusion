@@ -60,7 +60,10 @@ PARAMS = {
     # local level (crust, densified root, sediment's bulk height less its dry mass) against sea level: wet columns
     # water-load crust and sediment, dry ones neither (1-D Airy, the law elevation_check's gate already reads). No value.
     # 'column' adopted 20 Nov (pass 95, journal 126: Water Load Sweep sweep-20261119-215825, every veto passes)
-    'water_load_rule': 'column',
+    # 'displaced' (pass 164): the change in water depth from loading the basement, first estimated at local
+    # Airy balance, then corrected for plate bending. Includes submerged fills whose top emerges.
+    # Default since the Displaced Water Sweep (11 Dec, journal 225).
+    'water_load_rule': 'displaced',
     # ocean floor eroded below its sediment loses the rest from its crust (eighteenth pass): before, the clamp
     # dsed >= -sed dropped it from the ledger while the material was deposited elsewhere (8 km^3/yr created from
     # nothing with Earth rifting). False = the old leak, for reproducing earlier runs only

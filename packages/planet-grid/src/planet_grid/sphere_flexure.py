@@ -10,6 +10,7 @@ so the truncation is invisible. Constant elastic thickness, as in the regional m
 
 Needs ducc0 (pip install ducc0; wheels for Windows, Python 3.10-3.13).
 """
+import math
 import os
 
 import numpy as np
@@ -19,7 +20,7 @@ from planet_grid.constants import G, RHO_CRUST, RHO_MANTLE
 
 class SphereFlexure:
     def __init__(self, xyz, cell_area, radius, te, young=7e10, poisson=.25, lmax=None, epsilon=1e-7, nthreads=None,
-                 rho_load=RHO_CRUST, rho_mantle=RHO_MANTLE):
+                 rho_load=RHO_CRUST, rho_mantle=RHO_MANTLE, limit_modes=False):
         import ducc0
         self.sht = ducc0.sht.experimental
         x, y, z = np.asarray(xyz, np.float64).T
@@ -29,6 +30,10 @@ class SphereFlexure:
         self.alpha_m = (4*d/(rho_mantle*G))**.25
         if lmax is None:
             lmax = int(np.ceil(5*radius/self.alpha_m/16)*16)
+        if limit_modes:
+            # A real field through degree l has (l+1)^2 coefficients. On coarse meshes an
+            # overcomplete quadrature aliases even the constant load into high degrees.
+            lmax = min(lmax, math.isqrt(x.size)-1)
         self.lmax = int(lmax)
         l = np.arange(self.lmax+1, dtype=np.float64)
         k4 = (l*(l+1)/radius**2)**2

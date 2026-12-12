@@ -113,11 +113,12 @@ and writes the reasoning in the journal. Routine sweeps, tests and probes Claude
   Use the matching confirmation reference for confirmation seeds. Run fresh controls when a suitable reference
   is unavailable by retaining `--control` and omitting `--borrow-control`. Include `--identity` only when there
   is a reference to compare against.
-- The current default's references (pass 156: `merge_weld` 'shares' and `thermal_water_rule` 'below', on pass 154's
+- The current default's references (pass 164 adds `water_load_rule` 'displaced' to pass 156's
+  `merge_weld` 'shares' and `thermal_water_rule` 'below', on pass 154's
   `boundary_length` 'contour', pass 149's `rift_table` 'first', pass 139's `dock_spread` 'area', pass 132's
   `kernel_units` 'column', pass 126's ledger fixes and pass 115's overlap, plates and `therm_read` 'nearest') are
-  `outputs/planet-calibration/sweep-20261207-121816/merge_weld-shares_thermal_water_rule-below` for development and
-  `outputs/planet-calibration/sweep-20261207-131012/merge_weld-shares_thermal_water_rule-below` for confirmation. Pass
+  `outputs/planet-calibration/sweep-20261211-174751/water_load_rule-displaced` for development and
+  `outputs/planet-calibration/sweep-20261211-181820/water_load_rule-displaced` for confirmation. Pass
   that arm folder as `--identity`; the new sweep's control keeps its own grid name (e.g. `--grid X=old,new --control
   X-old`), as passes 149 and 154 did. The ledger veto reads the pooled band (`precheck-p155-below/v3_band.py`) over
   the default-path control sets and the one-sided event-term check (`precheck-p156-merge/v3_terms.py`). They

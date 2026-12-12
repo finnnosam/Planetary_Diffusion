@@ -131,3 +131,17 @@ def test_fill_and_spill_ponds_from_the_bottom_and_spills_over():
     assert z2.max() <= 1e-6+max(0., z2.max())
     assert (np.diff(np.sort(z2[[1, 2]])) < 1e-9).all()    # the hollow is a flat fill
     assert np.abs(z2-z).max() < 300.                      # spread over several nodes, no tower
+
+
+def test_deposition_cannot_exceed_the_final_upstream_supply():
+    # First estimate cuts the headwater from 5 to 3. The resulting 2 m deposit raises
+    # the middle cell's surface, so the second estimate only supplies 1 m.
+    z = np.array([0., 1., 5.])
+    args = (z, z, np.array([True, False, False]), np.array([0, 0, 1]), np.ones(3),
+            np.arange(3), np.array([3., 2., 1.]), np.array([0., 0., 1.]), .5, 2., 10., 1.)
+    graph = gl.erode_and_deposit(*args, np.ones(3), .01, iterations=2)
+    flat = le.erode_and_deposit(*args, 1., .01, 0., iterations=2)
+    for surface, eroded, deposited, mouths in (graph, flat):
+        np.testing.assert_array_equal(surface, [0., 2., 4.])
+        assert deposited.sum() == eroded.sum() == 1.
+        assert mouths.sum() == 0.

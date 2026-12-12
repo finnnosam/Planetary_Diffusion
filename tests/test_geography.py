@@ -96,3 +96,45 @@ def test_marine_reading_is_in_the_json(tmp_path):
     r = json.loads(out.read_text())['arm']['seed1']
     assert set(r) >= {'end', 'window', 'end_marine', 'window_marine'}
     assert r['end']['holes'] == 1 and r['end_marine']['holes'] == 0
+
+
+def test_connected_land_bands_and_ice_exclusion():
+    g = CubeSphere(217)
+    # A five-cell line, then a separate pair on the other side. Use actual cell areas.
+    i = np.argmax(g.xyz[:, 0])
+    line = [i]
+    for _ in range(4):
+        nbr = g.nbr[line[-1]]
+        line.append(nbr[g.xyz[nbr, 1].argmax()])
+    j = np.argmin(g.xyz[:, 0])
+    pair = [j, g.nbr[j, 0]]
+    z = np.full(g.size, -10.)
+    z[line] = [100., 199., 100., 50., 200.]
+    z[pair] = [2000., 4000.]
+    land = z > 0
+    land[line[2]] = False
+    m = geo.connected_land(z, land, g)
+    assert np.isclose(m['small_islands'], 100.)
+    assert np.isclose(m['largest_low'], g.area[line[:2]].sum()/1e12)
+    assert np.isclose(m['largest_high2'], g.area[pair].sum()/1e12)
+    assert np.isclose(m['largest_high4'], g.area[pair[1]]/1e12)
+    assert np.isclose(m['high2'], 100.*g.area[pair].sum()/g.area[land].sum())
+    assert np.isclose(m['high4'], 100.*g.area[pair[1]]/g.area[land].sum())
+    # Broad land with no high ground or islands.
+    m = geo.connected_land(np.ones(g.size), np.ones(g.size, bool), g)
+    assert m['small_islands'] == m['high2'] == m['largest_high4'] == 0.
+    assert np.isclose(m['largest_low'], g.area.sum()/1e12)
+
+
+def test_ring_extrema_match_four_neighbourhood_reductions():
+    g = CubeSphere(16)
+    nb = geo.Geo(g).nb
+    rng = np.random.default_rng(265)
+    z = rng.normal(size=g.size)
+    valid = rng.random(g.size) > .99
+    lo, hi, ok = z, z, ~valid
+    for _ in range(4):
+        lo, hi, ok = lo[nb].min(1), hi[nb].max(1), ok[nb].all(1)
+    got = geo._ring_extrema(z, ~valid, nb, 4)
+    for v, expected in zip(got, (lo, hi, ok)):
+        np.testing.assert_array_equal(v, expected)

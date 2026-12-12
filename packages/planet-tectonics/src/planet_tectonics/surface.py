@@ -11,6 +11,22 @@ from planet_tectonics.lithosphere import elevation_term, water_loaded_term
 from planet_tectonics.deep_crust import densified_mass
 
 
+def displaced_surface(base, height, mass, rm, rw, flex_dry, flex_wet):
+    """Flex the plate under the added column and the change in water mass (all heights relative to the loading sea).
+
+    base already carries its own water. At local balance each metre below sea level counts as (rm-rw)/rm
+    metres of dry elevation. Use that balance to predict the water depth after loading, then correct for the
+    depth change caused by nonlocal bending. The correction uses the wet response because further subsidence
+    in water adds its own load. One correction approximates the feedback near a moving shore.
+    """
+    k = rm/(rm-rw)
+    submerged = np.minimum(base, 0.)
+    air = np.maximum(base, 0.) + submerged/k + height - mass/rm
+    predicted = k*np.minimum(air, 0.)
+    z = base + height - flex_dry.deflection(mass + rw*(submerged - predicted))
+    return z - flex_wet.deflection(rw*(predicted - np.minimum(z, 0.)))
+
+
 class SurfaceMixin:
     """PlateSim, surface: coarse erosion on the composed surface and the isostatic and flexural elevation."""
 
@@ -285,6 +301,7 @@ class SurfaceMixin:
         Long wavelengths reduce to Airy isostasy; valleys and single belts are partly held up by the plate.
         A thinned continental column below sea level is water-loaded (its own Airy depth only, not its neighbours').
         water_load_rule 'column': only where the whole local column (crust, root, sediment) stands below sea level.
+        'displaced' loads the change of water depth relative to the locally balanced basement (displaced_surface).
         With thinning_local_isostasy, continental crust thinner than cont_ref_thick_m stands at that local Airy depth
         (plus the deflection from other loads) and is no negative load on the plate. With continental_sediment, the
         sediment on continental crust adds its thickness and loads the plate (rho_sediment; against water where its
@@ -320,7 +337,6 @@ class SurfaceMixin:
         ocean_age = np.where(cont, 0., self.t-w['born'])
         s0 = getattr(self, 'sea_level', 0.)                     # previous sea level on the datum (loads use it)
         floor = -ocean_depth(ocean_age, p)                      # the floor's basement level from its age (ocean_depth_rule)
-        above = (floor+anomaly+sh) > s0        # oceanic crust built above sea level (arcs, fills)
         # thinning_local_isostasy: the thinned part (negative anomaly) of continental crust stands at its local Airy
         # level and is no load on the plate; the thickened part loads it as before
         thin = np.where(cont, np.minimum(anomaly, 0.), 0.) if p['thinning_local_isostasy'] else 0.
@@ -335,6 +351,36 @@ class SurfaceMixin:
         # overburden is the column's own sediment (none without continental_sediment, which leaves that sediment out)
         sed_over = np.where(cont, sm_dry, 0.) if p['continental_sediment'] else np.zeros_like(anomaly)
         dense = densified_mass(thick, sed_over, cont, p) if p.get('crust_density_rule', 'uniform') != 'uniform' else None
+        if p.get('water_load_rule') == 'displaced':
+            base = p['cont_ref_elev_m']+thin*(rm-rc)/rm-s0
+            height = load+(sh if p['continental_sediment'] else np.where(cont, 0., sh))
+            mass = rc*load+np.where(cont, sed_over, sm_dry)
+            if dense is not None:
+                if thick_local:
+                    base = base-dense/rm
+                else:
+                    mass = mass+dense
+            base = np.where(cont, np.where(base < 0., base*rm/(rm-rw), base), floor-s0)
+            z = s0+displaced_surface(base, height, mass, rm, rw, self.flex_dry, self.flex_wet)
+        else:
+            z = self._column_surface(cont, anomaly, thin, load, floor, sh, sm_dry, sm_wet, dense, s0)
+        if p['lithosphere'] == 'thermal_age':            # C: the mantle lithosphere's thermal state, locally compensated
+            dl = np.where(cont, elevation_term(self.t-w['therm'], p), 0.)
+            z = z+water_loaded_term(z, dl, p, self.dyn, s0)   # water-loaded under the sea (thermal_water_rule)
+        elif p['lithosphere'] != 'none':
+            raise ValueError(f"lithosphere {p['lithosphere']!r}: 'none' or 'thermal_age'")
+        z = z+self.dyn                                    # dynamic topography: non-load surface motion
+        if p['water_volume_km3'] is None:
+            return z, sh, None
+        level = sea_level_for_volume(z, self.g.area, p['water_volume_km3']*1e9)
+        return z-level, sh, level
+
+    def _column_surface(self, cont, anomaly, thin, load, floor, sh, sm_dry, sm_wet, dense, s0):
+        """Whole-column water decisions used by the 'column' and 'parts' rules."""
+        p = self.p
+        rc, rm, rw = p['rho_crust'], p['rho_mantle'], p['rho_water']
+        thick_local = p.get('thickening_local_isostasy', False)
+        above = (floor+anomaly+sh) > s0        # oceanic crust built above sea level (arcs, fills)
         own_airy = p['cont_ref_elev_m']+anomaly*(rm-rc)/rm-s0
         if dense is not None:
             own_airy = own_airy-dense/rm
@@ -352,7 +398,7 @@ class SurfaceMixin:
             c_dry = cont & (np.where(own_airy < 0, own_airy*rm/(rm-rw), own_airy)+cs > 0)
             wet_col = cont
         else:
-            raise ValueError(f"water_load_rule {rule!r}: 'parts' or 'column'")
+            raise ValueError(f"water_load_rule {rule!r}: 'parts', 'column' or 'displaced'")
         dry = np.where(cont, rc*load+np.where(c_dry, cs_dry, 0.), np.where(above, rc*anomaly+sm_dry, 0.))
         if dense is not None and not thick_local:
             dry = dry+dense
@@ -362,13 +408,4 @@ class SurfaceMixin:
         z = z+np.where(wet_col & (own_airy < 0), own_airy*rw/(rm-rw), 0.)
         if dense is not None and thick_local:
             z = z-np.where(cont, dense/rm, 0.)          # the densified root's own (local) depression
-        if p['lithosphere'] == 'thermal_age':            # C: the mantle lithosphere's thermal state, locally compensated
-            dl = np.where(cont, elevation_term(self.t-w['therm'], p), 0.)
-            z = z+water_loaded_term(z, dl, p, self.dyn, s0)   # water-loaded under the sea (thermal_water_rule)
-        elif p['lithosphere'] != 'none':
-            raise ValueError(f"lithosphere {p['lithosphere']!r}: 'none' or 'thermal_age'")
-        z = z+self.dyn                                    # dynamic topography: non-load surface motion
-        if p['water_volume_km3'] is None:
-            return z, sh, None
-        level = sea_level_for_volume(z, self.g.area, p['water_volume_km3']*1e9)
-        return z-level, sh, level
+        return z
