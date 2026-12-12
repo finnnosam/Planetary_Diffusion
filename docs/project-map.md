@@ -493,7 +493,41 @@ variants. `scripts/earth_relief.py` solves with baseline physics even when an Ea
 
 `Earth Start.cmd --replay` runs a paired 250 to 240 Ma test with free and prescribed rotations.
 `scripts/earth_replay.py` checks topology and motion, saves the maps and writes `replay.png`
-and `replay.json`. The paired test ends at the first change in reconstructed plate IDs.
-Only the full free experiment produces the long atlas. Scripts under
+and `replay.json`. The short paired test ends at the first change in reconstructed plate IDs.
+Scripts under
 `outputs/planet-calibration/precheck-p172-earth/` test sediment placement, the first
 ten free steps and historical motion coverage. Run them from the root with `PYTHONPATH=.`.
+
+### Historical motion and mantle history
+
+`Earth Motion.cmd --out outputs/earth-motion-example` starts a new paired
+250 Myr diagnostic. Use `--workers 3` to reduce concurrent reconstruction
+workers. `Earth Motion.cmd --report outputs/earth-motion-example` rebuilds
+only the comparison. The original free atlas stays in the root. Open
+`comparison/index.html` for three synchronized maps, graphs, motion
+caveats and integrity warnings. The printable version is `comparison.png`.
+`metrics.json` has raw and marine terrain, score dates, motion coverage
+and material checks. The simulations share the 250 Ma start. Neither
+reads later terrain or seafloor ages during evolution.
+
+- `scripts/earth_motion.py` runs the pair and prepares the offline atlas.
+  The first ten steps use the same rigid rotations as `--replay`.
+  Both prescribed drivers now suppress the simulator's detached-piece welds.
+- `scripts/earth_stages.py` resolves every later one-Myr departure stage
+  from Müller 2019 v2.0. `scripts/earth_forced.py` drives the existing solver
+  and logs approximation and transfer errors in `forced/history.jsonl`.
+  The boundaries prescribe changes in plate membership. Deforming networks
+  use nearby rigid velocities. Overlapping material can remain on its old host.
+- To prepare a separate prior, put `optimisation/1000_0_rotfile_MantleOpt.rot`
+  and `Topologies/` from the [v1.2.4 plate archive](https://zenodo.org/records/13636799)
+  under `data/Muller2022/`. Use the
+  [mantle-frame age grids](https://repo.gplates.org/webdav/PlateModel_Age_SR_Grids/Muller_etal_2022_SE/v1.2/Muller_etal_2022_SE_mantle-ref-frame-oceanic-crustal-agegrids_v1.2/)
+  named `Muller2022_SEAFLOOR_AGE_grid_500.0Ma.nc` etc. Store 500 to 250 Ma
+  every five Myr as `500.nc` through `250.nc` there. Total download 55.8 MB.
+- Run `.venv\Scripts\python.exe -m scripts.earth_mantle outputs/earth-motion-example`
+  once per source run. This requires its `initial.npz` and creates a new
+  `prehistory/` folder. Pass `--slabs outputs/earth-motion-example/prehistory/slabs.npz`
+  to either launcher on a new run. Start with `Earth Start.cmd --replay`.
+  Crust is inferred again in the presence of this mantle. The old slab
+  record is experimental. A rotated control improved early median height
+  as much as the aligned case. See [pass 173](planet-layer/journal/234_2026-12-12_pass-173.md).

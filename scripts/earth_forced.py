@@ -1,0 +1,209 @@
+"""Full rigid approximation of the Müller motion history on the actual solver.
+
+Plate rasters stay in their rotating material frames. Only boundary changes
+move columns between frames. No later Earth heights or ocean ages are used.
+"""
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+
+from planet_grid.fields import equirect_nodes, nearest_nodes, rotation
+from planet_tectonics.graphops import fill_label_gaps
+from scripts.earth_history import reduce_grid
+from scripts.earth_replay import prescribe, restored, rotations
+from scripts.plate_origins import monitor
+
+COLUMNS = ('thick', 'sed', 'rock', 'cold', 'arc_load')
+STATE = ('cont', 'born', 'orog', 'therm', 'slab', 'under')
+
+
+def load_stage(folder, age, g):
+    with np.load(folder/f'{age:03d}.npz') as d:
+        ids, raw, omega = d['ids'], d['owner'], d['omega']
+        net, v = d['network'], d['velocity']
+        if (d['age'] != age or raw.shape != (g.size,) or not len(ids) or omega.shape != (len(ids), 3)
+                or not np.isfinite(omega).all() or v.shape != (len(net), 3)
+                or np.any((net < 0) | (net >= g.size)) or np.any(raw[net] >= 0)):
+            raise ValueError('Invalid stage raster')
+        missing = np.isin(raw, d['missing'])
+    # Network cells and missing stages inherit the nearest valid rigid motion.
+    labels = np.where(missing, -1, raw).astype(np.int64)
+    labels, _ = fill_label_gaps(labels, g.nbr, g.dist)
+    if np.any(labels < 0) or not np.array_equal(np.unique(labels), ids):
+        raise ValueError('Incomplete rigid plate assignment')
+    valid = np.isfinite(v).all(1)
+    x = net[valid]
+    speed = np.cross(omega[np.searchsorted(ids, labels[x])], g.xyz[x])*g.radius/1e3
+    a = g.area
+    err = np.linalg.norm(speed-v[valid], axis=1)
+    stats = dict(network_pct=100*a[net].sum()/a.sum(), missing_pct=100*a[missing].sum()/a.sum(),
+                 approximate_pct=100*a[(raw < 0) | missing].sum()/a.sum(),
+                 network_error_km_myr=np.average(err, weights=a[x]) if len(x) else None,
+                 network_missing=len(net)-len(x))
+    return labels, dict(zip(ids.tolist(), omega, strict=True)), stats
+
+
+def change_host(g, src, dst, donors, target, dst_world):
+    """Move material into vacant cells in the new host's frame.
+
+    Pair a column only once. Prefer its nearest rotated site, then the
+    closest immediate neighbour in the same territory. Occupied sites
+    stay on the collision path. Volume follows the source cell area.
+    """
+    if not len(donors):
+        return 0.
+    xyz = (g.xyz[donors]@src.Q.T)@dst.Q
+    near = nearest_nodes(g, xyz)
+    nbr = g.nbr[near]
+    sites = np.column_stack((near, nbr))
+    dist = np.sum((g.xyz[sites]-xyz[:, None])**2, axis=2)
+    ok = (sites >= 0) & ~dst.mask[sites] & (target[dst_world[sites]] == dst.id)
+    dist[~ok] = np.inf
+    order = np.argsort(dist, axis=1)
+    take = np.full(len(donors), -1)
+    for col in order.T:
+        rows = np.flatnonzero(take < 0)
+        if not len(rows):
+            break
+        js = sites[rows, col[rows]]
+        valid = np.isfinite(dist[rows, col[rows]]) & ~dst.mask[js]
+        if not valid.any():
+            break
+        rows, js = rows[valid], js[valid]
+        first = np.argsort(dist[rows, col[rows]], kind='stable')
+        _, pick = np.unique(js[first], return_index=True)
+        use = first[pick]
+        take[rows[use]] = js[use]
+        dst.mask[js[use]] = True
+    keep = take >= 0
+    old, new = donors[keep], take[keep]
+    if not len(old):
+        return 0.
+    for key in STATE:
+        getattr(dst, key)[new] = getattr(src, key)[old]
+    for key in COLUMNS:
+        getattr(dst, key)[new] = getattr(src, key)[old]*(g.area[old]/g.area[new])
+    src.mask[old] = False
+    src.cont[old] = False
+    src.under[old] = 0
+    src.slab[old] = 0
+    return g.area[old].sum()
+
+
+def transfer(sim, hosts, labels, vectors):
+    """Apply an external plate partition without reconstructing the material."""
+    g = sim.g
+    plates = {pl.id: pl for pl in sim.plates}
+    host = {k: pl for k, pl in hosts.items() if k in vectors and pl.id in plates}
+    before = sim.continental_volume()
+    prior_sed = sim.continental_sediment_volume()
+    created = sorted(set(vectors)-host.keys())
+    for k in created:
+        sel = labels == k
+        parent = np.bincount(sim.owner[sel], weights=g.area[sel]).argmax()
+        child = sim._new_plate([0., 0., 1.], 0.)
+        child.Q = plates[parent].Q.copy()
+        host[k] = child
+    # When an ID ends, weld remaining material into its largest successor.
+    # A new ID can inherit an entire retiring plate without regridding.
+    retired = []
+    for k, pl in hosts.items():
+        if k in vectors or pl.id not in plates:
+            continue
+        owned = sim.owner == pl.id
+        if not owned.any():
+            owned = sim._forward_nodes(pl)[pl.mask]
+        ids, inv = np.unique(labels[owned], return_inverse=True)
+        into = int(ids[np.bincount(inv, weights=g.area[owned]).argmax()])
+        dst = host[into]
+        if not dst.mask.any():
+            sim.plates.remove(dst)
+            host[into] = pl
+        else:
+            sim.merge(dst, pl)
+        retired.append([int(k), into])
+    keys = np.array(sorted(host))
+    target = np.array([host[k].id for k in keys])[np.searchsorted(keys, labels)]
+    byid = {p.id: p for p in sim.plates}
+    world = {p.id: sim._forward_nodes(p) for p in sim.plates}
+    moves = []
+    for src in sim.plates:
+        live = np.flatnonzero(src.mask & (src.under == 0))
+        w = world[src.id][live]
+        diff = (sim.owner[w] == src.id) & (target[w] != src.id)
+        live, pid = live[diff], target[w[diff]]
+        for k in np.unique(pid):
+            moves.append((src, byid[k], live[pid == k]))
+    moved = sum(change_host(g, src, dst, nodes, target, world[dst.id]) for src, dst, nodes in moves)
+    sim.plates = [pl for pl in sim.plates if pl.mask.any()]
+    # Evaluate kinematic agreement where each material cell is actually centred.
+    unmatched = total = 0.
+    for pl in sim.plates:
+        ids = np.flatnonzero(pl.mask & (pl.under == 0))
+        total += g.area[ids].sum()
+        unmatched += g.area[ids[target[world[pl.id][ids]] != pl.id]].sum()
+    v = sim.continental_volume()
+    s = sim.continental_sediment_volume()
+    stats = dict(created=created, retired=retired, transfer_km2=moved/1e6,
+                 crust_delta_km3=(v-before)/1e9, sediment_delta_km3=(s-prior_sed)/1e9,
+                 mismatch_pct=100*unmatched/total, reference_plates=len(vectors))
+    return host, stats
+
+
+def drive(sim, hosts, folder, age):
+    labels, vectors, stats = load_stage(folder, age, sim.g)
+    host, moved = transfer(sim, hosts, labels, vectors)
+    expected = {}
+    for k, pl in host.items():
+        omega = vectors[k]
+        angle = np.linalg.norm(omega)
+        pl.speed = angle*sim.g.radius/1e4
+        pl.axis = omega/angle if angle else np.array([0., 0., 1.])
+        expected[pl.id] = rotation(pl.axis, angle)@pl.Q
+    sim.step()
+    for pl in sim.plates:
+        np.testing.assert_allclose(pl.Q, expected[pl.id], rtol=0, atol=1.e-8)
+    return host, dict(**stats, **moved)
+
+
+def run(root, folder, years=250):
+    from scripts.earth_drift import AGES
+    from scripts.plate_origins import FIELDS
+    if not 0 <= years <= 250 or not folder or Path(folder).name != folder or folder == '..':
+        raise ValueError('Use 0 to 250 steps and a fresh subdirectory name')
+    sim, meta = restored(root, None, True)
+    out = root/folder
+    out.mkdir(exist_ok=False)
+    short = rotations(meta['initial_ids'])
+    hosts = dict(zip(meta['initial_ids'], sim.plates, strict=True))
+    idx = equirect_nodes(sim.g, 720)
+    with (out/'history.jsonl').open('x') as log:
+        for step in range(years+1):
+            age = 250-step
+            info = {}
+            if 0 < step <= 10:
+                expected = prescribe(sim, short[step-1])
+                sim.step()
+                np.testing.assert_allclose([pl.Q for pl in sim.plates], expected, rtol=0, atol=1.e-8)
+            elif step > 10:
+                hosts, info = drive(sim, hosts, root/'stages', age+1)
+            st = sim.state()
+            row = dict(**monitor(sim, st), sea=float(st['sea_level_m']), **info)
+            print(json.dumps(row, allow_nan=False), file=log, flush=True)
+            if age in AGES:
+                np.savez_compressed(out/f'{age:03d}.npz', **{k: st[k] for k in FIELDS}, time_myr=-age)
+            if step <= 10:
+                np.save(out/f'prefix{step}.npy', reduce_grid(st['elevation_m'][idx], 4))
+            print(age, row['plates'], round(row['peak']), round(row['volume_km3']/1e9, 3),
+                  round(row.get('mismatch_pct', 0.), 2), flush=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('root', type=Path)
+    parser.add_argument('--folder', default='forced')
+    parser.add_argument('--years', type=int, default=250)
+    args = parser.parse_args()
+    run(args.root, args.folder, args.years)

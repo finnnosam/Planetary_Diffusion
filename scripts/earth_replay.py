@@ -9,8 +9,18 @@ from planet_reviews.atlas_terrain import grid, readings, reduce_grid
 from scripts.earth_drift import points, stage
 from scripts.earth_history import COLORS, code, projection, read_earth, turnover
 from scripts.earth_relief import restore
-from scripts.historical_start import historical, reconstruction
+from scripts.historical_start import Driven, HistoricalSim, historical, reconstruction
 from scripts.plate_origins import monitor
+
+
+def restored(out, changes, forced):
+    info = json.loads((out/'initial.json').read_text())
+    if info['changes'] != (changes or {}):
+        raise ValueError('Replay parameters differ from Earth Start')
+    slabs = out/'slabs.npz' if info.get('inherited_slabs') else None
+    sim, meta = historical(out/'initial.npz', 0, changes, sim_class=Driven if forced else HistoricalSim, slabs=slabs)
+    restore(out, sim)
+    return sim, meta
 
 
 def rotations(ids):
@@ -50,8 +60,7 @@ def prescribe(sim, row):
 
 
 def run(out, changes, forced):
-    sim, meta = historical(out/'initial.npz', 0, changes)
-    restore(out, sim)
+    sim, meta = restored(out, changes, forced)
     series = rotations(meta['initial_ids']) if forced else None
     index = equirect_nodes(sim.g, 720)
     xyz = points(2400)
@@ -71,6 +80,10 @@ def run(out, changes, forced):
                 np.testing.assert_allclose([pl.Q for pl in sim.plates], expected, rtol=0, atol=1e-8)
         st = sim.state()
         row = monitor(sim, st)
+        if meta['inherited_slabs']:
+            record = sim.mantle.flow.record
+            np.testing.assert_allclose(record.total_mass()+record.exited_kg, record.deposited_kg, rtol=1e-10)
+            row['slab_mass_kg'] = record.total_mass()
         m = reduce_grid(st['elevation_m'][index], 4)
         maps.append(m)
         rows.append(dict(**row, **readings(m), turnover=turnover(maps[0] > 0, m > 0),

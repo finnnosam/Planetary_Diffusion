@@ -1,0 +1,110 @@
+"""Historical motion and mantle diagnostics without downloaded reconstruction files."""
+import numpy as np
+import pytest
+
+from planet_grid.fields import rotation
+from planet_grid.sphere_graph import CubeSphere
+from planet_tectonics.plate import Plate
+from scripts.earth_drift import AGES
+from scripts.earth_forced import COLUMNS, STATE, change_host, drive, load_stage
+from scripts.earth_mantle import PARCEL, inherit, similarity
+from scripts.earth_motion import METRICS, integrity, score, submerged
+from scripts.historical_start import Driven
+
+
+def fixture():
+    g = CubeSphere(32)
+    ages = np.where(g.xyz[:, 0] > .3, np.nan, 70.)
+    data = dict(owner=(g.xyz[:, 1] < 0.).astype(int), ages=ages, velocity=[[1., 0., 0.], [-1., 0., 0.]])
+    return Driven(g, data, 0)
+
+
+def test_transfer_carries_extensive_and_intensive_properties_once():
+    g = CubeSphere(16)
+    a, b = (Plate(i, g.size, [0, 0, 1], 0.) for i in range(2))
+    a.mask[0] = True
+    for k in COLUMNS+STATE:
+        getattr(a, k)[0] = 1
+    b.mask[0] = True
+    target = np.full(g.size, b.id)
+    world = np.arange(g.size)
+    assert change_host(g, a, b, np.array([0]), target, world) == g.area[0]
+    moved, = np.flatnonzero(b.mask)[1:]
+    assert not a.mask[0] and not a.cont[0] and b.mask.sum() == 2
+    for k in COLUMNS:
+        np.testing.assert_allclose(getattr(b, k)[moved]*g.area[moved], g.area[0], rtol=1e-6)
+    for k in STATE:
+        assert getattr(b, k)[moved] == 1
+    b.mask[:] = True
+    a.mask[1] = True
+    assert change_host(g, a, b, np.array([1]), target, world) == 0 and a.mask[1]
+
+
+def test_topology_change_and_motion(tmp_path):
+    sim = fixture()
+    labels = np.where(sim.owner == 1, 22, np.where(sim.g.xyz[:, 2] > .2, 33, 11))
+    np.savez(tmp_path/'240.npz', owner=labels, age=240, network=np.array([], int), missing=[],
+             velocity=np.empty((0, 3)), ids=[11, 22, 33], omega=[[0, 0, 0], [0, 0, .01], [0, .01, 0]])
+    hosts, stats = drive(sim, dict(zip((11, 44), sim.plates)), tmp_path, 240)
+    assert stats['retired'] == [[44, 22]]
+    assert stats['created'] == [22, 33] and stats['transfer_km2'] > 0
+    assert stats['mismatch_pct'] == 0 and stats['crust_delta_km3'] == 0
+    assert not sim.events and len(sim.plates) == 3
+    np.testing.assert_allclose(hosts[33].Q, rotation(np.array([0., 1., 0.]), .01), atol=1e-10)
+
+
+def test_network_velocity_and_missing_rotation_are_audited(tmp_path):
+    g = CubeSphere(8)
+    owner = np.full(g.size, 701)
+    owner[:3] = [-1, 101, -1]
+    np.savez(tmp_path/'120.npz', age=120, ids=[701], owner=owner, omega=[[0., 0., 0.]],
+             network=[0, 2], velocity=[[3., 4., 0.], [np.nan]*3], missing=[101])
+    labels, _, stats = load_stage(tmp_path, 120, g)
+    assert (labels == 701).all()
+    assert stats['network_missing'] == 1 and stats['network_error_km_myr'] == pytest.approx(5.)
+    assert stats['approximate_pct'] == pytest.approx(100*g.area[:3].sum()/g.area.sum())
+    with pytest.raises(ValueError, match='Invalid stage'):
+        load_stage(tmp_path, 120, CubeSphere(16))
+
+
+def test_submerged_mask_excludes_ocean_and_uses_native_areas(tmp_path):
+    import base64
+    path = tmp_path/'map.npz'
+    np.savez(path, elevation_m=[0., -5000., 500.], continental=[True, False, True])
+    index = np.repeat([[0, 1, 2, 0]], 4, axis=0).repeat(4, axis=1)
+    mask, pct = submerged(path, index, np.array([1., 5., 3.]))
+    assert base64.b64decode(mask) == bytes([0b10010000])
+    assert pct == 25.
+
+
+def test_score_excludes_start_and_extra_dates():
+    rows = {t: [dict.fromkeys(METRICS, x) for x in (0, 10, 8 if t < 250 and not t % 10 else 200)] for t in AGES}
+    result = score(rows)
+    assert result['improved'] and len(result['dates']) == 25 and result['prescribed']['median_m'] == 8
+    rows[0][2]['median_m'] = 9
+    assert not score(rows)['improved']
+    with pytest.raises(ValueError, match='complete'):
+        integrity([dict(t=-250)])
+    data = [dict(t=t, peak=4500, minimum=0 if t == -80 else 7000) for t in range(-250, 1)]
+    assert integrity(data)['warning'] and integrity(data)['zero_ma'] == [80]
+
+
+def test_mantle_history_preserves_unrelated_fields_and_checks_age(tmp_path):
+    a, b = fixture().mantle, fixture().mantle
+    r = a.flow.record
+    r.deposit(np.eye(3), np.roll(np.eye(3), 1, axis=1), np.full(3, 1.e17), np.full(3, .06), -300.)
+    r.advance(50., a.g.radius)
+    a.flow.update()
+    path = tmp_path/'slabs.npz'
+    data = dict(n=a.g.n, t=-250, dip=a.p['slab_dip_deg'], sink=a.p['lm_sink_mm_yr'],
+                h_air=a.flow.h_air, deposited=r.deposited_kg, exited=r.exited_kg,
+                **{k: getattr(r, k) for k in PARCEL})
+    np.savez(path, **dict(data, born=np.full(3, -249.)))
+    with pytest.raises(ValueError, match='Invalid slab history'):
+        inherit(fixture().mantle, path)
+    np.savez(path, **data)
+    inherit(b, path)
+    np.testing.assert_array_equal(a.knots_t, b.knots_t)
+    np.testing.assert_allclose(b.air(-250.), a.flow.h_air+a._knots_at(a.unplaced, -250.))
+    match = similarity(a.flow.h_air, b.flow.h_air, a.g.area)
+    assert match['correlation'] == pytest.approx(1.) and match['relative_rms'] < 1e-9

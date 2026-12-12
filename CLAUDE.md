@@ -76,8 +76,8 @@ target but worsens the datum level, the target decides; the regression becomes t
 
 ## What goes to the user
 
-Only decisions that cannot be undone cheaply, change the goal or the target, or need something only the user has (data
-downloads, money, a long non-routine run such as 500 Myr). Everything else Claude decides by the goal and these rules
+Only decisions that cannot be undone cheaply, change the goal or the target, or need something only the user has
+(large downloads, money, a long non-routine run such as 500 Myr). Everything else Claude decides by the goal and these rules
 and writes the reasoning in the journal. Routine sweeps, tests and probes Claude runs itself.
 
 ## Running things
@@ -88,8 +88,9 @@ and writes the reasoning in the journal. Routine sweeps, tests and probes Claude
 - Run `.venv\Scripts\python.exe -m pytest -q tests` for the full test suite. A sweep runs `PLANET_TESTS` from
   `scripts/run_sweep.py` on eight pytest-xdist workers at two Numba threads each. It runs serially if pytest-xdist
   is unavailable. The latest regular sweep's tests took 1:26.
-- Earth references on the same grid are in `outputs/planet-reference/` (`planet_earth.reference`). Data downloads are
-  the user's (no data servers are reachable from scripts).
+- Earth references on the same grid are in `outputs/planet-reference/` (`planet_earth.reference`).
+  Downloads below 500 MB may proceed without asking (user, 12 Dec). Ask first for 500 MB or more.
+  Count related files together and keep downloaded datasets in ignored `data/`.
 
 ### Plate sweep workflow
 
@@ -98,6 +99,9 @@ and writes the reasoning in the journal. Routine sweeps, tests and probes Claude
   Starting crust uses 250 Ma PALEOMAP ranks. Assess predictions after initialization. Use
   `--replay` to compare free and prescribed motion for ten Myr and `--independent` for the old free start.
   Use `--arm key=value` to test an option with crust inferred under the reference physics.
+  `Earth Motion.cmd` runs the full free and approximate prescribed pair. Its synchronized atlas
+  is in `comparison/index.html`. Both launchers accept an optional prior with `--slabs`.
+  See [historical motion](docs/project-map.md#historical-motion-and-mantle-history) for data and limits.
   This is a separate diagnostic. Keep the six-world decision and confirmation rules below.
   Regular sweeps include first and last map statistics under `reviews/atlas_terrain.json`.
 - For quick development checks see [fast plate previews](docs/planet-layer/previews.md). Use

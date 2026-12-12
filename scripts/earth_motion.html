@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earth in motion · 250 Ma to today</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f5ee;color:#17344b;font:16px/1.5 system-ui,sans-serif;margin:0}
+main{max-width:1560px;padding:24px 3.4%;margin:auto}
+h1{font:600 clamp(28px,3vw,42px)/1.1 Georgia,serif;margin:8px 0 12px}
+p{margin:8px 0 16px} small,footer,.key{font-size:14px;color:#415461}a{color:#176761}
+.bar,.key,.plots,.heads{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar{padding:14px 0;border-block:1px solid #c7d1cc}
+input{flex:1;min-width:140px;accent-color:#176761}button,select{font:inherit;padding:5px 11px;border:1px solid #9cacaf;background:#fffdf8;color:inherit;border-radius:5px}
+button{cursor:pointer;min-width:42px}button:hover{background:#dae7df}button:disabled{opacity:.4}
+output{min-width:5em;text-align:center;font-size:22px;font-weight:650}
+.plots{align-items:stretch;gap:2%}section{flex:1;min-width:0;text-align:center}
+canvas{width:100%;display:block}h2{font-size:19px;margin:18px 0 10px} .key{justify-content:center;margin:16px 0}
+.key b{width:15px;height:15px;display:inline-block;margin-right:5px;vertical-align:-2px}
+.heads{justify-content:space-between;margin-top:20px;border-top:1px solid #c7d1cc;padding-top:16px}
+strong,output,.num{font-variant-numeric:tabular-nums} .num{font-size:23px;display:block;margin:8px 0 2px}
+svg{display:block;width:100%;height:auto;font:14px system-ui;cursor:crosshair}
+#warning{border-left:4px solid #b6542d;padding-left:12px;background:#f9eadb}
+footer{border-top:1px solid #c7d1cc;margin-top:18px;padding:14px 0}
+@media(max-width:760px){.plots{display:block}section{max-width:520px;margin:auto}.bar{position:sticky;top:0;background:#f7f5ee;gap:5px}.bar small{display:none}main{padding:14px}.key{gap:6px}svg{font-size:24px}}
+</style>
+<main>
+<small>HISTORICAL EXPERIMENT &nbsp; / &nbsp; 250 MILLION YEARS</small>
+<h1>How much does plate motion explain?</h1>
+<p>Both simulations begin with the same crust and velocities. After one million years the free plates choose their own paths. The prescribed plates follow reconstructed rotations. Both simulations compute their own heights.</p>
+<div class="bar">
+<button id="back" aria-label="Older map">←</button><output id="when"></output><button id="next" aria-label="Younger map">→</button>
+<small>250 Ma</small><input id="age" type="range" min="0" max="250" aria-label="Million years elapsed"><small>Today</small>
+<button id="play">Play</button>
+<label><input id="wet" type="checkbox" style="min-width:0"> Show submerged continents</label></div>
+<div id="maps" class="plots"></div>
+<div class="key" id="legend"></div>
+<p id="note" hidden><b style="color:#922958">Pink</b> marks simulated cells mostly covered by submerged continental crust. Percentages use the full simulation grid. PALEOMAP supplies heights only.</p>
+<div class="heads"><label>Compare &nbsp;<select id="metric"></select></label><span id="errors"></span></div>
+<svg id="plot" viewBox="0 0 1120 214" role="img" aria-label="Terrain metric over time"></svg>
+<small>Choose a date on the chart or use the arrow buttons. The error shown is the mean absolute difference from Earth at 25 ten-million-year intervals after initialization.</small>
+<p id="warning" hidden></p>
+<p id="quality"></p>
+<footer>
+Equal-area Mollweide maps · 1° cells · Height relative to each sea · Geographic frames can differ.
+<a href="@@SOURCE@@">PALEOMAP, Scotese &amp; Wright (2018)</a> regridded and coloured under
+<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Plate reconstruction from Müller et al. (2019).
+Only the 250 Ma relief informs the simulations. <span id="prior"></span>
+<a href="metrics.json">Full measurements</a> · <a href="comparison.png">Printable maps</a>
+</footer></main>
+<script>
+const d=@@DATA@@;
+const $=id=>document.getElementById(id), colors=['#17344b','#b34a24','#00766b'];
+const metrics={median_m:['Median dry height','m'],land_pct:['Land area','%'],above_1km_pct_land:['Land above 1 km','%'],
+ dry_step_m:['Mean north–south height step on land','m'],enclosed:['Enclosed water bodies','']};
+const bands=['≤ −4 km','−4 to −2','−2 to −0.2','Shelf','0–200 m','200–500','0.5–1 km','1–2','2–4','>4 km'];
+$('legend').innerHTML=bands.map((b,i)=>'<span><b style="background:'+d.palette[i]+'"></b>'+b+'</span>').join('');
+$('metric').innerHTML=Object.entries(metrics).map(([k,v])=>'<option value="'+k+'">'+v[0]+'</option>').join('');
+$('maps').innerHTML=d.labels.map((s,i)=>'<section><h2 style="color:'+colors[i]+'">'+s+'</h2><canvas width="800" height="400" aria-label="'+s+'"></canvas><strong class="num" style="color:'+colors[i]+'"></strong><small></small></section>').join('');
+const palette=d.palette.map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)));
+const pixel=new Int32Array(800*400).fill(-1);
+for(let y=0;y<400;y++){
+ const v=1-(y+.5)/200, t=Math.asin(v), lat=Math.asin((2*t+Math.sin(2*t))/Math.PI);
+ for(let x=0;x<800;x++){
+  const u=(x+.5)/400-1;
+  if(u*u+v*v<=1)pixel[y*800+x]=360*Math.floor(90-lat*180/Math.PI)+Math.floor(180+180*u/Math.cos(t))%360;
+ }
+}
+function draw(canvas,grid,mask){
+ const ctx=canvas.getContext('2d'),img=ctx.createImageData(800,400),bytes=atob(grid);
+ for(let k=0;k<pixel.length;k++)if(pixel[k]>=0){
+  const p=pixel[k],lit=mask && (mask.charCodeAt(p>>3)&(128>>(p%8)));
+  const c=lit?[239,112,160]:palette[bytes.charCodeAt(p)],j=4*k;
+  img.data[j]=c[0];img.data[j+1]=c[1];img.data[j+2]=c[2];img.data[j+3]=255;
+ }
+ ctx.putImageData(img,0,0);
+}
+let cur=0,timer;
+function display(k){
+ cur=k;const t=d.ages[k],key=$('metric').value,unit=metrics[key][1];
+ $('age').value=250-t;$('when').textContent=t?t+' Ma':'Today';
+ $('back').disabled=!k;$('next').disabled=k===d.ages.length-1;
+ const wet=$('wet').checked;
+ $('note').hidden=!wet;
+ document.querySelectorAll('section').forEach((el,i)=>{
+  draw(el.querySelector('canvas'),d.grids[i][k],wet&&i?atob(d.highlights[k][i-1]):null);
+  const row=d.readings[k][i];
+  el.querySelector('strong').textContent=row[key].toFixed(unit==='%'?1:0)+' '+unit;
+  el.querySelector('small').textContent=wet&&i?d.fractions[k][i-1].toFixed(1)+'% of continental crust submerged':
+    row.land_pct.toFixed(1)+'% land  ·  '+row.above_1km_pct_land.toFixed(1)+'% of land above 1 km';
+ });
+ const val=x=>x.toFixed(1)+(unit==='%'?' pp':' '+unit);
+ $('errors').textContent='Mean error   ·   Free '+val(d.score.free[key])+'   /   Prescribed '+val(d.score.prescribed[key]);
+ const max=Math.ceil(Math.max(...d.readings.flat().map(r=>r[key]))/4)*4;
+ const x=a=>66+(250-a)*4.08,y=b=>180-164*b/max;
+ let svg='';
+ for(let j=0;j<=4;j++){
+  const b=j*max/4;
+  svg+='<path stroke="#d1d6ce" d="M66 '+y(b)+'H1086"/><text fill="#415461" x="56" text-anchor="end" y="'+(5+y(b))+'">'+b+'</text>';
+ }
+ for(let a=250;a>=0;a-=50)svg+='<text text-anchor="middle" fill="#415461" x="'+x(a)+'" y="206">'+(a?a+' Ma':'Today')+'</text>';
+ svg+='<path stroke="#667986" stroke-dasharray="4 3" d="M'+x(t)+' 8V180"/>';
+ colors.forEach((c,i)=>{
+  const pts=d.ages.map((a,j)=>x(a)+','+y(d.readings[j][i][key]));
+  svg+='<polyline stroke="'+c+'" fill="none" stroke-width="3" points="'+pts.join(' ')+'"/><circle r="5" fill="'+c+'" cx="'+x(t)+'" cy="'+y(d.readings[k][i][key])+'"/>';
+ });
+ $('plot').innerHTML=svg;
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function seek(t){
+ stop();const diff=i=>Math.abs(d.ages[i]-t);
+ display(d.ages.reduce((best,a,i)=>diff(i)<diff(best)?i:best,0));
+}
+$('back').onclick=()=>{stop();display(cur-1)};
+$('next').onclick=()=>{stop();display(cur+1)};
+$('play').onclick=()=>{
+ if(timer)return stop();
+ if(cur===d.ages.length-1)display(0);
+ $('play').textContent='Pause';
+ timer=setInterval(()=>{display(cur+1);if(cur===d.ages.length-1)stop()},850);
+};
+$('age').oninput=e=>seek(250-e.target.value);
+$('age').onkeydown=e=>{
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();stop();display(Math.min(d.ages.length-1,Math.max(0,cur+(e.key==='ArrowLeft'?-1:1))))}
+};
+$('plot').onclick=e=>{const r=$('plot').getBoundingClientRect();seek(250-((e.clientX-r.left)*1120/r.width-66)/4.08)};
+$('metric').onchange=()=>display(cur);
+$('wet').checked=location.hash==='#submerged';
+$('wet').onchange=()=>display(cur);
+const c=d.coverage;
+$('quality').textContent='After 240 Ma, nearby rigid plates stand in for deforming regions and gaps across '+c.approximate_pct.mean.toFixed(1)+'% of the globe on average. '+c.mismatch_pct.mean.toFixed(1)+'% of exposed material by area remains on a different plate than assigned. Splits and mergers are approximate.';
+$('prior').textContent=d.inherited?'Initial slabs from Müller et al. (2022). ':'The initial mantle contains no inherited slabs. ';
+for(const [name,r] of Object.entries(d.checks))if(r.warning){
+ $('warning').hidden=false;
+ $('warning').textContent+=name[0].toUpperCase()+name.slice(1)+' motion triggered an integrity warning. Minimum crust '+r.min_m.toFixed(1)+' m, highest point '+Math.round(r.peak_m)+' m. '+(r.zero_ma.length?'Zero thickness at '+r.zero_ma.join(', ')+' Ma. ':'')+'Treat local extremes with caution. ';
+}
+display(d.ages.length-1);
+</script></html>

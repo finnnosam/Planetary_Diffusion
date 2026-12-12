@@ -216,3 +216,21 @@ stops below 1 m maximum thickness correction and 0.01 m loading sea change,
 and fails after 80 iterations. These are numerical tolerances. The initial
 map is input to this test. No inferred thickness, motion schedule or new
 parameter enters production worlds. [Derivation and checks](planet-layer/journal/233_2026-12-12_pass-172.md).
+
+### Historical motion and slab prior (pass 173, diagnostics only)
+
+The source for rigid stage vectors is Müller et al. (2019) v2.0.
+Nearest rigid motion for networks and missing stages is an approximation.
+A change of plate can move a column to its nearest vacant site or an
+immediate neighbour in the new frame. The area ratio preserves volume.
+No parameters in generated planets change.
+
+The optional prior uses Müller et al. (2022) mantle-frame rotations and
+ocean-age grids. Sampling every five Myr on 50 km trench segments and
+seeking an ocean age 50, 100, 150 or 200 km toward the downgoing plate
+are numerical choices. There is no replacement age on failure. The 701
+tie at 250 Ma assumes a common African frame across the two releases.
+The 2° residual limit on the seven tie plates is a diagnostic guard.
+Descent, thermal mass, viscosity and spectral power retain their existing
+values. An inherited record begins with the slab component fully active.
+[Tests and caveats](planet-layer/journal/234_2026-12-12_pass-173.md).

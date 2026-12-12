@@ -1,0 +1,201 @@
+"""Run and compare paired 250 Myr Earth simulations. Use --report to rebuild the offline atlas."""
+import argparse
+import base64
+from datetime import datetime
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+import numpy as np
+
+from planet_grid.fields import equirect_nodes
+from planet_grid.paths import OUTPUTS
+from planet_grid.sphere_graph import CubeSphere
+from planet_reviews.atlas_terrain import readings, reduce_grid
+from scripts.earth_drift import AGES, snapshot
+from scripts.earth_history import COLORS, LINK, code, encode, model_maps, projection, read_earth, statistics
+from scripts.plate_origins import FIELDS
+
+LABELS = ('Reconstructed Earth', 'Free motion', 'Prescribed motion')
+METRICS = ('land_pct', 'median_m', 'above_1km_pct_land', 'dry_step_m', 'enclosed')
+
+
+def score(rows):
+    dates = [t for t in AGES if t < 250 and t % 10 == 0]
+    errors = [{k: float(np.mean([abs(rows[t][arm][k]-rows[t][0][k]) for t in dates]))
+               for k in METRICS} for arm in (1, 2)]
+    a, b = errors
+    wins = [k for k in METRICS if b[k] < a[k]]
+    return dict(free=a, prescribed=b, lower=wins, dates=dates,
+                improved=len(wins) >= 3 and b['median_m'] < a['median_m'] and b['median_m'] <= .8*a['median_m'])
+
+
+def integrity(rows):
+    if [r['t'] for r in rows] != list(range(-250, 1)):
+        raise ValueError('Expected a complete 250 Myr trajectory')
+    peak = max(r['peak'] for r in rows)
+    minimum = min(r['minimum'] for r in rows)
+    if minimum < 0:
+        raise ValueError('Negative thickness')
+    return dict(peak_m=peak, min_m=minimum, warning=peak > 8850 or minimum == 0,
+                zero_ma=[-r['t'] for r in rows if r['minimum'] == 0],
+                final=rows[-1], initial=rows[0])
+
+
+def coverage(rows):
+    stages = rows[11:]
+    stats = {}
+    for key in ('approximate_pct', 'network_pct', 'missing_pct', 'mismatch_pct', 'transfer_km2'):
+        x = [r[key] for r in stages]
+        stats[key] = dict(mean=float(np.mean(x)), maximum=max(x), peak_departure_ma=240-int(np.argmax(x)))
+    for key in ('crust_delta_km3', 'sediment_delta_km3'):
+        x = [abs(r[key]) for r in stages]
+        stats[key] = dict(max_abs=max(x), sum_abs=sum(x))
+    stats['missing_network_samples'] = sum(r['network_missing'] for r in stages)
+    valid = [r for r in stages if r['network_error_km_myr'] is not None]
+    if valid:
+        stats['network_error_km_myr'] = float(np.average([r['network_error_km_myr'] for r in valid],
+                                                        weights=[r['network_pct'] for r in valid]))
+    return stats
+
+
+def submerged(path, index, area):
+    """Report the native area fraction. Highlight majority-submerged 1° pixels."""
+    with np.load(path) as d:
+        cont = d['continental'].astype(bool)
+        wet = cont & (d['elevation_m'] <= 0)
+    mask = reduce_grid(wet[index], 4) > .5
+    return (base64.b64encode(np.packbits(mask).tobytes()).decode('ascii'),
+            float(100*area[wet].sum()/area[cont].sum()))
+
+
+def compare(root):
+    out = root/'comparison'
+    arm, forced = root/'historical', root/'forced'
+    info = json.loads((arm/'seed0/history.json').read_text())
+    free = info['series']
+    rows = [json.loads(s) for s in (forced/'history.jsonl').read_text().splitlines()]
+    checks = dict(free=integrity(free), prescribed=integrity(rows))
+    if info['perturbation'] != 0 or info['changes'] or 'relief' not in info:
+        raise ValueError('Expected unperturbed, conditioned Earth Start')
+    with np.load(snapshot(arm, 0, 250)) as a, np.load(forced/'250.npz') as b:
+        for key in FIELDS:
+            np.testing.assert_array_equal(a[key], b[key], err_msg=key)
+    for i in (0, 1):
+        for key, value in free[i].items():
+            if value != rows[i][key]:
+                raise ValueError(f'Different first steps at {key}')
+    graph = CubeSphere(217)
+    index = equirect_nodes(graph, 720)
+    prescribed = []
+    thin = {}
+    for age in AGES:
+        with np.load(forced/f'{age:03d}.npz') as d:
+            z = d['elevation_m']
+            if d['time_myr'] != -age or not np.isfinite(z).all():
+                raise ValueError(f'Invalid prescribed map at {age} Ma')
+            select = d['crust_thickness_m'] < 1.
+            if select.any():
+                thin[age] = dict(nodes=int(select.sum()), highest_m=float(z[select].max()))
+            prescribed.append(reduce_grid(z[index], 4))
+    checks['prescribed']['under_one_m'] = thin
+    maps = [np.stack([read_earth(t) for t in AGES]), model_maps(arm, 0, index), np.stack(prescribed)]
+    highlights, fractions = [], []
+    for t in AGES:
+        masks, pct = zip(*(submerged(path, index, graph.area)
+                           for path in (snapshot(arm, 0, t), forced/f'{t:03d}.npz')))
+        highlights.append(masks)
+        fractions.append(pct)
+    terrain, scores = {}, {}
+    for scale in (1, 3):
+        scaled = maps if scale == 1 else [reduce_grid(z, scale) for z in maps]
+        terrain[scale] = {t: [readings(z[i]) for z in scaled] for i, t in enumerate(AGES)}
+        scores[scale] = {kind: score({t: [r[kind] for r in group] for t, group in terrain[scale].items()})
+                         for kind in ('raw', 'marine')}
+    result = dict(labels=LABELS, inherited_slabs=info.get('inherited_slabs', False),
+                  integrity=checks, coverage=coverage(rows), terrain=terrain, scores=scores,
+                  submerged_pct_continent=dict(zip(AGES, fractions)), turnover=[statistics(z) for z in maps])
+    out.mkdir(exist_ok=True)
+    (out/'metrics.json').write_text(json.dumps(result, indent=2, allow_nan=False))
+    data = dict(labels=LABELS, ages=AGES, palette=COLORS, grids=[[encode(z) for z in seq] for seq in maps],
+                readings=[[r['raw'] for r in terrain[1][t]] for t in AGES], checks=checks,
+                highlights=highlights, fractions=fractions, inherited=result['inherited_slabs'],
+                coverage=result['coverage'], score=scores[1]['raw'])
+    page = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
+    (out/'index.html').write_text(page.replace('@@SOURCE@@', LINK).replace('@@DATA@@', json.dumps(data, allow_nan=False)),
+                                 encoding='utf-8')
+    poster(out, maps)
+    print(out/'index.html', checks, scores[1]['raw'])
+
+
+def poster(out, maps):
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
+
+    ink, paper = '#17344b', '#f7f5ee'
+    mask, i, j = projection(400)
+    palette = matplotlib.colors.to_rgba_array(COLORS)
+    fig = plt.figure(figsize=(16, 13), facecolor=paper)
+    fig.text(.035, .947, 'How much does plate motion explain?', fontsize=23, color=ink, weight='bold')
+    fig.text(.035, .912, 'Both simulations start with the same crust at 250 Ma. Only the right column follows '
+             'reconstructed rotations after the first step.', fontsize=12, color=ink)
+    for col, name in enumerate(LABELS):
+        x = .082+.303*col
+        fig.text(x+.142, .864, name, color=ink, weight='bold', fontsize=15, ha='center')
+        for row, age in enumerate((250, 170, 100, 0)):
+            bottom = .67-.19*row
+            ax = fig.add_axes([x, bottom, .284, .178])
+            ax.axis('off')
+            image = np.zeros((*mask.shape, 4))
+            image[mask] = palette[code(maps[col][AGES.index(age)][i, j])]
+            ax.imshow(image, interpolation='nearest')
+            if not col:
+                fig.text(.073, bottom+.089, f'{age} Ma' if age else 'Today', fontsize=13,
+                         ha='right', va='center', color=ink, weight='bold')
+    bands = ['≤ −4 km', '−4 to −2', '−2 to −0.2', 'Shelf', '0–200 m', '200–500', '0.5–1 km', '1–2', '2–4', '>4 km']
+    fig.legend(handles=[Patch(color=c, label=k) for c, k in zip(COLORS, bands)], loc='center',
+               bbox_to_anchor=(.52, .065), ncol=len(bands), handlelength=1, columnspacing=1, fontsize=11,
+               frameon=False, labelcolor=ink)
+    fig.text(.5, .026, 'PALEOMAP · Scotese & Wright (2018) · CC BY 4.0 · Regridded to 1°   /   '
+             'Müller et al. (2019) · Rigid approximation   /   Geographic frames may differ',
+             fontsize=10, color=ink, ha='center')
+    fig.savefig(out/'comparison.png', dpi=115)
+    plt.close(fig)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--out', type=Path)
+    mode.add_argument('--report', type=Path)
+    parser.add_argument('--slabs', type=Path, help='Initial slab record from scripts.earth_mantle')
+    parser.add_argument('--workers', type=int, default=5, help='Parallel reconstruction workers')
+    args = parser.parse_args()
+    if args.report:
+        if args.slabs:
+            parser.error('Cannot change the initial mantle in an existing report')
+        compare(args.report)
+        return
+    root = args.out or OUTPUTS/datetime.now().strftime('earth-motion-%Y%m%d-%H%M%S-%f')
+    if root.exists() or args.workers < 1:
+        parser.error('Use a new output directory and at least one worker')
+    py = [sys.executable, '-u', '-m']
+    options = ['--slabs', args.slabs] if args.slabs else []
+    with subprocess.Popen([*py, 'scripts.earth_start', '--out', root, *options]) as free:
+        while free.poll() is None and not (root/'initial.json').exists():
+            time.sleep(1)
+        if free.poll():
+            raise RuntimeError('Earth Start failed during initialization')
+        subprocess.run([*py, 'scripts.earth_stages', root/'stages', '--workers', str(args.workers)], check=True)
+        subprocess.run([*py, 'scripts.earth_forced', root], check=True)
+        if free.wait():
+            raise RuntimeError('Free simulation failed')
+    compare(root)
+
+
+if __name__ == '__main__':
+    main()

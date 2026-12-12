@@ -3,6 +3,7 @@ import argparse
 from datetime import datetime
 import json
 from pathlib import Path
+import shutil
 
 import numpy as np
 
@@ -148,9 +149,12 @@ def main(argv=None):
     mode.add_argument('--replay', action='store_true', help='Pair free and prescribed rotations from 250 to 240 Ma')
     mode.add_argument('--from-run', type=Path, help='Report an existing Earth Start or Plate Origins folder')
     parser.add_argument('--independent', action='store_true', help='Use the original start without PALEOMAP heights')
+    parser.add_argument('--slabs', type=Path, help='Initial slab record from scripts.earth_mantle')
     parser.add_argument('--out', type=Path, help='New output directory')
     parser.add_argument('--arm', type=parameters, help='Comma-separated parameter changes, e.g. water_load_rule=column')
     args = parser.parse_args(argv)
+    if args.slabs and (args.from_run or args.independent):
+        parser.error('Use --slabs on a fresh conditioned start')
     if args.independent and (args.from_run or args.replay):
         parser.error('The independent start is available on fresh free runs only')
     if args.from_run and args.arm:
@@ -161,15 +165,18 @@ def main(argv=None):
     arm = (args.from_run or out)/'historical'
     first = None
     if not args.from_run:
+        kwargs = {}
+        if args.slabs:
+            kwargs['slabs'] = shutil.copyfile(args.slabs, out/'slabs.npz')
         prepare(out/'initial.npz')
         # Infer once on reference physics. An experimental arm must never
         # adjust the starting thickness to hide its own surface response.
-        sim, meta = historical(out/'initial.npz', 0, args.arm if args.independent else None)
+        sim, meta = historical(out/'initial.npz', 0, args.arm if args.independent else None, **kwargs)
         if not args.independent:
             thick, fit = infer(sim, read_earth(250), spatial=True)
             if args.arm:
                 del sim
-                sim, meta = historical(out/'initial.npz', 0, args.arm)
+                sim, meta = historical(out/'initial.npz', 0, args.arm, **kwargs)
             install(sim, thick, fit['sea_m'])
             meta['relief'] = fit
             save(out, thick, fit)

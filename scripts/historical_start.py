@@ -110,6 +110,10 @@ class HistoricalSim(PlateSim):
 
     def _init_supercontinent(self, *_):
         g, p, rng = self.g, self.p, self.rng
+        if 'slabs' in self.initial:
+            from scripts.earth_mantle import inherit
+            inherit(self.mantle, self.initial['slabs'])
+            self.dyn = self.mantle.topography(self.t)
         owner, age = self.initial['owner'], self.initial['ages']
         c = np.isnan(age)
         # Like the standard start, use correlated ranks for stable continental
@@ -145,12 +149,30 @@ class HistoricalSim(PlateSim):
         raise RuntimeError('Initial poles come from the reconstruction')
 
 
-def historical(path, member, changes=None):
+class Driven(HistoricalSim):
+    """Replace event choices and velocity updates. The plate physics steps normally."""
+
+    def _update_motion(self):
+        pass
+
+    def _merge_events(self):
+        pass
+
+    def _split_events(self):
+        pass
+
+    def _separate_pieces(self):
+        pass
+
+
+def historical(path, member, changes=None, *, sim_class=HistoricalSim, slabs=None):
     with np.load(path, allow_pickle=False) as data:
         arrays = dict(data)
-    sim = HistoricalSim(CubeSphere(int(arrays['n'])), arrays, member, changes)
+    if slabs is not None:
+        arrays['slabs'] = slabs
+    sim = sim_class(CubeSphere(int(arrays['n'])), arrays, member, changes)
     return sim, dict(initial_ids=arrays['ids'].tolist(), coverage=float(arrays['coverage']),
-                     rng_seed=SEED, perturbation=member)
+                     rng_seed=SEED, perturbation=member, inherited_slabs=slabs is not None)
 
 
 if __name__ == '__main__':
