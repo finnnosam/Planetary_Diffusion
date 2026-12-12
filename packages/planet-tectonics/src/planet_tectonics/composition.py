@@ -222,6 +222,12 @@ class CompositionMixin:
         self.new_crust = gap
         self.world = {'cont': wcont, 'thick': wthick, 'born': wborn, 'orog': worog, 'sed': wsed, 'therm': wtherm, 'rock': wrock,
                       'cold': wcold}
+        if p['arc_load_rule'] == 'carry':
+            load = np.zeros(g.size)
+            for k, pl in enumerate(self.plates):
+                ws, cs, wt = self._tent[k]
+                load[ws] = (pl.arc_load[cs]*wt).sum(1)
+            self.world['arc_load'] = np.where(wcont, np.clip(load, 0., wthick), 0.)
         self.therm_changed = np.zeros(g.size, bool)      # C: world nodes whose thermal age changed this step
 
 
@@ -382,7 +388,7 @@ class CompositionMixin:
 
 
     def _return_cur(self, pl, name):
-        return {'thick': pl.thick, 'sed': pl.sed, 'rock': pl.rock, 'cold': pl.cold}[name]
+        return getattr(pl, name)
 
 
     def _return_floor(self, pl, name):
@@ -554,7 +560,7 @@ class CompositionMixin:
         return out
 
 
-    def _update_rasters(self, dthick, idx, dsed=None, drock=None, dcold=None):
+    def _update_rasters(self, dthick, idx, dsed=None, drock=None, dcold=None, darc=None):
         """Update every plate raster after a step.
 
         Ownership: forward lookup (plate node j -> world node). Overlapped crust stays hidden for hidden_steps before
@@ -726,6 +732,9 @@ class CompositionMixin:
                     pl.cold[read] += d_vol[read].astype(np.float32)
                     Jc, dc_ = self._tent_return(k, pl, wn, dcold, 'cold', geometry)
                     pl.cold[Jc] = (pl.cold[Jc]+dc_).astype(np.float32)
+                if darc is not None and np.any(darc[ws]):
+                    Ja, da = self._tent_return(k, pl, wn, darc, 'arc_load', geometry)
+                    pl.arc_load[Ja] = np.maximum(pl.arc_load[Ja]+da, 0.)
             else:
                 d_int = np.bincount(js, weights=dthick[ws], minlength=g.size)/np.maximum(nread, 1)
                 d_vol = np.bincount(js, weights=dVc[ws], minlength=g.size)/a
@@ -771,6 +780,13 @@ class CompositionMixin:
             if conv.any():                              # each plate node once: two world nodes can read the same one
                 uc = np.unique(cj[conv])                   # (booked twice until the thirty-ninth pass; ledger only)
                 pl.cont[uc] = True
+                if darc is not None:
+                    # Multiple world cells can convert the same plate cell.
+                    # Average their surviving surface layers by source area.
+                    ids, inv = np.unique(cj[conv], return_inverse=True)
+                    src = ws[conv]
+                    load = np.bincount(inv, weights=w['arc_load'][src]*a[src])/np.bincount(inv, weights=a[src])
+                    pl.arc_load[ids] = np.minimum(load, np.maximum(pl.thick[ids]-p['ocean_thick_m'], 0.))
                 pl.orog[uc] = self.t
                 self.ledger['arc_continent'] = self.ledger.get('arc_continent', 0.)+float((pl.thick[uc]*a[uc]).sum())
                 self.sed_ledger['arc_continent'] += self._plate_cont_sed(pl)-vs1
@@ -793,6 +809,8 @@ class CompositionMixin:
             pl.sed[new] = w['sed'][wn[new]]
             pl.rock[new] = w['rock'][wn[new]]
             pl.cold[new] = w['cold'][wn[new]]
+            if darc is not None:
+                pl.arc_load[new] = w['arc_load'][wn[new]]
             pl.under[new] = 0
             pl.slab[new] = 0
             self.ledger['new_nodes'] += float((pl.thick[new]*a[new]*pl.cont[new]).sum())
@@ -820,7 +838,7 @@ class CompositionMixin:
                     hn = np.flatnonzero(hole); us = np.unique(src[hn])
                     v0 = float((pl.thick[us].astype(np.float64)*a[us]*pl.cont[us]).sum())
                     s0 = float((pl.sed[us].astype(np.float64)*a[us]*pl.cont[us]).sum())
-                for arr in (pl.cont, pl.thick, pl.born, pl.orog, pl.sed, pl.slab, pl.therm, pl.rock, pl.cold):
+                for arr in (pl.cont, pl.thick, pl.born, pl.orog, pl.sed, pl.slab, pl.therm, pl.rock, pl.cold, pl.arc_load):
                     arr[hole] = arr[hs]
                 if p['claim_rule'] == 'coverage':
                     spread_columns(pl, hn, src[hn], a)
@@ -834,6 +852,9 @@ class CompositionMixin:
             self.holes_filled = getattr(self, 'holes_filled', 0)+int(hole.sum())
             if dcold is not None:                           # unwarmed thickening: continental, within the thickness
                 pl.cold[:] = np.where(pl.mask & pl.cont, np.clip(pl.cold, 0., pl.thick), 0.)
+            if darc is not None:
+                pl.arc_load[~pl.cont] = 0.
+                np.minimum(pl.arc_load, pl.thick, out=pl.arc_load, where=pl.cont)
         # collision volume that reached a world node no plate node reads is lost. Its removal is already booked in
         # pass 1 (collision_out) and what arrives is booked as increments, so it is counted here, not booked again
         # (until the thirty-eighth pass it was also booked as ledger 'cont_lost_other': a double count)

@@ -84,6 +84,11 @@ def summary(sim, st, *, plate_table=None):
 
 def save_snapshot(folder, sim, st, *, plate_table=None):
     folder.mkdir(parents=True, exist_ok=True)
+    if 'arc_load' in sim.world:
+        # Solver history for isolated surface replays, outside the public snapshots.
+        history = folder.parent/'arc_load'
+        history.mkdir(exist_ok=True)
+        np.savez_compressed(history/f't{sim.t:+07.1f}.npz', arc_load=sim.world['arc_load'].astype(np.float32))
     np.savez_compressed(folder/f't{sim.t:+07.1f}.npz', **{k: v for k, v in st.items() if k != 'time_myr'}, time_myr=sim.t)
     plate_table = sim.plate_table() if plate_table is None else plate_table
     (folder/f't{sim.t:+07.1f}-plates.json').write_text(json.dumps(plate_table))
@@ -148,6 +153,9 @@ def run_seed(seed, a, out):
     g = CubeSphere(a.n)
     t0 = time.perf_counter()
     sim = PlateSim(g, seed=seed, t0=-a.years, params=a.params)
+    if os.environ.get('PLANET_ARC_TRACE') == '1' and seed < 2000:
+        from scripts.arc_trace import ArcTrace
+        sim._arc_observer = ArcTrace()
     if os.environ.get('PLANET_ROOT_TRACE') == '1' and sim.p['flow_slope'] == 'column':
         from scripts.root_trace import RootTrace
         sim._flow_observer = RootTrace()
@@ -159,6 +167,11 @@ def run_seed(seed, a, out):
     sdir.mkdir(parents=True, exist_ok=True)
 
     def record(s):
+        if 'arc_load' in s.world:
+            load = s.world['arc_load']
+            if not (np.all(load >= 0.) and np.all(load <= s.world['thick']) and
+                    np.all(load[~s.world['cont']] == 0.)):
+                raise ValueError(f'Invalid arc load at {s.t}')
         st = s.state()
         plate_table = s.plate_table()
         series.append(summary(s, st, plate_table=plate_table))
@@ -179,6 +192,8 @@ def run_seed(seed, a, out):
                   f"sea level {r['sea_level_on_datum_m']:+.0f} m", flush=True)
     record(sim)
     sim.run(a.years, record, 1)
+    if hasattr(sim, '_arc_observer'):
+        (sdir/'arc_trace.json').write_text(json.dumps(sim._arc_observer.rows, allow_nan=False))
     if hasattr(sim, '_flow_observer'):
         (sdir/'root_flow.json').write_text(json.dumps(sim._flow_observer.rows, indent=1))
     st = sim.state()
@@ -201,6 +216,8 @@ def run_seed(seed, a, out):
                              for e in sim.events]}
     if hasattr(sim, 'chord_stats'):                     # rift_line 'chord' (pass 72): candidate lines drawn as a chord / bisector
         result['chord_stats'] = dict(sim.chord_stats)
+    if sim.margin_budget:
+        result['margin_budget'] = sim.margin_budget
     (sdir/'stats.json').write_text(json.dumps(result, indent=1, default=float))
     return result
 

@@ -352,6 +352,11 @@ class SurfaceMixin:
         # thinning_local_isostasy: the thinned part (negative anomaly) of continental crust stands at its local Airy
         # level and is no load on the plate; the thickened part loads it as before
         thin = np.where(cont, np.minimum(anomaly, 0.), 0.) if p['thinning_local_isostasy'] else 0.
+        if p.get('arc_load_rule') == 'carry':
+            # The basement is T minus the surviving arc. Only the excess of
+            # that basement over the continental reference adds a second load.
+            supported = np.minimum(w['arc_load'], np.maximum(thick, 0.))
+            thin = np.where(cont, np.minimum(anomaly-supported, 0.), 0.)
         # thickening_local_isostasy (pass 124, journal 177): the thickened part (positive anomaly) of continental crust
         # and its densified root stand at their local Airy level too, and are no load on the plate (crust thickens in
         # weak deforming belts, where its root forms in local balance); sediment and ocean loads keep the plate

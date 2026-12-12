@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**11 Dec 2026, pass 167.** [Arc conversion and lowlands](journal/228_2026-12-11_pass-167.md).
+**12 Dec 2026, pass 168.** [Arc loads, mature branches and high interiors](journal/229_2026-12-12_pass-168.md).
 [Fast previews](previews.md) and the [separate follow-up list](follow-up-164.md).
 See [gotchas](gotchas.md). Earlier lists below are preserved as of 9 Dec.
 
@@ -17,11 +17,11 @@ keep their raw definition; both readings are recomputed when an earlier decision
 ## Right now
 
 - No active sweep. References are `water_load_rule-displaced` in `sweep-20261211-174751` and `sweep-20261211-181820`.
-- Next test retaining the flexural load of growing island arcs when they convert to continental crust.
-  At fixed 20 km thickness the median drop was 9.60 km. Retaining the load cut the median absolute
-  change to 0.28 km in isolation. Its evolution with erosion, remapping and continued growth is untested.
-- The continuous mantle option stays off. On development it lost 1.61 points of low flat interior.
-- G3 residence measured. Sediment flux attribution remains open. A7 fixed. Independent review is ready.
+- Margin transfers now respect the remaining donor crust. Arc load retention stays off. Single-cell islands
+  fell 18% / 20%, but low flat interior lost 2.48 / 1.02 points. Continuous mantle loading also stays off.
+- Smooth interiors below 500 m are 59% on development vs 94% on Earth. Trace how the 500–1,000 m group acquired its crust.
+- `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
+- Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 
 ## Earlier plan and review checklist (9 Dec)
 

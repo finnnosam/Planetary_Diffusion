@@ -149,3 +149,58 @@ def test_first_readings_follow_the_plate_back():
     # without the plate's motion (Q unchanged) the carried node is read where it is now: not beside a
     assert first_readings(g, keep, pid, {7: np.eye(3)}, {7: np.eye(3)}, {}, young_then)[1] == 2 - int(
         (young_then | np.isin(np.arange(g.size), g.nbr[a]))[ra])
+
+
+def test_overlapping_rift_and_margin_spend_only_available_crust():
+    from planet_tectonics.crust import funded_transfer
+    near, d, dom, s, thick, area = _segments()
+    remaining = thick.copy()
+    remaining[-1] = 50.  # most of this column already went into an opening rift
+    totals = {}
+
+    def move(t):
+        return margin_shortening(near, d, dom, s, t, area, 1e6, 150e3, 60e3, 350e3, 100e3, match=True)
+
+    original = move(thick)
+    assert (remaining+original).min() < 0.
+    np.testing.assert_array_equal(funded_transfer(thick, thick, move, totals, 'margin'), original)
+    assert not totals
+    revised = funded_transfer(thick, remaining, move, totals, 'margin')
+    assert totals == {'margin_overdraw_nodes': 1}
+    assert (remaining+revised).min() >= 0.
+    np.testing.assert_array_equal(revised[:3], original[:3])
+    assert abs(revised@area) < 1.e-10*(abs(revised)@area)
+    assert np.maximum(revised, 0.).sum() < np.maximum(original, 0.).sum()
+
+
+def test_backarc_strip_receives_only_the_volume_still_available():
+    """A trench steps onto a free cell. Only its single inland neighbour can supply the strip."""
+    from types import SimpleNamespace
+    from planet_tectonics.crust import CrustMixin
+    from planet_tectonics.params import SUBDUCTION
+
+    # Equal donor and front areas give unit strain. A certain step keeps the test deterministic.
+    sim = SimpleNamespace(
+        seed=3, g=SimpleNamespace(size=3, area=np.full(3, 1e10), nbr=np.array([[1], [0], [0]])),
+        p=dict(dt_myr=1., breakup_thick_m=10000., lithosphere=None),
+        world={'cont': np.array([True, True, False])}, owner=np.array([0, 0, 1]),
+        owner_slot=np.array([0, 0, 1]), plates=[SimpleNamespace(mask=np.array([True, True, False]))],
+        _claim_idx=np.arange(3)[None, :], erosion_totals={}, margin_budget={},
+        btype=np.full(3, SUBDUCTION), trench=np.zeros(3, bool),
+        _upper_plate_rate=lambda src: (np.array([-.1, 0., 0.]), np.array([2, -1, -1]), np.full(3, 1e5)))
+
+    def draw(left):
+        return CrustMixin._backarc_extension(sim, np.array([0, 0, -1]), np.array([0., 250e3, 0.]),
+                                            np.array([30000., 30000., 7000.]), np.array([30000., left, 7000.]))
+
+    # A depleted donor below breakup cannot fund any opening.
+    np.testing.assert_array_equal(draw(3300.), np.zeros(3))
+    assert sim.backarc_steps == []
+    assert sim.erosion_totals['backarc_area_m2'] == 0.
+    # A donor with 15 km left can give only the 5 km above breakup.
+    change = draw(15000.)
+    np.testing.assert_array_equal(change, [0., -5000., 0.])
+    volume = -change@sim.g.area
+    assert sim.backarc_steps == [(0, 2, volume)]
+    assert sim.erosion_totals['backarc_stretched_m3'] == volume
+    assert sim.margin_budget == {'backarc_overdraw_nodes': 2}

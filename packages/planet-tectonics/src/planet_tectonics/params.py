@@ -203,6 +203,9 @@ PARAMS = {
     # ocean-arc trench; no measurement). Adopted 16 Nov (Arc Accretion Sweep sweep-20261115-213654, arm D; journal 114)
     'arc_H_ocean_m': 1000., 'arc_d0_km': 150., 'arc_sigma_km': 50.,
     'arc_to_continent_thick_m': 20000.,
+    # 'carry' keeps the constructed arc as a flexural load within the converted
+    # column until erosion or thinning removes it. 'reset' is the old switch.
+    'arc_load_rule': 'reset',
     # B-d (thirty-ninth pass): arc crust docks instead of subducting. With arc_accretion, oceanic crust thicker than
     # ocean_thick_m that a trench consumes hands its excess to the overriding plate's node as volume (as collision
     # volume): all of it where the column is at least arc_buoyant_thick_m (Cloos 1993: island arcs thicker than ~15 km

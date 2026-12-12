@@ -58,6 +58,14 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
                  params=None):
         self.g = graph
         self.p = {**PARAMS, **(params or {})}
+        if self.p['arc_load_rule'] not in ('reset', 'carry'):
+            raise ValueError("arc_load_rule must be 'reset' or 'carry'")
+        if self.p['arc_load_rule'] == 'carry':
+            if (self.p['remap_rule'] not in ('overlap', 'tent') or not self.p['thinning_local_isostasy']
+                    or self.p['thickening_local_isostasy'] or self.p['water_load_rule'] != 'displaced'
+                    or self.p['arc_to_continent_thick_m'] <= self.p['ocean_thick_m']):
+                raise ValueError("arc_load_rule 'carry' needs a positive arc excess, overlap or tent remapping, "
+                                 "displaced water and local compensation of thinning only")
         self.t = float(t0)
         self.t_start = float(t0)                         # K: split_rule 'earth' maps the time since the start onto Earth's
         self.rng = np.random.default_rng(seed)
@@ -93,6 +101,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         self.sed_ledger = dict.fromkeys(('increments', 'arc_continent', 'new_nodes', 'holes', 'collision_out',
                                          'cont_subducted', 'merge'), 0.)
         self.erosion_totals = {'continental_eroded_m3': 0., 'continental_deposited_m3': 0., 'ocean_sediment_m3': 0.}
+        self.margin_budget = {}  # counts of withdrawals recomputed after rifting and flow
         # continental area (flag) gained and lost by mechanism, m^2 (the area ledger; the rest of the net change is
         # nearest-node jitter, holes and merges, read as the residual)
         self.area_ledger = dict.fromkeys(('collision', 'subduction', 'rift', 'arc'), 0.)
@@ -169,7 +178,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
             self.therm_changed |= thin
         th = th+rift_dthick
         dsed = np.zeros(g.size)
-        sub = self._subduction_thickening()
+        sub = self._subduction_thickening(th)
         if transient:                                    # margin shortening thickens cold (pure shear)
             cold = cold+np.where(w['cont'], np.maximum(sub, 0.), 0.)
         if p['belt_lithosphere'] == 'shorten':
@@ -199,19 +208,35 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         elif p['eclogite_rule'] != 'none':
             raise ValueError(f"eclogite_rule {p['eclogite_rule']!r}: 'none' or 'foundering'")
         self.tectonic = dthick.copy()                    # tectonic thickening this step, m (no erosion); + collisions below
+        carry = p['arc_load_rule'] == 'carry'
+        if carry:
+            initial_load = w['arc_load']
+            w['arc_load'] = initial_load*np.minimum(1., _ratio(th, before))
         arc = (~w['cont']) & (th >= p['arc_to_continent_thick_m'])
+        observer = getattr(self, '_arc_observer', None)
+        trace = observer is not None and arc.any() and self.t % 5 == 0
+        if trace:
+            observer.before(self, th, arc)
         if arc.any():                                    # island arcs grown thick enough are continental crust
             self.area_ledger['arc'] += float(g.area[arc].sum())
             w['cont'] = w['cont'] | arc
             w['therm'][arc] = self.t                     # C: new continental crust, new lithosphere
             self.therm_changed |= arc
             self.new_continent = arc
+            if carry:
+                w['arc_load'][arc] = p['arc_to_continent_thick_m']-p['ocean_thick_m']
+            if trace:
+                observer.after(self, th, arc)
         else:
             self.new_continent = np.zeros(g.size, bool)
         if transient:                                    # a foundered root takes its cold part with it
             cold = np.minimum(cold, th)
         if p['erosion']:
             e_cont, dsed = self._erode(th)
+            if carry:
+                w['arc_load'] = np.maximum(0., w['arc_load']+np.minimum(e_cont, 0.))
+            if trace:
+                observer.deposit(dsed, arc)
             dthick = dthick+e_cont
             if transient:                                # eroding crust keeps its node's cold share
                 cold = cold*_ratio(th+e_cont, th)
@@ -240,7 +265,12 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
             r = np.maximum(r, sed-loose_cap(w['cont'], p))
             drock = r-r0
             w['rock'] = r
-        self._update_rasters(dthick, idx, dsed, drock, **({} if dcold is None else {'dcold': dcold}))
+        extra = {} if dcold is None else {'dcold': dcold}
+        if carry:
+            # Losses return to the contributing material. New loads follow
+            # the same discrete type conversion as their host columns.
+            extra['darc'] = np.minimum(w['arc_load']-initial_load, 0.)
+        self._update_rasters(dthick, idx, dsed, drock, **extra)
         if p['backarc_extension']:
             self._backarc_strips()
         self.plates = [pl for pl in self.plates if pl.mask.any()]

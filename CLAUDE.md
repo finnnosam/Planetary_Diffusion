@@ -95,6 +95,7 @@ and writes the reasoning in the journal. Routine sweeps, tests and probes Claude
 
 - For quick development checks see [fast plate previews](docs/planet-layer/previews.md). Use
   `Surface Preview.cmd` for immediate effects and isolated erosion on saved n = 217 endpoints.
+  `Branch Preview.cmd` tests changes on six mature worlds over 5–40 Myr at n = 217.
   `Plate Preview.cmd` supports prefixes and coarse tests. At n = 96 the root response reversed and
   the default exceeded the peak limit. Keep all decisions on the standard sweeps below.
 - Keep the sweep in a root `.cmd` with its reading rule in the `rem` header. Launch it through `scripts.run_sweep`
@@ -157,7 +158,7 @@ $reference = "outputs\planet-calibration\sweep-20261127-192554\$control"
   identical is checked step by step at `threads` 1 and 2. The current speed checks use `precheck-speed/ident.py`
   and `compare.py` for grid 48, seed 7, 70 steps at both thread counts, plus grid 217, seed 9999, 60 steps at two.
 - **Pre-checks:** a new rule that accumulates state gets one full-length run (250 Myr) on an unused seed before its
-  sweep (next unused: 1033; record it in STATE). Run its control beside it. It is a seventh read, never pooled.
+  sweep (see STATE for the next unused seed and update it there). Run its control beside it. It is a seventh read, never pooled.
 
 ## Keeping the notes (every pass)
 

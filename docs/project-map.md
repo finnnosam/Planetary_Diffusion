@@ -429,3 +429,15 @@ Pass 167 (11 Dec, [journal 228](planet-layer/journal/228_2026-12-11_pass-167.md)
 inland crust, `relax.py` freezes the plates during erosion and `maps.py` compares the sweep outputs.
 `islands.py`, `support.py`, `convert.py` and `pairs.py` diagnose island persistence and the height
 change when arcs convert. `transition_plot.py` plots the last two comparisons.
+
+Pass 168 (12 Dec, [journal 229](planet-layer/journal/229_2026-12-12_pass-168.md)) adds the
+optional `arc_load_rule` in the plate, composition, surface and evolution code. Margin
+withdrawals in `crust.py` check remaining supply. Use `Arc Load Precheck.cmd`, then
+`Arc Load Sweep.cmd` and `Arc Load Sweep.cmd confirm`. Development measurements use
+`scripts/arc_trace.py`. The [branch preview](planet-layer/previews.md) uses
+`Branch Preview.cmd`, `scripts/preview_branch.py` and `scripts/plate_checkpoint.py`.
+See `tests/test_arc_load.py`, `test_breakup_match.py` and `test_plate_checkpoint.py`.
+In `outputs/planet-calibration/precheck-p168-arc/`, pass the development sweep path to
+`jumps.py`, `persistence.py`, `release.py`, `histories.py`, `interior.py` and `smooth.py`.
+Use `arc_maps.py` with either sweep for maps or both for a paired chart. `bounds.py 2001`
+replays the column that ran out of crust.

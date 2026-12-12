@@ -39,6 +39,36 @@ an erosion mask that continuous snapshots lack. Even a short series of erosion s
 fixed mantle forcing can reverse direction under moving plates, as in
 [journal 228](journal/228_2026-12-11_pass-167.md).
 
+## Branch from a mature world with the plates moving
+
+```powershell
+& '.\Branch Preview.cmd' --arm arc_load_rule=carry
+& '.\Branch Preview.cmd' --years 10 --arm flow_slope=column
+```
+
+These use the latest verified development cache. On this machine it is already
+built. To build one on a new checkout with the pass 164 reference present, run
+`& '.\Branch Preview.cmd' build` once. The build takes about 27 minutes and
+stores about 288 MB for six worlds. For another reference or a specific cache
+use `.venv\Scripts\python.exe -m scripts.preview_branch --help`.
+
+The simulator advances from −250 to −40 Myr, saves the plate rasters, transfers,
+slab history and random streams, then restarts. The build must reproduce every
+public field at all nine saves through 0 Myr on every world before the command
+marks a cache verified. The files are local development artifacts. Rebuild after
+changes to the model or inputs that affect the early history. To check a cache
+against the current code after an edit, run the default arm
+`& '.\Branch Preview.cmd' --arm arc_load_rule=reset` for the full 40 Myr.
+
+Each trial starts at −40 Myr and changes only subsequent steps. It compares
+matching times on the reference trajectory every five Myr, excluding the shared
+starting map. All six worlds at n = 217 took about six minutes for 40 Myr.
+Use `--years` in multiples of five up to 40. The JSON includes per-world maps'
+measurements, continental agreement by area, and the highest elevation.
+For an evolving rule, the change begins with the state on hand. Existing converted
+arcs have no retroactive load. Results can differ substantially from changing the
+same rule at −250 Myr. See [journal 229](journal/229_2026-12-12_pass-168.md).
+
 ## A dynamics or code check
 
 ```powershell

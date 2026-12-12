@@ -11,6 +11,26 @@ from planet_tectonics.lithosphere import stretched_age
 from planet_tectonics.params import BACKARC_PROFILE_KM, BACKARC_PROFILE_W, COLLISION, SUBDUCTION
 
 
+def funded_transfer(thick, remaining, calculate, totals, name):
+    """Retry a transfer that would spend crust already taken by rifting or flow.
+
+    Keep the simultaneous estimate where it fits. Change the donor thickness
+    only where the request exceeds supply. Recompute both sides of the transfer
+    together since a segment can redistribute the withdrawals among its donors.
+    """
+    change = calculate(thick)
+    over = change < -remaining
+    while over.any():
+        key = f'{name}_overdraw_nodes'
+        totals[key] = totals.get(key, 0)+int(over.sum())
+        if np.any(thick[over] == remaining[over]):
+            raise ValueError(f'{name} demand exceeds available crust even after recomputing')
+        thick = np.where(over, remaining, thick)
+        change = calculate(thick)
+        over = change < -remaining
+    return change
+
+
 class CrustMixin:
     """PlateSim, crust: rifting (node and pure-shear rules), sediment basins, subduction-zone thickening and trench fluxes,
     orogeny marks and margin shortening."""
@@ -148,7 +168,7 @@ class CrustMixin:
         return dT, dS
 
 
-    def _subduction_thickening(self):
+    def _subduction_thickening(self, remaining):
         """Thickening (m over this step) of the overriding plate near trenches, from the previous step's boundaries."""
         g, p, w = self.g, self.p, self.world
         out = np.zeros(g.size)
@@ -193,8 +213,10 @@ class CrustMixin:
         # erosion takes at most 30% of a continental column per step; on oceanic crust it removes only arc crust built
         # above the normal 7 km (an intra-oceanic forearc), never the oceanic basement: unbounded, it dug pits to
         # -10 km that trailed behind moving trenches (step 7 run)
-        floor = np.where(cont, -.3*w['thick'], -np.clip(w['thick']-p['ocean_thick_m'], 0, None))
-        out = np.maximum(out, floor)
+        def trench_change(thick):
+            floor = np.where(cont, -.3*thick, -np.clip(thick-p['ocean_thick_m'], 0, None))
+            return np.maximum(out, floor)
+        out = funded_transfer(w['thick'], remaining, trench_change, self.margin_budget, 'trench')
         # the subduction belt on continental crust (orogen_rule 'belt'): within 2 sigma of d0, trench converging
         d0c, sgc = p['subduction_d0_cont_km']*1e3, p['subduction_sigma_cont_km']*1e3
         self.belt = ok & cont & (np.abs(d-d0c) <= 2*sgc) & (v > 0)
@@ -232,10 +254,12 @@ class CrustMixin:
             self.dock_area_pending = np.zeros(g.size)
         if shorten:
             s_rate = self._shortening_rate(src)                     # m/yr per overriding trench node
-            moved = margin_shortening(near, d, ok & cont, s_rate[np.clip(near, 0, None)], w['thick']+out, g.area, dt,
-                                      p['subduction_d0_cont_km']*1e3, p['subduction_sigma_cont_km']*1e3,
-                                      p['foreland_d0_km']*1e3, p['foreland_sigma_km']*1e3,
-                                      match=p['shortening_match'])
+            def shorten_margin(thick):
+                return margin_shortening(near, d, ok & cont, s_rate[np.clip(near, 0, None)], thick, g.area, dt,
+                                         p['subduction_d0_cont_km']*1e3, p['subduction_sigma_cont_km']*1e3,
+                                         p['foreland_d0_km']*1e3, p['foreland_sigma_km']*1e3,
+                                         match=p['shortening_match'])
+            moved = funded_transfer(w['thick']+out, remaining+out, shorten_margin, self.margin_budget, 'margin')
             out = out+moved
             if p['belt_lithosphere'] == 'shorten':
                 self.belt_gain = np.where(self.belt, np.maximum(moved, 0.), 0.)
@@ -243,7 +267,7 @@ class CrustMixin:
                 (np.maximum(moved, 0)*g.area).sum())
             self._record_upper_plate(src)
             if p['backarc_extension']:
-                out = out+self._backarc_extension(near, d, w['thick']+out)
+                out = out+self._backarc_extension(near, d, w['thick']+out, remaining+out)
         elif p['backarc_extension']:
             raise ValueError('backarc_extension needs margin_shortening (the same upper-plate rate)')
         return out
@@ -265,7 +289,7 @@ class CrustMixin:
             ET[key] = ET.get(key, 0.)+float(ell[m].sum())
 
 
-    def _backarc_extension(self, near, d, thick):
+    def _backarc_extension(self, near, d, thick, remaining):
         """backarc_extension (see PARAMS): thinning (m, <= 0) of the back-arc bands behind the trench segments whose
         arc-forearc block steps trenchward this step; the steps are kept in self.backarc_steps for _backarc_strips."""
         g, p, w = self.g, self.p, self.world
@@ -323,8 +347,19 @@ class CrustMixin:
         af = np.zeros(g.size); af[I] = a[F]
         zone &= af[nr] > 0
         c = np.where(zone, af[nr]*k/np.maximum(K[nr], 1e-300), 0.)
-        out = np.where(zone, np.maximum(-thick*(1.-np.exp(-c)), Tb-thick), 0.)
+        def extend(column):
+            return np.where(zone & (column > Tb), np.maximum(-column*(1.-np.exp(-c)), Tb-column), 0.)
+        out = extend(thick)
+        over = out < -remaining
+        if over.any():
+            budget = self.margin_budget
+            budget['backarc_overdraw_nodes'] = budget.get('backarc_overdraw_nodes', 0)+int(over.sum())
+            thick = np.where(over, remaining, thick)
+            out = extend(thick)
         V = np.bincount(near[zone], weights=(-out*a)[zone], minlength=g.size)
+        if over.any():
+            funded = V[I] > 0.
+            I, F = I[funded], F[funded]
         if p['lithosphere'] == 'thermal_age':        # C: the stretched lithosphere thins with the crust (as rifts)
             th = zone & (out < 0)
             ratio = np.clip((thick[th]+out[th])/thick[th], 0., 1.)
@@ -365,6 +400,7 @@ class CrustMixin:
                 pl.sed[j] = 0.
                 pl.rock[j] = 0.
                 pl.cold[j] = 0.
+                pl.arc_load[j] = 0.
                 pl.under[j] = 0
                 pl.slab[j] = 0
                 self.area_ledger['backarc'] = self.area_ledger.get('backarc', 0.)+float(a[j])

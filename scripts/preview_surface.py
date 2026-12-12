@@ -41,6 +41,8 @@ class FrozenSurface(SurfaceMixin):
         self.world = dict(cont=snap['continental'], thick=snap['crust_thickness_m'].astype(float),
                           sed=snap['sediment_m'].astype(float), therm=self.t-snap['lithosphere_age_myr'].astype(float),
                           born=self.t-snap['ocean_age_myr'].astype(float))
+        if params.get('arc_load_rule') == 'carry':
+            self.world['arc_load'] = snap['arc_load'].astype(float)
         kw = dict(rho_load=1., nthreads=2, limit_modes=params['water_load_rule'] == 'displaced')
         rm, rw, te = params['rho_mantle'], params['rho_water'], params['te_m']
         self.flex_dry = SphereFlexure.for_graph(g, te, rho_mantle=rm, **kw)
@@ -83,6 +85,8 @@ class FrozenSurface(SurfaceMixin):
             self.world['rock'] = snap['sediment_rock_m'].astype(float)
         self.erosion_totals = dict(continental_eroded_m3=0., continental_deposited_m3=0., ocean_sediment_m3=0.)
         dt, ds = self._erode(self.world['thick'])
+        if 'arc_load' in self.world:
+            self.world['arc_load'] = np.maximum(0., self.world['arc_load']+np.minimum(dt, 0.))
         thick = self.world['thick']+dt
         return dict(snap, elevation_m=self.elevation(thick, self.world['sed']+ds), crust_thickness_m=thick)
 
@@ -104,6 +108,9 @@ def replay(seed, folder, changes, erode):
             if p['sediment_rock'] == 'burial':
                 keys.append('sediment_rock_m')
         snap = {k: data[k] for k in keys}
+    if p.get('arc_load_rule') == 'carry':
+        with np.load(path/'arc_load'/'t+0000.0.npz') as history:
+            snap['arc_load'] = history['arc_load']
     g = CubeSphere(217)
     geo = Geo(g)
     control = FrozenSurface(g, snap, p)
