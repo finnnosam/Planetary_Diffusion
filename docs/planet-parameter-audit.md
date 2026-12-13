@@ -377,3 +377,8 @@ transfer test. No physical setting changed.
 
 Use 25 km distance bands and the existing outer arc distance of 270 km for the inland comparison. The mapped 90th percentiles describe overlap only. No setting changed.
 [Results](planet-layer/journal/249_2026-12-12_pass-188.md).
+
+### Pass 189 · Incoming age and offshore relief
+
+Sample present incoming floor 100–300 km offshore at 10 km spacing and inland slab at 300, 350 and 400 km. The first 100 km depth crossing tests coverage. These are diagnostic distances only.
+[Results](planet-layer/journal/250_2026-12-12_pass-189.md).

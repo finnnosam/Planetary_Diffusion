@@ -258,3 +258,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [247_2026-12-12_pass-186.md](247_2026-12-12_pass-186.md) | Pass 186 (12 Dec). Compared past arc exposure with western rock dates. A mapped Laramide slab experiment restores the sign of the mountain crust contrast. |
 | [248_2026-12-12_pass-187.md](248_2026-12-12_pass-187.md) | Pass 187 (12 Dec). Removed slab outlines from trench sampling and repeated the heating test. Trench retreat misses Andean extent and timing. |
 | [249_2026-12-12_pass-188.md](249_2026-12-12_pass-188.md) | Pass 188 (12 Dec). Compared the modern Andean outlines and trench prediction to USGS Slab2 at matched inland distances. |
+| [250_2026-12-12_pass-189.md](250_2026-12-12_pass-189.md) | Pass 189 (12 Dec). Compared incoming floor age and mapped ridges with depth and dip on Nazca and Cocos profiles. |

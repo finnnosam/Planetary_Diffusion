@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**12 Dec 2026, pass 188.** [Modern slab depth and dip](journal/249_2026-12-12_pass-188.md).
+**12 Dec 2026, pass 189.** [Incoming age and offshore relief](journal/250_2026-12-12_pass-189.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
@@ -18,8 +18,8 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 - Changing mantle support floods more interior but improves late median accuracy. Earth Motion accepts `--checkpoints 130 51`.
 - Keep water fixed. Connected coasts avoid the 221 Ma ridge. Fitting the random mantle field leaves a crustal imprint. `--slabs-mean-start` loses lowlands.
 - Modern ocean residuals worsen inferred crust. Mapped thermal thickness recovers the sign of a highland contrast, with uncertain overall benefit.
-- Slab2 confirms shallow inland segments in the Andes. Trench motion alone misses them. No thermal event inferred.
-- [Next experiment after pass 188](follow-up-188.md) — test incoming plate age and mapped ridges on two margins.
+- Slab2 confirms inland flattening. Present offshore age and mapped relief fail across Nazca and Cocos. No reset.
+- [Next experiment after pass 189](follow-up-189.md) — estimate the age of floor that has already gone under.
 - `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 

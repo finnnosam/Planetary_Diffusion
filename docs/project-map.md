@@ -655,3 +655,8 @@ polygons from trench statistics. `paths.py` reconstructs the regional columns,
 Pass 188 (12 Dec, [journal 249](planet-layer/journal/249_2026-12-12_pass-188.md)).
 `outputs/planet-calibration/precheck-p188-depth/` samples the pinned USGS Slab2 grids.
 Run `depths.py` and `overlap.py` on pass 187 paths. `depths.surface` also reads Central America.
+
+Pass 189 (12 Dec, [journal 250](planet-layer/journal/250_2026-12-12_pass-189.md)).
+`outputs/planet-calibration/precheck-p189-incoming/` uses Bird trench steps and the two
+Blue Habitats layers. Run `incoming.py`, `association.py` and `reach.py` for the modern
+cross-sections and along-margin checks in `outputs/earth-incoming-189/`.

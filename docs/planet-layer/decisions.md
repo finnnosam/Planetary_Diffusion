@@ -89,3 +89,4 @@ passes it explicitly while `PARAMS` still holds the old value (see the warning i
 | 12 Dec | Keep Earth Start unchanged. Arc heating alone misses the western US. A prescribed reset across the Laramide slab footprint helps, but the geometry and timing are supplied. Test prediction on another margin first. | [247](journal/247_2026-12-12_pass-186.md) |
 | 12 Dec | Keep Earth Start unchanged. Use slab-free plate boundaries for arc measurements. Reject the 12 Myr stationary bend as a heating predictor. The Andean outlines give no grid-scale exits within continuing episodes. | [248](journal/248_2026-12-12_pass-187.md) |
 | 12 Dec | Use the mapped inland segments as a geographic check. The forearc does not separate them. No heating rule. | [249](journal/249_2026-12-12_pass-188.md) |
+| 12 Dec | Reject present offshore age and ridge coverage as standalone predictors. The slab at depth crossed the trench earlier. | [250](journal/250_2026-12-12_pass-189.md) |

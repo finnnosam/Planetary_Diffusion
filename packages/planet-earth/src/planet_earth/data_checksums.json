@@ -1,4 +1,12 @@
 {
+ "BlueHabitats/Plateaus.dbf": "80c779234f5052cad176d83ded900d091eb65d568bdf20e188d3743de9500a09",
+ "BlueHabitats/Plateaus.prj": "a02a27b1d1982c8516d83398e85a3c8b1aef1713c13ef4d84d7bde17430c07c4",
+ "BlueHabitats/Plateaus.shp": "5f290d3bb9b92e9167ab87a2f7792940a2c6076ac8fa63803cb9fca3b860bb51",
+ "BlueHabitats/Plateaus.shx": "cebff94dbe007a6f426d870ea3e0caa774d9e39fdd92743e24d3c450d1fd3988",
+ "BlueHabitats/Ridges.dbf": "c60a1d6ed65a16e7a6aa60482917fd26f9d2fcf5bad791a0598c3301e7b684e0",
+ "BlueHabitats/Ridges.prj": "a02a27b1d1982c8516d83398e85a3c8b1aef1713c13ef4d84d7bde17430c07c4",
+ "BlueHabitats/Ridges.shp": "bea4e9d46e6ef76248eb96727a50dc3dcecf3d8dac533ef870e3085e062c9d66",
+ "BlueHabitats/Ridges.shx": "674745d3033b0e6c6510245d8c18b8d43573af04a2c8c0ebf9a50ca49ce73f8b",
  "EarthByte/Grids/age.2020.1.GTS2012.2m.grd": "ff07647c8422e18a0aaf4f6d250314613d5551f5715e638afdb6e03aa0f1a87c",
  "GlobSed/V3/GlobSed_package3/ArcGIS_ascii/globsed-v3.asc": "c469d584d7b5636ea15bc0f7528711d1ac4c0de8be283e5608715678b19ea5ae",
  "IHFC/GHFBD-R2024_v.2026-03.zip": "3442369abbbe3d904fc99e7acaf6cf002b94d10ee1257ee95d21b630919386d9",

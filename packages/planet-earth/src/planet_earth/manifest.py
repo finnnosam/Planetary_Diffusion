@@ -14,6 +14,12 @@ from planet_grid.paths import DATA
 CHECKSUMS = Path(__file__).with_name('data_checksums.json')
 
 DATASETS = [
+    {'key': 'blue_habitats', 'name': 'Harris et al. (2014), Geomorphology of the oceans, CC BY 4.0',
+     'files': [f'BlueHabitats/{layer}.{ext}' for layer in ('Plateaus', 'Ridges')
+               for ext in ('shp', 'shx', 'prj', 'dbf')],
+     'source': 'https://www.bluehabitats.org/?page_id=58', 'doi': '10.1016/j.margeo.2014.01.011',
+     'note': 'Two WGS84 shapefiles from the global seafloor geomorphic features map, excluding spreading ridges.',
+     'used_by': 'Incoming plate geography on the Nazca and Cocos margins (pass 189)'},
     {'key': 'slab2', 'name': 'Slab2 (Hayes 2018, USGS), South America and Central America',
      'files': [f'Slab2/{region}_slab2_{field}_{date}.grd'
                for region, date in [('sam', '02.23.18'), ('cam', '02.24.18')]
