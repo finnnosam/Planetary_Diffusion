@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**12 Dec 2026, pass 186.** [How far inland did heating reach?](journal/247_2026-12-12_pass-186.md).
+**12 Dec 2026, pass 187.** [Can trench motion locate a shallow slab?](journal/248_2026-12-12_pass-187.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
@@ -18,8 +18,8 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 - Changing mantle support floods more interior but improves late median accuracy. Earth Motion accepts `--checkpoints 130 51`.
 - Keep water fixed. Connected coasts avoid the 221 Ma ridge. Fitting the random mantle field leaves a crustal imprint. `--slabs-mean-start` loses lowlands.
 - Modern ocean residuals worsen inferred crust. Mapped thermal thickness recovers the sign of a highland contrast, with uncertain overall benefit.
-- The narrow arc misses western US heating. The Laramide slab footprint improves the regional test. No change to historical or generated starts.
-- [Next experiment after pass 186](follow-up-186.md) — check Andean coverage, then predict shallow slab extent and withdrawal from plate history.
+- The corrected arc still misses western US heating. A supplied Laramide footprint helps. Trench retreat misses Andean placement and timing.
+- [Next experiment after pass 187](follow-up-187.md) — check modern Andean depth and dip against Slab2 before predicting which segments flatten.
 - `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 

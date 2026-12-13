@@ -362,3 +362,13 @@ The 25 km trench sampling, 250 m elevation controls and NAVDAT ages are diagnost
 only. The additional Laramide reset at 48 Ma follows the mapped polygon's end. It
 is a regional sensitivity, not a measured thermal event. No new physical settings.
 [Results](planet-layer/journal/247_2026-12-12_pass-186.md).
+
+### Pass 187 · Shallow slab geometry
+
+The diagnostic integrates normal trench retreat for 12 Myr using the
+[Andean stationary bend interpretation](https://doi.org/10.1038/ncomms15249).
+The initial 150 km bend distance and 30 km inner edge use the model arc as
+proxies. The 100 km distance bands for displacement, 1 Myr event tolerance
+and 1° latitude check are diagnostic choices. The prediction failed the
+transfer test. No physical setting changed.
+[Results](planet-layer/journal/248_2026-12-12_pass-187.md).

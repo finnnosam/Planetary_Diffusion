@@ -643,3 +643,11 @@ Pass 186 (12 Dec, [journal 247](planet-layer/journal/247_2026-12-12_pass-186.md)
 `outputs/planet-calibration/precheck-p186-arcs/` compares reconstructed arc exposure,
 reported NAVDAT ages and the mapped Laramide slab against pass 185. See the journal
 for the order of the four replays. The manifest records the 2007 NAVDAT snapshot.
+
+Pass 187 (12 Dec, [journal 248](planet-layer/journal/248_2026-12-12_pass-187.md)).
+`outputs/planet-calibration/precheck-p187-slabs/` separates the Müller flat-slab
+polygons from trench statistics. `paths.py` reconstructs the regional columns,
+`trench.py` integrates retreat and `evaluate.py` scores space and timing.
+`repair.py` repeats the affected pass 186 calculations with cleaned trenches.
+`diagnose.py` separates errors along and across the margin. `maps187.py` draws
+`outputs/earth-slabs-187/coverage.png` at modern material positions.

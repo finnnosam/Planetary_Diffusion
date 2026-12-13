@@ -259,6 +259,10 @@ item when the code no longer allows the trap.
 - Reviews read a run's own parameters; older runs take `crust_review.PREDATING` (incl. `start_cover` 'copula',
   `marine_diffusion` 'uniform'): add a key when a PARAMS default changes.
 - `isostasy.EARTH_FLOOR_DEPTH_M` depends on the ocean's compaction law and densities: recompute if they change.
+- **Müller 2019 v2** ([pass 187](journal/248_2026-12-12_pass-187.md)). Flat-slab outlines can share a trench with
+  two plates. pyGPlates then rejects a unique overriding side. For boundary statistics use the stripped topology in
+  `precheck-p187-slabs/paths.py`. Keep the full model separately for reference polygons. One unrelated Eurasian
+  network uses a SlabEdge. Do not drop all features of that type. Use the corrected belts in `outputs/earth-slabs-187/events.npz`.
 - Reading Earth: seismic L in subduction zones may include the slab; CRUST1.0 bins carry its errors (read beside distance
   inland and Lamb's means); the label-free continent includes plateaus and arcs (read small pieces by type); GlobSed's
   medians are flat at ~100 m on 25–95 Myr floor (read means); the thick tail counts crust + sediment; Holdt's field on

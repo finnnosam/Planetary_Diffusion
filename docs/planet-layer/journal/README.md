@@ -256,3 +256,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [245_2026-12-12_pass-184.md](245_2026-12-12_pass-184.md) | Pass 184 (12 Dec). Tested Earth Start against modern seismic crust. Similar elevations hide different mountain roots. |
 | [246_2026-12-12_pass-185.md](246_2026-12-12_pass-185.md) | Pass 185 (12 Dec). Replayed thermal strain for 250 Myr. Added IHFC heat flow. The western US still has too much cold lithosphere. |
 | [247_2026-12-12_pass-186.md](247_2026-12-12_pass-186.md) | Pass 186 (12 Dec). Compared past arc exposure with western rock dates. A mapped Laramide slab experiment restores the sign of the mountain crust contrast. |
+| [248_2026-12-12_pass-187.md](248_2026-12-12_pass-187.md) | Pass 187 (12 Dec). Removed slab outlines from trench sampling and repeated the heating test. Trench retreat misses Andean extent and timing. |
