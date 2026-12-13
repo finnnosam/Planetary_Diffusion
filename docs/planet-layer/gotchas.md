@@ -252,8 +252,11 @@ item when the code no longer allows the trap.
 - A rule that accumulates state gets a full-length cloud pre-check (journal 102); start it detached (`setsid nohup` from
   a launcher script) when two runs need more than the cloud's 2-hour background limit. The cloud's pytest needs
   `outputs/pytest-tmp` to exist (the conftest's basetemp); without the Earth reference files 11 tests skip.
-- Towers: `max_elevation.txt` (V5) on every sweep; split one with `precheck-p65-towers/tower_support.py` (ETOPO's
-  highest node 5,747 m). Edge measures at 0 Myr are one snapshot: read the window (`precheck-p71-window/edge_window.py`).
+- Towers. Read the coverage beside each seed in `max_elevation.txt` (V5). From pass 203 a fresh standard run records
+  251 finished states including the start in `stats.json`. Older and borrowed runs can have only 30 saved maps.
+  In pass 203 one such review missed 2,098 m. Compare the same coverage before invoking the control exception.
+  Keep the pre-erosion input separate. Split a high with `precheck-p65-towers/tower_support.py` (ETOPO's highest
+  node 5,747 m). Edge measures at 0 Myr are one snapshot. Read the window (`precheck-p71-window/edge_window.py`).
 - A new term in `surface.elevation` goes into `elevation_check` in the same pass (journal 92). The young-ocean gate is
   local Airy while the model has flexure (Te 30 km): loaded margins can push a 0 Myr reading past ±300 m (journal 110 §5).
 - Reviews read a run's own parameters; older runs take `crust_review.PREDATING` (incl. `start_cover` 'copula',

@@ -58,6 +58,7 @@ def summary(sim, st, *, plate_table=None):
             'plate_areas_mkm2': [round(float(s), 2) for s in sizes], 'events': kinds,
             'land_fraction': float(g.area[land].sum()/A), 'continental_fraction': float(g.area[st['continental']].sum()/A),
             'land_mean_elevation_m': float(np.average(z[land], weights=g.area[land])) if land.any() else 0.,
+            'max_elevation_m': float(z.max()),  # every committed step, including dates between snapshots
             'land_elevation_percentiles_m': {str(q): float(np.percentile(z[land], q)) for q in (10, 25, 50, 75, 90, 99)} if land.any() else {},
             'sediment_max_m': float(st['sediment_m'].max()), 'erosion_totals_km3': {k: v/1e9 for k, v in sim.erosion_totals.items()},
             'continental_volume_km3': sim.continental_volume()/1e9,

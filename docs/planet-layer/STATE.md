@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**13 Dec 2026, pass 202.** [The high after a free merger](journal/263_2026-12-13_pass-202.md).
+**13 Dec 2026, pass 203.** [Finished heights between saves](journal/264_2026-12-13_pass-203.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
@@ -18,8 +18,8 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 - Changing mantle support floods more interior but improves late median accuracy. Earth Motion accepts `--checkpoints 130 51`.
 - Keep water fixed. Connected coasts avoid the 221 Ma ridge. Fitting the random mantle field leaves a crustal imprint. `--slabs-mean-start` loses lowlands.
 - Modern ocean residuals worsen inferred crust. Mapped thermal thickness recovers the sign of a highland contrast, with uncertain overall benefit.
-- Merger sharing passed a 40 Myr test. Only 32 of 838 extreme pre-cut steps immediately followed a new merger.
-- [Next experiment after pass 202](follow-up-202.md) — check whether the saved maps are sufficient for the existing height limit.
+- From pass 203, check finished highs at every step. Older controls can miss more than 2 km between saves.
+- [Next experiment after pass 203](follow-up-203.md) — follow collision volume back to the material sites that receive it.
 - `Branch Preview.cmd` has a verified 40 Ma cache `preview-20261213-135605-039548`. Verify identity before borrowing.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 

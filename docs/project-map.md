@@ -747,3 +747,9 @@ Pass 202 (13 Dec, [journal 263](planet-layer/journal/263_2026-12-13_pass-202.md)
 paired free Earth example (`paired.py`), `incidence.py` for the
 frozen development mergers, `continue_merge.py` to test the
 40 Myr trajectories and `timing.py` to count exposures over 250 Myr.
+
+Pass 203 (13 Dec, [journal 264](planet-layer/journal/264_2026-12-13_pass-203.md)).
+`tools/max_elevation.py` reads the highest finished elevation in
+`stats.json` at each step and checks the shared snapshots. See
+`outputs/planet-calibration/precheck-p203-peaks/difference.py` for the
+sampling comparison and `replay.py` for the verified control replay.

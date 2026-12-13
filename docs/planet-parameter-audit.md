@@ -447,3 +447,8 @@ The precision test bounds each stored column by the nearest float32 value. The t
 
 The ordinary free merger remains in use. Tests shared the exposed contributions on both continental grids while leaving hidden transfers alone. They add no parameter to the production model.
 [Results](planet-layer/journal/263_2026-12-13_pass-202.md).
+
+### Pass 203 · Finished heights between saves
+
+The 8,850 m limit and control exception are unchanged. Measure it on the committed map at initialization and each step. Figures without that field are marked as snapshots only. No change to the terrain or solver.
+[Results](planet-layer/journal/264_2026-12-13_pass-203.md).

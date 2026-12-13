@@ -272,3 +272,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [261_2026-12-13_pass-200.md](261_2026-12-13_pass-200.md) | Pass 200 (13 Dec). The two connected continental grids together and a separate hidden layer reduced every selected transient. The proposed storage check failed. |
 | [262_2026-12-13_pass-201.md](262_2026-12-13_pass-201.md) | Pass 201 (13 Dec). The highest input fell from 101.8 to 55.4 km, but land-median error improved over free motion by less than 20% on each reading. |
 | [263_2026-12-13_pass-202.md](263_2026-12-13_pass-202.md) | Pass 202 (13 Dec). Sharing exposed arrivals reduced a selected 9,040 m peak below the limit and reduced pre-cut excess on all six late branches. Finished maxima rose on four. |
+| [264_2026-12-13_pass-203.md](264_2026-12-13_pass-203.md) | Pass 203 (13 Dec). Five of six controls peaked between saves. The elevation review now checks all recorded steps and labels older coverage. |
