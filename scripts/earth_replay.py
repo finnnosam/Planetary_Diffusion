@@ -20,7 +20,8 @@ def restored(out, changes, forced):
         raise ValueError('Replay parameters differ from Earth Start')
     slabs = out/'slabs.npz' if info.get('inherited_slabs') else None
     sim, meta = historical(out/'initial.npz', 0, changes, sim_class=Driven if forced else HistoricalSim,
-                           slabs=slabs, slabs_only=info.get('slabs_only', False))
+                           slabs=slabs, slabs_only=info.get('slabs_only', False),
+                           mean_start=info.get('mean_start', False))
     restore(out, sim)
     return sim, meta
 
@@ -111,8 +112,9 @@ def replay(out, changes):
     area = grid(180).area
     left, right = (z[-1].ravel() for z in maps)
     both = (left > 0) & (right > 0)
+    initial = json.loads((out/'initial.json').read_text())
     results.update(both_land_pct=100*area[both].sum()/area.sum(),
-                   coast_fit=json.loads((out/'initial.json').read_text()).get('coast_fit'),
+                   coast_fit=initial.get('coast_fit'), mean_start=initial.get('mean_start', False),
                    mean_abs_height_difference_m=np.average(abs(left[both]-right[both]), weights=area[both]),
                    disagree_pct=100*area[(left > 0) != (right > 0)].sum()/area.sum(),
                    reconstruction={t: readings(read_earth(t)) for t in (250, 245, 240)})
@@ -136,7 +138,10 @@ def poster(out):
     if data.get('coast_fit'):
         title += '   /   '+coast_label(data['coast_fit'])
     fig.text(.035, .942, title, color=ink, fontsize=23, weight='bold')
-    fig.text(.035, .904, 'Both simulations start with the same crust. Only the right column follows reconstructed rotations after the first step.',
+    description = ('Both start with the mean random background at 250 Ma. The right column follows reconstructed rotations.'
+                   if data.get('mean_start') else
+                   'Both simulations start with the same crust. Only the right column follows reconstructed rotations after the first step.')
+    fig.text(.035, .904, description,
              color=ink, fontsize=13)
     mask, i, j = projection(400)
     palette = matplotlib.colors.to_rgba_array(COLORS)

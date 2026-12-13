@@ -328,3 +328,12 @@ Excluded additions cannot bridge components. Only components containing original
 crust above zero in the 250 Ma relief can add continent. This uses no new distance, speed,
 age or height setting. Keep the same global exchange, water volume and default.
 [Results](planet-layer/journal/243_2026-12-12_pass-182.md).
+
+### Pass 183 · Initial mantle uncertainty
+
+The optional `--slabs-mean-start` replaces only the 250 Ma draw of the zero-mean
+Gaussian background with its expectation before inverting relief. The measured slab
+share, initial sediment and thermal state, hotspots, later draws and existing interpolation
+are unchanged. Background variance is reduced until 210 Ma. The paired 40 Myr test missed
+its lowland and endpoint targets. No new fitted value or physical default.
+[Results](planet-layer/journal/244_2026-12-12_pass-183.md).

@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**12 Dec 2026, pass 182.** [Both sides of the ridge](journal/243_2026-12-12_pass-182.md).
+**12 Dec 2026, pass 183.** [Why high country grows as lowlands drown](journal/244_2026-12-12_pass-183.md).
 [Fast previews](previews.md) and the [separate follow-up list](follow-up-164.md).
 See [gotchas](gotchas.md). Earlier lists below are preserved as of 9 Dec.
 
@@ -19,8 +19,8 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - No active sweep. Displaced water references `sweep-20261211-174751` and `-181820` predate the rift return repair.
 - Fixed 80 Ma zero. Verified 85 Myr continuation. Check identity before borrowing generated controls or mature caches.
 - Changing mantle support floods more interior but improves late median accuracy. Earth Motion accepts `--checkpoints 130 51`.
-- Keep water fixed. Earth Start `--reconcile-coasts attached` avoids the 221 Ma ridge. It misses later marine lowlands. Keep the original default.
-- Next trace widespread high terrain and drowned lowlands to collisions and other thickness changes. Separate reassigned columns.
+- Keep water fixed. Connected coasts avoid the 221 Ma ridge. Fitting the random mantle field leaves a crustal imprint. `--slabs-mean-start` loses lowlands.
+- Next test a joint estimate of starting mantle support and crust against independent modern observations before another 250 Ma inversion.
 - `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 

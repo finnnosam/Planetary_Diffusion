@@ -88,6 +88,8 @@ def poster(out):
     slabs = 'Inherited slabs' if initial.get('inherited_slabs') else 'No inherited slabs'
     if initial.get('slabs_only'):
         slabs = 'Slabs only'
+    if initial.get('mean_start'):
+        slabs = 'Mean background at start'
     label(.965, .945, f'{coast}   /   {slabs}', 12, True, 'right')
     label(.035, .889, 'Continental land 0–200 m above sea at 250 Ma, coloured by its fate after ten million years.',
           13, False, 'left')

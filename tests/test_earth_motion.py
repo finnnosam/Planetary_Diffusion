@@ -196,6 +196,34 @@ def test_slab_only_requires_fresh_inherited_start():
         omit_background(fixture())
 
 
+def test_mean_start_requires_fresh_slab_record_and_reaches_motion_launcher(tmp_path, monkeypatch):
+    import sys
+    from scripts import earth_motion, earth_start
+    from scripts.historical_start import historical
+    with pytest.raises(ValueError, match='requires inherited'):
+        historical(None, 0, mean_start=True)
+    with pytest.raises(ValueError, match='Choose one'):
+        historical(None, 0, slabs='record', mean_start=True, slabs_only=True)
+    option = ['--slabs-mean-start', 'prior']
+    for other in (['--independent'], ['--slabs', 'other'], ['--slabs-only', 'other'], ['--from-run', 'other']):
+        with pytest.raises(SystemExit):
+            earth_start.main([*option, *other])
+    monkeypatch.setattr(sys, 'argv', ['earth_motion', '--report', 'previous', *option])
+    with pytest.raises(SystemExit):
+        earth_motion.main()
+    captured = []
+
+    def capture(args):
+        captured.extend(map(str, args))
+        raise RuntimeError('Stop before simulation')
+
+    monkeypatch.setattr(earth_motion.subprocess, 'Popen', capture)
+    monkeypatch.setattr(sys, 'argv', ['earth_motion', '--out', str(tmp_path/'new'), *option])
+    with pytest.raises(RuntimeError, match='Stop before'):
+        earth_motion.main()
+    assert captured[-2:] == option
+
+
 def test_mantle_history_preserves_unrelated_fields_and_checks_age(tmp_path):
     sim = fixture()
     a, b = fixture().mantle, sim.mantle
@@ -212,6 +240,16 @@ def test_mantle_history_preserves_unrelated_fields_and_checks_age(tmp_path):
         inherit(fixture().mantle, path)
     np.savez(path, **data)
     inherit(b, path)
+    mean = fixture()
+    inherit(mean.mantle, path)
+    before = mean.world['thick'].copy()
+    omit_background(mean, initial_only=True)
+    np.testing.assert_array_equal(mean.world['thick'], before)
+    np.testing.assert_allclose(mean.dyn, b.flow.h_air+b.swells(-250.), atol=1e-9)
+    for t, x, y in zip(b.knots_t, b.unplaced, mean.mantle.unplaced, strict=True):
+        np.testing.assert_array_equal(y, np.zeros_like(x) if t == -250 else x)
+    np.testing.assert_allclose(mean.mantle.air(-210.), b.air(-210.), atol=1e-9)
+    assert not np.array_equal(mean.mantle.air(-230.), b.air(-230.))
     np.testing.assert_array_equal(a.knots_t, b.knots_t)
     np.testing.assert_allclose(b.air(-250.), a.flow.h_air+a._knots_at(a.unplaced, -250.))
     match = similarity(a.flow.h_air, b.flow.h_air, a.g.area)

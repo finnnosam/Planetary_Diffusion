@@ -137,7 +137,10 @@ def report(out, arm, index, first=None):
     print('Wet/dry disagreement at 250 Ma', initial['land_errors'])
     poster(out, earth[0], model[0], initial, conditioned, info.get('coast_fit'))
     data = dict(frames=rows, relief=info.get('relief'), coast_fit=info.get('coast_fit'), changes=info.get('changes', {}),
-                inherited_slabs=info.get('inherited_slabs', False), slabs_only=info.get('slabs_only', False))
+                inherited_slabs=info.get('inherited_slabs', False), slabs_only=info.get('slabs_only', False),
+                mean_start=info.get('mean_start', False))
+    if data['mean_start']:
+        print('Diagnostic with the initial random mantle field omitted. Later draws are unchanged.')
     if data['slabs_only']:
         print('Diagnostic with reduced mantle power. The unrelated background field is omitted.')
     if conditioned:
@@ -167,6 +170,8 @@ def report(out, arm, index, first=None):
             data[name] = dict(motion=motion_summary(motion[name]), stages=motion[name], turnover=stats[name])
             print(name, 'mean motion (km per 10 Myr)', round(data[name]['motion']['motion'], 1))
         label = 'Earth Start'
+        if data['mean_start']:
+            label += ' · Mean initial background'
         if info.get('coast_fit'):
             label += ' · '+coast_label(info['coast_fit'])
         viewer(out, motion, stats, grids, {'Earth': 'Reconstructed Earth', 'model': label},
@@ -186,7 +191,7 @@ def main(argv=None):
     parser.add_argument('--out', type=Path, help='New output directory')
     parser.add_argument('--arm', type=parameters, help='Comma-separated parameter changes, e.g. water_load_rule=column')
     args = parser.parse_args(argv)
-    prior = args.slabs or args.slabs_only
+    prior = args.slabs or args.slabs_only or args.slabs_mean_start
     if args.reconcile_coasts and (args.from_run or args.independent):
         parser.error('Coastline reconciliation requires a fresh conditioned start')
     if prior and (args.from_run or args.independent):
@@ -205,6 +210,7 @@ def main(argv=None):
         if prior:
             kwargs['slabs'] = shutil.copyfile(prior, out/'slabs.npz')
             kwargs['slabs_only'] = args.slabs_only is not None
+            kwargs['mean_start'] = args.slabs_mean_start is not None
         reference = None if args.independent else read_earth(250)
         coast_fit = prepare(out/'initial.npz', coast_reference=reference if args.reconcile_coasts else None,
                             coast_method=args.reconcile_coasts or 'full')

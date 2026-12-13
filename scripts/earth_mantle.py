@@ -165,13 +165,20 @@ def inherit(mantle, path):
     mantle.t0 -= mantle.p['dt_knot_myr']
 
 
-def omit_background(sim):
-    """Keep the existing slab share of the spectrum, without rescaling to full power."""
+def omit_background(sim, *, initial_only=False):
+    """Keep the slab share intact. Optionally omit only the starting random field."""
     m = sim.mantle
     if (sim.t != -250 or m is None or m.flow is None or not m.flow.record.size
             or m.unplaced is None or m.t0 + m.p['dt_knot_myr'] > sim.t):
         raise ValueError('Expected Earth Start with an active inherited slab field')
-    m.unplaced = None
+    if initial_only:
+        if m.unplaced is None or np.count_nonzero(m.knots_t == sim.t) != 1:
+            raise ValueError('Expected a starting background knot')
+        # Leave every later draw and the interpolation clock untouched.
+        i = int(np.flatnonzero(m.knots_t == sim.t)[0])
+        m.unplaced[i] = np.zeros_like(m.unplaced[i])
+    else:
+        m.unplaced = None
     sim.dyn = m.topography(sim.t)
     sim.commit_surface()
 
@@ -179,6 +186,9 @@ def omit_background(sim):
 def add_prior_flags(parser):
     choice = parser.add_mutually_exclusive_group()
     choice.add_argument('--slabs', type=Path, help='Initial slab record from scripts.earth_mantle')
+    choice.add_argument('--slabs-mean-start', type=Path, metavar='RECORD',
+                        help='Use inherited slabs and omit only the 250 Ma random background draw. '
+                             'Diagnostic with reduced power until the next draw.')
     choice.add_argument('--slabs-only', type=Path, metavar='RECORD',
                         help='Use inherited slabs with the random background omitted (reduced power diagnostic)')
 

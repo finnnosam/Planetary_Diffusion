@@ -618,3 +618,11 @@ bare flag, `full` and `motion` commands retain their meanings. Internally
 boolean. The metadata records total protected area and the subset excluded for lack of a
 dry path. See `outputs/planet-calibration/precheck-p182-ridge/` for transfer tracing,
 controlled experiments and the two maps.
+
+Pass 183 (12 Dec, [journal 244](planet-layer/journal/244_2026-12-12_pass-183.md)).
+`Earth Start.cmd --replay --slabs-mean-start outputs/earth-history-173/prehistory/slabs.npz`
+uses inherited slabs and the ensemble mean of the unknown random background at 250 Ma.
+`Earth Motion.cmd` accepts the same option. Both support adding `--reconcile-coasts attached`.
+The saved `mean_start` flag distinguishes this from `--slabs-only`, which omits all future
+background. Run `read.py attached 210` under `outputs/planet-calibration/precheck-p183-relief/`
+after its `history.py` to repeat surface comparisons on one saved state.
