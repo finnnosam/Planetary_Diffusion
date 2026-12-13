@@ -19,7 +19,7 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 - Keep water fixed. Connected coasts avoid the 221 Ma ridge. Fitting the random mantle field leaves a crustal imprint. `--slabs-mean-start` loses lowlands.
 - Modern ocean residuals worsen inferred crust. Mapped thermal thickness recovers the sign of a highland contrast, with uncertain overall benefit.
 - The narrow arc misses western US heating. The Laramide slab footprint improves the regional test. No change to historical or generated starts.
-- Next check Andean coverage, then test whether plate history predicts shallow slab extent and withdrawal without supplying the target outlines.
+- [Next experiment after pass 186](follow-up-186.md) — check Andean coverage, then predict shallow slab extent and withdrawal from plate history.
 - `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 
