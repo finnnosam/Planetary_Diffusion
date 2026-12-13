@@ -53,6 +53,68 @@ def test_topology_change_and_motion(tmp_path):
     np.testing.assert_allclose(hosts[33].Q, rotation(np.array([0., 1., 0.]), .01), atol=1e-10)
 
 
+def test_retirement_follows_remaining_area_and_retries_vacancies():
+    from scripts.earth_forced import transfer
+
+    sim = fixture()
+    sim.separate_grids = sim.follow_material = True
+    a, retiring = sim.plates
+    b = sim._new_plate([0., 0., 1.], 0.)
+    # Most cells can go to 11. Only the patch assigned to 22 is occupied.
+    patch = retiring.mask & (sim.g.xyz[:, 2] > .5)
+    b.mask[:] = patch
+    labels = np.where(patch, 22, 11)
+    hosts, stats = transfer(sim, {11: a, 44: retiring, 22: b}, labels, {11: None, 22: None})
+    assert stats['retired'] == [[44, 11]] and stats['transfer_km2'] > 0
+    assert stats['mismatch_pct'] == 0 and stats['remnant_grids'] == 1
+    # Global sums use a different reduction order after reassignment.
+    assert abs(stats['crust_delta_km3']) < 1e-5 and abs(stats['sediment_delta_km3']) < 1e-6
+    assert sim.remnants == {retiring.id: 22}
+    np.testing.assert_array_equal(retiring.mask, patch)
+    # Even with the same rotation the material should transfer when space opens.
+    b.mask[:] = False
+    hosts, stats = transfer(sim, hosts, labels, {11: None, 22: None})
+    assert not sim.remnants and retiring not in sim.plates
+    assert stats['transfer_km2'] == pytest.approx(sim.g.area[patch].sum()/1e6)
+    np.testing.assert_array_equal(b.mask, patch)
+
+
+def test_remnant_rotation_and_restart(tmp_path, monkeypatch):
+    from scripts import earth_forced as driver
+    from scripts.plate_origins import FIELDS
+
+    sim = fixture()
+    sim.run(10)
+    sim.separate_grids = sim.follow_material = True
+    a, retiring = sim.plates
+    q = retiring.Q.copy()
+    (tmp_path/'initial.json').write_text('{}')
+    for name in ('initial.npz', 'relief.npz'):
+        (tmp_path/name).write_bytes(b'original')
+    (tmp_path/'forced').mkdir()
+    for age, key in ((240, 11), (239, 44)):
+        np.savez(tmp_path/f'{age}.npz', owner=np.full(sim.g.size, key), age=age,
+                 network=np.array([], int), missing=[], velocity=np.empty((0, 3)),
+                 ids=[key], omega=[[0, 0, .01]])
+    # Leave a buried patch that cannot be regridded during assignment.
+    retiring.under[retiring.mask & (sim.g.xyz[:, 2] > .5)] = 1
+    hosts, stats = drive(sim, {11: a, 44: retiring}, tmp_path, 240)
+    assert stats['remnant_grids'] == 1 and sim.remnants == {retiring.id: 11}
+    np.testing.assert_allclose(retiring.Q, rotation(np.array([0., 0., 1.]), .01)@q, atol=1e-10)
+    driver.save_checkpoint(tmp_path, tmp_path/'forced', sim, hosts)
+    monkeypatch.setattr(driver, 'restored', lambda *args: (fixture(), {}))
+    other, lookup = driver.resume(tmp_path, 239)
+    assert other.separate_grids and other.follow_material and other.remnants == sim.remnants
+    # The original reconstructed ID returns while its successor retires.
+    hosts, stats = drive(sim, hosts, tmp_path, 239)
+    replay, repeated = drive(other, lookup, tmp_path, 239)
+    assert stats == repeated and stats['retired'] == [[11, 44]]
+    assert hosts[44].id == replay[44].id == a.id and sim.remnants == other.remnants
+    x, y = sim.state(), other.state()
+    for key in FIELDS:
+        np.testing.assert_array_equal(x[key], y[key])
+
+
 def test_network_velocity_and_missing_rotation_are_audited(tmp_path):
     g = CubeSphere(8)
     owner = np.full(g.size, 701)

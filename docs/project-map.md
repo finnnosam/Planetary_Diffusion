@@ -557,3 +557,13 @@ reads later terrain or seafloor ages during evolution.
   [Pass 175](planet-layer/journal/236_2026-12-12_pass-175.md) gives the
   prescribed merger and common-crust tests in
   `outputs/planet-calibration/precheck-p175-interior/`.
+- Pass 176 adds `--separate-grids` to `Earth Motion.cmd` and
+  `python -m scripts.earth_forced`. This experimental prescribed
+  option keeps retiring material that cannot transfer into vacant
+  cells and chooses its rotation by remaining exposed area. It can
+  more than double the number of grids. The atlas reports the
+  maximum number of extra grids. Checkpoint verification reads
+  the saved policy automatically. The default still welds.
+  [Pass 176](planet-layer/journal/237_2026-12-12_pass-176.md)
+  describes the replays and isolated collision deposits in
+  `outputs/planet-calibration/precheck-p176-retirement/`.

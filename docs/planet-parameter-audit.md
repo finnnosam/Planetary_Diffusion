@@ -260,3 +260,13 @@ the erosion step. This additional diagnostic leaves the committed
 five-step recurrence check, independent mantle histories and
 transfer alternatives are confined to the
 [diagnostic experiments](planet-layer/journal/236_2026-12-12_pass-175.md).
+
+### Prescribed plate retirement (pass 176)
+
+No physical parameter changes. With `--separate-grids`, exposed
+cells left on a retiring grid vote by area for its rotation
+at each step, breaking ties by lowest reconstructed ID. Buried
+material follows that grid. These are discrete approximations
+to reconstructed boundaries. The 450 km radius, twofold cost
+limit and half-percentage-point mismatch allowance are
+[diagnostic criteria](planet-layer/journal/237_2026-12-12_pass-176.md).

@@ -59,7 +59,10 @@ def integrity(rows):
 def coverage(rows):
     stages = rows[11:]
     stats = {}
-    for key in ('approximate_pct', 'network_pct', 'missing_pct', 'mismatch_pct', 'transfer_km2'):
+    keys = ('approximate_pct', 'network_pct', 'missing_pct', 'mismatch_pct', 'transfer_km2')
+    if 'remnant_grids' in stages[0]:
+        keys += ('remnant_grids', 'remnant_km2')
+    for key in keys:
         x = [r[key] for r in stages]
         stats[key] = dict(mean=float(np.mean(x)), maximum=max(x), peak_departure_ma=240-int(np.argmax(x)))
     for key in ('crust_delta_km3', 'sediment_delta_km3'):
@@ -208,10 +211,12 @@ def main():
     parser.add_argument('--checkpoints', nargs='+', type=int, default=[], metavar='MA',
                         help='Save optional prescribed restarts at these ages (240 to 1 Ma)')
     parser.add_argument('--workers', type=int, default=5, help='Parallel reconstruction workers')
+    parser.add_argument('--separate-grids', action='store_true',
+                        help='Experimental. Keep extra material grids on retirement in the prescribed run')
     args = parser.parse_args()
     if args.report:
-        if args.slabs or args.slabs_only or args.checkpoints:
-            parser.error('Cannot change the mantle or save checkpoints in an existing report')
+        if args.slabs or args.slabs_only or args.checkpoints or args.separate_grids:
+            parser.error('Cannot change simulation options or save checkpoints in an existing report')
         compare(args.report)
         return
     root = args.out or OUTPUTS/datetime.now().strftime('earth-motion-%Y%m%d-%H%M%S-%f')
@@ -233,6 +238,8 @@ def main():
             raise RuntimeError('Earth Start failed during initialization')
         subprocess.run([*py, 'scripts.earth_stages', root/'stages', '--workers', str(args.workers)], check=True)
         extra = ['--checkpoints', *map(str, ages)] if ages else []
+        if args.separate_grids:
+            extra.append('--separate-grids')
         subprocess.run([*py, 'scripts.earth_forced', root, *extra], check=True)
         if free.wait():
             raise RuntimeError('Free simulation failed')

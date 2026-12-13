@@ -95,10 +95,22 @@ def change_host(g, src, dst, donors, target, dst_world):
     return g.area[old].sum()
 
 
+def _successor(sim, plate, labels):
+    owned = sim.owner == plate.id
+    if not owned.any():
+        owned = sim._forward_nodes(plate)[plate.mask]
+    ids, inv = np.unique(labels[owned], return_inverse=True)
+    return int(ids[np.bincount(inv, weights=sim.g.area[owned]).argmax()])
+
+
 def transfer(sim, hosts, labels, vectors):
     """Apply an external plate partition without reconstructing the material."""
     g = sim.g
     plates = {pl.id: pl for pl in sim.plates}
+    separate = getattr(sim, 'separate_grids', False)
+    # Key by internal grid ID. A reconstructed ID can disappear, return,
+    # or be replaced again while a remnant of its original crust survives.
+    remnants = {i: key for i, key in getattr(sim, 'remnants', {}).items() if i in plates}
     host = {k: pl for k, pl in hosts.items() if k in vectors and pl.id in plates}
     before = sim.continental_volume()
     prior_sed = sim.continental_sediment_volume()
@@ -109,24 +121,27 @@ def transfer(sim, hosts, labels, vectors):
         child = sim._new_plate([0., 0., 1.], 0.)
         child.Q = plates[parent].Q.copy()
         host[k] = child
-    # When an ID ends, weld remaining material into its largest successor.
     # A new ID can inherit an entire retiring plate without regridding.
+    # Otherwise weld into the main successor or retain a secondary grid.
     retired = []
     for k, pl in hosts.items():
         if k in vectors or pl.id not in plates:
             continue
-        owned = sim.owner == pl.id
-        if not owned.any():
-            owned = sim._forward_nodes(pl)[pl.mask]
-        ids, inv = np.unique(labels[owned], return_inverse=True)
-        into = int(ids[np.bincount(inv, weights=g.area[owned]).argmax()])
+        into = _successor(sim, pl, labels)
         dst = host[into]
         if not dst.mask.any():
             sim.plates.remove(dst)
             host[into] = pl
+        elif separate:
+            remnants[pl.id] = into
         else:
             sim.merge(dst, pl)
         retired.append([int(k), into])
+    if separate:
+        successors = dict(retired)
+        for i, key in remnants.items():
+            if key not in vectors:
+                remnants[i] = successors[key] if key in successors else _successor(sim, plates[i], labels)
     keys = np.array(sorted(host))
     target = np.array([host[k].id for k in keys])[np.searchsorted(keys, labels)]
     byid = {p.id: p for p in sim.plates}
@@ -141,17 +156,33 @@ def transfer(sim, hosts, labels, vectors):
             moves.append((src, byid[k], live[pid == k]))
     moved = sum(change_host(g, src, dst, nodes, target, world[dst.id]) for src, dst, nodes in moves)
     sim.plates = [pl for pl in sim.plates if pl.mask.any()]
+    # A retained grid must try the primary destination above even if it
+    # shares that rotation. Only the kinematic comparison groups them.
+    if separate:
+        sim.remnants = {p.id: remnants[p.id] for p in sim.plates if p.id in remnants}
     # Evaluate kinematic agreement where each material cell is actually centred.
     unmatched = total = 0.
     for pl in sim.plates:
         ids = np.flatnonzero(pl.mask & (pl.under == 0))
         total += g.area[ids].sum()
-        unmatched += g.area[ids[target[world[pl.id][ids]] != pl.id]].sum()
+        w = world[pl.id][ids]
+        effective = pl.id
+        if pl.id in remnants:
+            if ids.size and getattr(sim, 'follow_material', False):
+                # Most of the original territory may already have moved.
+                # Minimize area on the wrong rotation for the surviving grid.
+                keys, inv = np.unique(labels[w], return_inverse=True)
+                sim.remnants[pl.id] = int(keys[np.bincount(inv, weights=g.area[ids]).argmax()])
+            effective = host[sim.remnants[pl.id]].id
+        unmatched += g.area[ids[target[w] != effective]].sum()
     v = sim.continental_volume()
     s = sim.continental_sediment_volume()
     stats = dict(created=created, retired=retired, transfer_km2=moved/1e6,
                  crust_delta_km3=(v-before)/1e9, sediment_delta_km3=(s-prior_sed)/1e9,
                  mismatch_pct=100*unmatched/total, reference_plates=len(vectors))
+    if separate:
+        stats.update(remnant_grids=len(sim.remnants),
+                     remnant_km2=sum(g.area[p.mask].sum() for p in sim.plates if p.id in sim.remnants)/1e6)
     return host, stats
 
 
@@ -159,13 +190,17 @@ def drive(sim, hosts, folder, age):
     labels, vectors, stats = load_stage(folder, age, sim.g)
     host, moved = transfer(sim, hosts, labels, vectors)
     expected = {}
-    for k, pl in host.items():
-        omega = vectors[k]
+    assigned = {p.id: k for k, p in host.items()}
+    assigned.update(getattr(sim, 'remnants', {}))
+    for pl in sim.plates:
+        omega = vectors[assigned[pl.id]]
         angle = np.linalg.norm(omega)
         pl.speed = angle*sim.g.radius/1e4
         pl.axis = omega/angle if angle else np.array([0., 0., 1.])
         expected[pl.id] = rotation(pl.axis, angle)@pl.Q
     sim.step()
+    if getattr(sim, 'separate_grids', False):
+        sim.remnants = {p.id: sim.remnants[p.id] for p in sim.plates if p.id in sim.remnants}
     for pl in sim.plates:
         np.testing.assert_allclose(pl.Q, expected[pl.id], rtol=0, atol=1.e-8)
     return host, dict(**stats, **moved)
@@ -242,13 +277,16 @@ def verify(root, folder, age, until=0):
     print(f'Verified {age-until} prescribed steps from {age} through {until} Ma')
 
 
-def run(root, folder, years=250, checkpoints=()):
+def run(root, folder, years=250, checkpoints=(), *, separate_grids=False):
     from scripts.earth_drift import AGES
     from scripts.plate_origins import FIELDS
     if not 0 <= years <= 250 or not folder or Path(folder).name != folder or folder == '..':
         raise ValueError('Use 0 to 250 steps and a fresh subdirectory name')
     checkpoint_ages(checkpoints, years)
     sim, meta = restored(root, None, True)
+    if separate_grids:
+        sim.separate_grids = True
+        sim.follow_material = True
     out = root/folder
     out.mkdir(exist_ok=False)
     short = rotations(meta['initial_ids'])
@@ -284,11 +322,15 @@ if __name__ == '__main__':
     parser.add_argument('root', type=Path)
     parser.add_argument('--folder', default='forced')
     parser.add_argument('--years', type=int, default=250)
+    parser.add_argument('--separate-grids', action='store_true',
+                        help='Experimental. Retain unresolved crust on retiring grids and rotate by remaining area')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--checkpoints', nargs='+', type=int, default=[], metavar='MA')
     mode.add_argument('--verify-from', type=int, metavar='MA', help='Read-only replay from this age to 250 minus --years')
     args = parser.parse_args()
     if args.verify_from is not None:
+        if args.separate_grids:
+            parser.error('Replay uses the retirement policy stored in the checkpoint')
         verify(args.root, args.folder, args.verify_from, 250-args.years)
     else:
-        run(args.root, args.folder, args.years, args.checkpoints)
+        run(args.root, args.folder, args.years, args.checkpoints, separate_grids=args.separate_grids)
