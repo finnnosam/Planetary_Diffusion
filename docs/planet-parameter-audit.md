@@ -270,3 +270,14 @@ material follows that grid. These are discrete approximations
 to reconstructed boundaries. The 450 km radius, twofold cost
 limit and half-percentage-point mismatch allowance are
 [diagnostic criteria](planet-layer/journal/237_2026-12-12_pass-176.md).
+
+### Collision delivery diagnostics (pass 177)
+
+No parameter changes. The ten-step probes classify one or two
+connected cells as tiny, increments of 10 km or more as extreme
+and integrate height above 8,850 m before erosion. Local exchange
+uses the existing graph neighbourhood, kernel weights and plate
+assignment. Reciprocal exchange holds unread amounts fixed and
+limits pair flux by the larger of the two neighbourhoods' weighted
+areas. The omitted deposit case removes mass for attribution only.
+[Protocol and results](planet-layer/journal/238_2026-12-12_pass-177.md).

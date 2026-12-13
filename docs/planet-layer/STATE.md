@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**12 Dec 2026, pass 176.** [Retiring reconstructed plates](journal/237_2026-12-12_pass-176.md).
+**12 Dec 2026, pass 177.** [Collision delivery and extreme heights](journal/238_2026-12-12_pass-177.md).
 [Fast previews](previews.md) and the [separate follow-up list](follow-up-164.md).
 See [gotchas](gotchas.md). Earlier lists below are preserved as of 9 Dec.
 
@@ -19,7 +19,7 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - No active sweep. Displaced water references `sweep-20261211-174751` and `-181820` predate the rift return repair.
 - Fixed 80 Ma zero. Verified 85 Myr continuation. Check identity before borrowing generated controls or mature caches.
 - Changing mantle support floods more interior but improves late median accuracy. Earth Motion accepts `--checkpoints 130 51`.
-- Experimental `--separate-grids` reduces retirement peaks but can double grid count. Next trace collision loads on tiny isolated patches in baseline Earth and generated worlds.
+- Collision sharing reduces transient peaks on four worlds but barely changes land. Next separate sea level from lost continental support on repaired Earth.
 - `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 

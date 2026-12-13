@@ -567,3 +567,9 @@ reads later terrain or seafloor ages during evolution.
   [Pass 176](planet-layer/journal/237_2026-12-12_pass-176.md)
   describes the replays and isolated collision deposits in
   `outputs/planet-calibration/precheck-p176-retirement/`.
+- Pass 177 compares delayed burial and three ways of sharing
+  collision volume on the existing receiving plate. The probes
+  in `outputs/planet-calibration/precheck-p177-collisions/`
+  use the mature development cache and pass 176 welded Earth
+  restart. See [the experiment](planet-layer/journal/238_2026-12-12_pass-177.md)
+  for commands, control checks and limits. No solver defaults changed.
