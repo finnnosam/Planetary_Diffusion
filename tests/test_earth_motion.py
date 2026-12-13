@@ -7,8 +7,8 @@ from planet_grid.sphere_graph import CubeSphere
 from planet_tectonics.plate import Plate
 from scripts.earth_drift import AGES
 from scripts.earth_forced import COLUMNS, STATE, change_host, drive, load_stage
-from scripts.earth_mantle import PARCEL, inherit, similarity
-from scripts.earth_motion import METRICS, integrity, score, submerged
+from scripts.earth_mantle import PARCEL, inherit, omit_background, similarity
+from scripts.earth_motion import METRICS, compare_errors, integrity, score, submerged
 from scripts.historical_start import Driven
 
 
@@ -89,8 +89,30 @@ def test_score_excludes_start_and_extra_dates():
     assert integrity(data)['warning'] and integrity(data)['zero_ma'] == [80]
 
 
+def test_support_score_does_not_reuse_early_maps():
+    rows = {t: [dict.fromkeys(METRICS, x) for x in (0, 5, 4 if t <= 200 else 300)] for t in AGES}
+    result = compare_errors(rows, first=200, names=('inherited', 'slabs'))
+    assert result['dates'] == list(range(200, -1, -10))
+    assert result['slabs']['median_m'] == 4
+    assert result['inherited']['land_pct'] == 5
+
+
+def test_slab_only_requires_fresh_inherited_start():
+    from scripts.earth_start import main
+    from scripts.historical_start import historical
+
+    with pytest.raises(ValueError, match='requires inherited'):
+        historical(None, 0, slabs_only=True)
+    for other in (['--independent'], ['--slabs', 'other'], ['--from-run', 'other']):
+        with pytest.raises(SystemExit):
+            main(['--slabs-only', 'prior', *other])
+    with pytest.raises(ValueError, match='active inherited'):
+        omit_background(fixture())
+
+
 def test_mantle_history_preserves_unrelated_fields_and_checks_age(tmp_path):
-    a, b = fixture().mantle, fixture().mantle
+    sim = fixture()
+    a, b = fixture().mantle, sim.mantle
     r = a.flow.record
     r.deposit(np.eye(3), np.roll(np.eye(3), 1, axis=1), np.full(3, 1.e17), np.full(3, .06), -300.)
     r.advance(50., a.g.radius)
@@ -108,3 +130,10 @@ def test_mantle_history_preserves_unrelated_fields_and_checks_age(tmp_path):
     np.testing.assert_allclose(b.air(-250.), a.flow.h_air+a._knots_at(a.unplaced, -250.))
     match = similarity(a.flow.h_air, b.flow.h_air, a.g.area)
     assert match['correlation'] == pytest.approx(1.) and match['relative_rms'] < 1e-9
+    sediment = sim.world['sed'].copy()
+    omit_background(sim)
+    np.testing.assert_array_equal(b.air(-250.), a.flow.h_air)
+    np.testing.assert_array_equal(sim.dyn, a.flow.h_air+b.swells(-250.))
+    np.testing.assert_array_equal(sediment, sim.world['sed'])
+    sim.step()
+    np.testing.assert_array_equal(b.air(sim.t), b.flow.h_air)

@@ -9,6 +9,44 @@ from planet_tectonics.graphops import fill_label_gaps, nearest_label, plate_hole
 from planet_tectonics.lithosphere import thickened_therm
 
 
+def _strain_debit(available, loss, area, target):
+    """Redistribute a positive, feasible withdrawal among the same contributing columns.
+
+    When a shared volume correction would exhaust a column, multiply its
+    logarithmic thinning strain instead of its lost fraction. The retained
+    fraction (1 - loss / available)**scale stays positive for a finite
+    stretch. Solve one monotone volume equation for this plate and type.
+    Untouched nodes never donate. Without a finite solution, return None
+    so the caller keeps the original bounded debit and books its shortfall.
+    """
+    donors = (loss > 0) & (available > 0)
+    mass = available[donors]*area[donors]
+    if target >= mass.sum():
+        return None
+    debit = np.zeros_like(available, dtype=float)
+    with np.errstate(divide='ignore'):
+        strain = -np.log1p(-np.minimum(loss[donors]/available[donors], 1.))
+
+    def volume(scale):
+        return float(np.sum(mass*(-np.expm1(-scale*strain))))
+
+    # Called only when target exceeds the unscaled loss. Bound the
+    # search even for subnormal requests on nearly untouched nodes.
+    lo, hi = 1., 2.
+    while volume(hi) < target:
+        if hi >= np.finfo(float).max/2:
+            return None
+        lo, hi = hi, 2*hi
+    for _ in range(52):
+        mid = lo+(hi-lo)/2.
+        if volume(mid) < target:
+            lo = mid
+        else:
+            hi = mid
+    debit[donors] = available[donors]*(-np.expm1(-hi*strain))
+    return debit
+
+
 class CompositionMixin:
     """PlateSim, composition: which plate owns each world node (claims, scores, ocean-ocean polarity), the world fields,
     and the plate-raster update after a step (hidden and consumed crust, collision volume, increments, ledgers)."""
@@ -326,8 +364,9 @@ class CompositionMixin:
         mixing an arc and basement went onto the basement). A live owned node no weight reaches takes the world node
         over it where the crust type agrees, its loss cut to its own material. Then each plate's gains and its losses,
         per crust type (world nodes typed by the crust they read), are closed to what its nodes can take by
-        rescaling only the nodes that took that sign: the factor corrects the overlap areas' mismatch and stays near one,
-        and no uniform correction moves untouched nodes (pass 109's did: journal 151 sec. 3). Booked, never spread: a
+        rescaling only the nodes that took that sign. When rescaling the fractional cut would exhaust previously
+        surviving continental crust, scale its finite strain instead (pass 174). No uniform correction moves untouched
+        nodes (pass 109's did: journal 151 sec. 3). Booked, never spread: a
         cell's gain with no contributor (erosion_totals['return_unplaced_<name>_m3'], m^3), and a loss beyond its
         contributors' material or beyond a node's after the rescaling (['return_shortfall_<name>_m3'], loss not
         removed). (Pass 112's first version gave increments only to owned contributors and closed the whole world
@@ -374,8 +413,14 @@ class CompositionMixin:
             if np.isfinite(fm):
                 moved += abs(Lm-Pm)
                 want = dm[mj]*fm
-                got = np.maximum(want, -eJ[mj])           # never more than the node's material
-                short += float((aJ[mj]*(got-want)).sum())+(Lm-Vm)
+                available = eJ[mj]
+                got = np.maximum(want, -available)
+                if (name == 'thick' and typ and fm > 1 and
+                        np.any((dm[mj] > -available) & (want <= -available))):
+                    debit = _strain_debit(available, -dm[mj], aJ[mj], -Lm)
+                    if debit is not None:
+                        got = -debit
+                short += max(float((aJ[mj]*(got-want)).sum()), 0.)+(Lm-Vm)
                 dm[mj] = got
             else:
                 dm[mj] = 0.

@@ -13,6 +13,7 @@ from planet_grid.sphere_graph import CubeSphere
 from planet_reviews.atlas_terrain import readings, reduce_grid, shoreline, terrain
 from scripts.earth_drift import AGES, earth_stages, model_stage, points
 from scripts.earth_history import COLORS, code, encode, model_maps, projection, read_earth, statistics, viewer
+from scripts.earth_mantle import add_prior_flags
 from scripts.historical_start import historical, prepare
 from scripts.earth_relief import infer, install, save
 from scripts.origin_report import motion_summary
@@ -110,7 +111,10 @@ def report(out, arm, index, first=None):
     rows = [dict(age=age, **comparison(a, b)) for age, a, b in zip(ages, earth, model, strict=True)]
     initial = rows[0]['1']
     poster(out, earth[0], model[0], initial, conditioned)
-    data = dict(frames=rows, relief=info.get('relief'), changes=info.get('changes', {}))
+    data = dict(frames=rows, relief=info.get('relief'), changes=info.get('changes', {}),
+                inherited_slabs=info.get('inherited_slabs', False), slabs_only=info.get('slabs_only', False))
+    if data['slabs_only']:
+        print('Diagnostic with reduced mantle power. The unrelated background field is omitted.')
     if conditioned:
         data['start_warnings'] = start_warnings(initial, info['relief'])
         print('Initial terrain warnings', data['start_warnings'])
@@ -149,12 +153,13 @@ def main(argv=None):
     mode.add_argument('--replay', action='store_true', help='Pair free and prescribed rotations from 250 to 240 Ma')
     mode.add_argument('--from-run', type=Path, help='Report an existing Earth Start or Plate Origins folder')
     parser.add_argument('--independent', action='store_true', help='Use the original start without PALEOMAP heights')
-    parser.add_argument('--slabs', type=Path, help='Initial slab record from scripts.earth_mantle')
+    add_prior_flags(parser)
     parser.add_argument('--out', type=Path, help='New output directory')
     parser.add_argument('--arm', type=parameters, help='Comma-separated parameter changes, e.g. water_load_rule=column')
     args = parser.parse_args(argv)
-    if args.slabs and (args.from_run or args.independent):
-        parser.error('Use --slabs on a fresh conditioned start')
+    prior = args.slabs or args.slabs_only
+    if prior and (args.from_run or args.independent):
+        parser.error('Use a slab record on a fresh conditioned start')
     if args.independent and (args.from_run or args.replay):
         parser.error('The independent start is available on fresh free runs only')
     if args.from_run and args.arm:
@@ -166,8 +171,9 @@ def main(argv=None):
     first = None
     if not args.from_run:
         kwargs = {}
-        if args.slabs:
-            kwargs['slabs'] = shutil.copyfile(args.slabs, out/'slabs.npz')
+        if prior:
+            kwargs['slabs'] = shutil.copyfile(prior, out/'slabs.npz')
+            kwargs['slabs_only'] = args.slabs_only is not None
         prepare(out/'initial.npz')
         # Infer once on reference physics. An experimental arm must never
         # adjust the starting thickness to hide its own surface response.

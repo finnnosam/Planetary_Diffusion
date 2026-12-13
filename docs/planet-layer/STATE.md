@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**12 Dec 2026, pass 173.** [Full Earth motion and inherited mantle](journal/234_2026-12-12_pass-173.md).
+**12 Dec 2026, pass 174.** [Submerged continents and disappearing columns](journal/235_2026-12-12_pass-174.md).
 [Fast previews](previews.md) and the [separate follow-up list](follow-up-164.md).
 See [gotchas](gotchas.md). Earlier lists below are preserved as of 9 Dec.
 
@@ -16,10 +16,10 @@ keep their raw definition; both readings are recomputed when an earlier decision
 
 ## Right now
 
-- No active sweep. References are `water_load_rule-displaced` in `sweep-20261211-174751` and `sweep-20261211-181820`.
-- `Earth Motion.cmd` compares 250 Myr free and prescribed. Present median 598 / 407 m vs 410, land 21.7 / 22.0% vs 28.1%.
-- `Earth Start.cmd --replay` tests ten Myr. Optional `--slabs` reduces early uplift. Rotating the prior helps equally.
-- Next isolate submerged interiors and mantle handover at fixed motion. Trace zero crust at 80 Ma in prescribed run.
+- No active sweep. Displaced water references `sweep-20261211-174751` and `-181820` predate the rift return repair.
+- Fixed 80 Ma zero. Verified 85 Myr continuation. Check identity before borrowing generated controls or mature caches.
+- Earth Start and Motion accept `--slabs-only`. Shared interior wet 19% vs 35% with background, Earth 9.6%. Median error worse.
+- Next test mantle backgrounds with common crust and dry footprints. Trace sediment near the 50 Ma peak in pass 174.
 - `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 

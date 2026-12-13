@@ -165,14 +165,22 @@ class Driven(HistoricalSim):
         pass
 
 
-def historical(path, member, changes=None, *, sim_class=HistoricalSim, slabs=None):
+def historical(path, member, changes=None, *, sim_class=HistoricalSim, slabs=None, slabs_only=False):
+    if slabs_only and slabs is None:
+        raise ValueError('The slab-only diagnostic requires inherited slabs')
     with np.load(path, allow_pickle=False) as data:
         arrays = dict(data)
     if slabs is not None:
         arrays['slabs'] = slabs
     sim = sim_class(CubeSphere(int(arrays['n'])), arrays, member, changes)
+    if slabs_only:
+        # Preserve the inherited start's sediment, thermal state, hotspot
+        # realization and flow calibration. Remove only the unrelated field
+        # before inverting relief or installing a prior inversion.
+        from scripts.earth_mantle import omit_background
+        omit_background(sim)
     return sim, dict(initial_ids=arrays['ids'].tolist(), coverage=float(arrays['coverage']),
-                     rng_seed=SEED, perturbation=member, inherited_slabs=slabs is not None)
+                     rng_seed=SEED, perturbation=member, inherited_slabs=slabs is not None, slabs_only=slabs_only)
 
 
 if __name__ == '__main__':

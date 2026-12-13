@@ -16,20 +16,27 @@ from planet_grid.sphere_graph import CubeSphere
 from planet_reviews.atlas_terrain import readings, reduce_grid
 from scripts.earth_drift import AGES, snapshot
 from scripts.earth_history import COLORS, LINK, code, encode, model_maps, projection, read_earth, statistics
+from scripts.earth_mantle import add_prior_flags
 from scripts.plate_origins import FIELDS
 
 LABELS = ('Reconstructed Earth', 'Free motion', 'Prescribed motion')
 METRICS = ('land_pct', 'median_m', 'above_1km_pct_land', 'dry_step_m', 'enclosed')
 
 
-def score(rows):
-    dates = [t for t in AGES if t < 250 and t % 10 == 0]
+def compare_errors(rows, *, first, names):
+    dates = [t for t in AGES if t <= first and t % 10 == 0]
     errors = [{k: float(np.mean([abs(rows[t][arm][k]-rows[t][0][k]) for t in dates]))
                for k in METRICS} for arm in (1, 2)]
     a, b = errors
     wins = [k for k in METRICS if b[k] < a[k]]
-    return dict(free=a, prescribed=b, lower=wins, dates=dates,
-                improved=len(wins) >= 3 and b['median_m'] < a['median_m'] and b['median_m'] <= .8*a['median_m'])
+    return dict(zip(names, errors, strict=True), lower=wins, dates=dates)
+
+
+def score(rows):
+    result = compare_errors(rows, first=240, names=('free', 'prescribed'))
+    a, b = result['free']['median_m'], result['prescribed']['median_m']
+    result['improved'] = len(result['lower']) >= 3 and b < a and b <= .8*a
+    return result
 
 
 def integrity(rows):
@@ -108,29 +115,42 @@ def compare(root):
                            for path in (snapshot(arm, 0, t), forced/f'{t:03d}.npz')))
         highlights.append(masks)
         fractions.append(pct)
+    terrain, scores = terrain_scores(maps, score)
+    result = dict(labels=LABELS, inherited_slabs=info.get('inherited_slabs', False), slabs_only=info.get('slabs_only', False),
+                  integrity=checks, coverage=coverage(rows), terrain=terrain, scores=scores,
+                  submerged_pct_continent=dict(zip(AGES, fractions)), turnover=[statistics(z) for z in maps])
+    write_report(out, result, maps, highlights)
+
+
+def terrain_scores(maps, evaluate):
     terrain, scores = {}, {}
     for scale in (1, 3):
         scaled = maps if scale == 1 else [reduce_grid(z, scale) for z in maps]
         terrain[scale] = {t: [readings(z[i]) for z in scaled] for i, t in enumerate(AGES)}
-        scores[scale] = {kind: score({t: [r[kind] for r in group] for t, group in terrain[scale].items()})
+        scores[scale] = {kind: evaluate({t: [r[kind] for r in group] for t, group in terrain[scale].items()})
                          for kind in ('raw', 'marine')}
-    result = dict(labels=LABELS, inherited_slabs=info.get('inherited_slabs', False),
-                  integrity=checks, coverage=coverage(rows), terrain=terrain, scores=scores,
-                  submerged_pct_continent=dict(zip(AGES, fractions)), turnover=[statistics(z) for z in maps])
+    return terrain, scores
+
+
+def write_report(out, result, maps, highlights, *, support=False):
+    checks = result['integrity']
+    terrain, scores = result['terrain'], result['scores']
+    fractions = [result['submerged_pct_continent'][t] for t in AGES]
     out.mkdir(exist_ok=True)
     (out/'metrics.json').write_text(json.dumps(result, indent=2, allow_nan=False))
-    data = dict(labels=LABELS, ages=AGES, palette=COLORS, grids=[[encode(z) for z in seq] for seq in maps],
+    data = dict(labels=result['labels'], ages=AGES, palette=COLORS, grids=[[encode(z) for z in seq] for seq in maps],
                 readings=[[r['raw'] for r in terrain[1][t]] for t in AGES], checks=checks,
                 highlights=highlights, fractions=fractions, inherited=result['inherited_slabs'],
-                coverage=result['coverage'], score=scores[1]['raw'])
+                coverage=result['coverage'], score=scores[1]['raw'], support=support,
+                slabs_only=result.get('slabs_only', False))
     page = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
     (out/'index.html').write_text(page.replace('@@SOURCE@@', LINK).replace('@@DATA@@', json.dumps(data, allow_nan=False)),
                                  encoding='utf-8')
-    poster(out, maps)
-    print(out/'index.html', checks, scores[1]['raw'])
+    poster(out, maps, result['labels'], support)
+    print(out/'index.html', scores[1]['raw'])
 
 
-def poster(out, maps):
+def poster(out, maps, labels=LABELS, support=False):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
@@ -140,13 +160,20 @@ def poster(out, maps):
     mask, i, j = projection(400)
     palette = matplotlib.colors.to_rgba_array(COLORS)
     fig = plt.figure(figsize=(16, 13), facecolor=paper)
-    fig.text(.035, .947, 'How much does plate motion explain?', fontsize=23, color=ink, weight='bold')
-    fig.text(.035, .912, 'Both simulations start with the same crust at 250 Ma. Only the right column follows '
-             'reconstructed rotations after the first step.', fontsize=12, color=ink)
-    for col, name in enumerate(LABELS):
+    if support:
+        title = 'How much does the background mantle change the land?'
+        note = ('Both simulations follow reconstructed plates and inherit slabs. The middle column adds a '
+                'changing random field. Each crust is inferred at 250 Ma.')
+    else:
+        title = 'How much does plate motion explain?'
+        note = ('Both simulations start with the same crust at 250 Ma. Only the right column follows '
+                'reconstructed rotations after the first step.')
+    fig.text(.035, .947, title, fontsize=23, color=ink, weight='bold')
+    fig.text(.035, .912, note, fontsize=12, color=ink)
+    for col, name in enumerate(labels):
         x = .082+.303*col
         fig.text(x+.142, .864, name, color=ink, weight='bold', fontsize=15, ha='center')
-        for row, age in enumerate((250, 170, 100, 0)):
+        for row, age in enumerate((250, 210, 100, 0) if support else (250, 170, 100, 0)):
             bottom = .67-.19*row
             ax = fig.add_axes([x, bottom, .284, .178])
             ax.axis('off')
@@ -172,11 +199,11 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--out', type=Path)
     mode.add_argument('--report', type=Path)
-    parser.add_argument('--slabs', type=Path, help='Initial slab record from scripts.earth_mantle')
+    add_prior_flags(parser)
     parser.add_argument('--workers', type=int, default=5, help='Parallel reconstruction workers')
     args = parser.parse_args()
     if args.report:
-        if args.slabs:
+        if args.slabs or args.slabs_only:
             parser.error('Cannot change the initial mantle in an existing report')
         compare(args.report)
         return
@@ -185,6 +212,8 @@ def main():
         parser.error('Use a new output directory and at least one worker')
     py = [sys.executable, '-u', '-m']
     options = ['--slabs', args.slabs] if args.slabs else []
+    if args.slabs_only:
+        options = ['--slabs-only', args.slabs_only]
     with subprocess.Popen([*py, 'scripts.earth_start', '--out', root, *options]) as free:
         while free.poll() is None and not (root/'initial.json').exists():
             time.sleep(1)

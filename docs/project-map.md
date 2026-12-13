@@ -531,3 +531,15 @@ reads later terrain or seafloor ages during evolution.
   Crust is inferred again in the presence of this mantle. The old slab
   record is experimental. A rotated control improved early median height
   as much as the aligned case. See [pass 173](planet-layer/journal/234_2026-12-12_pass-173.md).
+- Pass 174 adds `--slabs-only outputs/earth-motion-example/prehistory/slabs.npz`
+  to Earth Start and Earth Motion as an alternative to `--slabs`.
+  It reduces dynamic relief variance and infers new starting crust.
+  `scripts/earth_replay.py` preserves the choice. The two prescribed
+  paths in the [experiment](planet-layer/journal/235_2026-12-12_pass-174.md)
+  use `residual.py`, `long.py` and `report.py` in
+  `outputs/planet-calibration/precheck-p174-drowning/`. The journal
+  lists the replay, peak, modern interior and surface checks there.
+  `earth_trace.py` uses a separate checkpoint version for prescribed
+  plate membership. `planet_tectonics.composition._strain_debit`
+  handles continental losses during material return. See
+  `tests/test_return_material.py`, `test_earth_motion.py` and `test_plate_checkpoint.py`.

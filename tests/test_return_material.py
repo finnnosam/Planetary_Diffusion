@@ -202,3 +202,58 @@ def test_a_gain_on_a_node_the_plate_no_longer_owns_goes_to_that_node():
     rest = np.ones(g.size, bool); rest[j] = False
     assert np.abs(diff[k][rest]).max() < 1e-3
     assert dET.get('return_unplaced_thick_m3', 0.) == 0
+
+
+def _rift_debits(cuts):
+    """A repeated map read beside another donor and an untouched node."""
+    from types import SimpleNamespace
+    from planet_tectonics.composition import CompositionMixin
+    from planet_tectonics.plate import Plate
+
+    sim = CompositionMixin()
+    sim.g = SimpleNamespace(size=4, area=np.ones(4))
+    sim.p = dict(remap_rule='overlap', ocean_thick_m=BASE)
+    sim.erosion_totals = {}
+    pl = Plate(0, 4, [0., 0., 1.], 0.)
+    pl.mask[:] = pl.cont[:] = True
+    pl.thick[:] = 30000.
+    sim.new_crust = np.zeros(4, bool)
+    sim.world = dict(cont=pl.cont)
+    ids = np.arange(4)
+    sim._tent_type = {0: pl.cont}
+    sim._tent = {0: (ids, np.array([[0], [0], [1], [2]]), np.ones((4, 1)))}
+    geometry = sim._tent_return_geometry(0, pl, ids, np.array([True, True, True, False]))
+    j, d = sim._tent_return(0, pl, ids, -np.array(cuts, float), 'thick', geometry)
+    np.testing.assert_array_equal(j, [0, 1, 2])
+    return -d, sim.erosion_totals['return_shortfall_thick_m3']
+
+
+def test_shared_rift_donor_survives_when_volume_correction_can_be_funded():
+    # A linear factor of 57500/31000 would demand almost 50 km from a 30 km column.
+    cuts = [27000., 26000., 4500., 0.]
+    debit, short = _rift_debits(cuts)
+    assert (debit < 30000.).all() and debit[0] > debit[1] > 0 and debit[2] == 0
+    np.testing.assert_allclose(debit.sum(), sum(cuts), rtol=1e-13)
+    assert abs(short) < 1e-8
+
+
+def test_non_exhausting_return_unchanged_and_impossible_demand_still_booked():
+    debit, short = _rift_debits([2000., 4000., 1000., 0.])
+    np.testing.assert_array_equal(debit, [5250., 1750., 0.])
+    assert short == 0
+    debit, short = _rift_debits([24000., 26000., 0., 0.])
+    np.testing.assert_array_equal(debit, [30000., 0., 0.])
+    assert short == 20000.
+
+
+def test_strain_return_preserves_volume_and_relative_log_strain_on_unequal_areas():
+    from planet_tectonics.composition import _strain_debit
+    h = np.array([25661.9238, 35897.1602, 39000., 25000., 0.])
+    loss = np.array([22774.55, 34149.79, 3000., 0., 0.])
+    a = np.array([1.7, 1.9, 2.1, 2., 1.4])*1e9
+    target = (a@loss)*1.228
+    debit = _strain_debit(h, loss, a, target)
+    np.testing.assert_allclose(a@debit, target, rtol=1e-13)
+    assert np.all(debit[:3] < h[:3]) and (debit[3:] == 0).all()
+    ratios = np.log1p(-debit[:3]/h[:3])/np.log1p(-loss[:3]/h[:3])
+    np.testing.assert_allclose(ratios, ratios[0], rtol=1e-11)

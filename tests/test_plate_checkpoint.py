@@ -4,7 +4,7 @@ import pytest
 
 from planet_grid.sphere_graph import CubeSphere
 from planet_tectonics.plates import PlateSim
-from scripts.plate_checkpoint import save, restore
+from scripts.plate_checkpoint import _read, _write, save, restore
 from scripts.preview_branch import check, main
 
 
@@ -20,6 +20,22 @@ def test_branch_guards():
         check(saved, dict(saved, z=np.array([np.nan, 2.])), 1001)
     with pytest.raises(ValueError, match='field names'):
         check(saved, {}, 1001)
+
+
+def test_experiment_checkpoint_isolated_from_default(tmp_path):
+    path = tmp_path/'experiment.npz'
+    sim = PlateSim(CubeSphere(32), seed=17, params={'threads': 1, 'start_poles': 'random'})
+    sim.step()
+    _write(sim, path, 'experiment')
+    with pytest.raises(ValueError, match='version'):
+        restore(path, 32, 17, 1)
+    fresh = PlateSim(sim.g, seed=17, params=sim.p)
+    result = _read(path, 32, 17, 1, 'experiment', fresh)
+    assert result is fresh
+    sim.step()
+    result.step()
+    for key, value in sim.state().items():
+        np.testing.assert_array_equal(value, result.state()[key], err_msg=key)
 
 
 @pytest.mark.parametrize('threads', [1, 2])

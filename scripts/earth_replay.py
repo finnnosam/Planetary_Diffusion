@@ -18,7 +18,8 @@ def restored(out, changes, forced):
     if info['changes'] != (changes or {}):
         raise ValueError('Replay parameters differ from Earth Start')
     slabs = out/'slabs.npz' if info.get('inherited_slabs') else None
-    sim, meta = historical(out/'initial.npz', 0, changes, sim_class=Driven if forced else HistoricalSim, slabs=slabs)
+    sim, meta = historical(out/'initial.npz', 0, changes, sim_class=Driven if forced else HistoricalSim,
+                           slabs=slabs, slabs_only=info.get('slabs_only', False))
     restore(out, sim)
     return sim, meta
 

@@ -165,6 +165,24 @@ def inherit(mantle, path):
     mantle.t0 -= mantle.p['dt_knot_myr']
 
 
+def omit_background(sim):
+    """Keep the existing slab share of the spectrum, without rescaling to full power."""
+    m = sim.mantle
+    if (sim.t != -250 or m is None or m.flow is None or not m.flow.record.size
+            or m.unplaced is None or m.t0 + m.p['dt_knot_myr'] > sim.t):
+        raise ValueError('Expected Earth Start with an active inherited slab field')
+    m.unplaced = None
+    sim.dyn = m.topography(sim.t)
+    sim.commit_surface()
+
+
+def add_prior_flags(parser):
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument('--slabs', type=Path, help='Initial slab record from scripts.earth_mantle')
+    choice.add_argument('--slabs-only', type=Path, metavar='RECORD',
+                        help='Use inherited slabs with the random background omitted (reduced power diagnostic)')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path, help='Existing conditioned Earth Start run')

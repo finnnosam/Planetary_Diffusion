@@ -234,3 +234,18 @@ The 2° residual limit on the seven tie plates is a diagnostic guard.
 Descent, thermal mass, viscosity and spectral power retain their existing
 values. An inherited record begins with the slab component fully active.
 [Tests and caveats](planet-layer/journal/234_2026-12-12_pass-173.md).
+
+### Continental return and mantle support (pass 174)
+
+For a continental thickness loss that would exhaust a previously
+surviving column under volume rescaling, use a common multiplier
+on logarithmic thinning strain among the same loss contributors.
+Bracket by doubling, then bisect 52 times for double precision.
+The group target and available mass set the scale. No new physical
+parameter or thickness minimum. Infeasible losses remain booked.
+
+The historical `--slabs-only` experiment omits the unrelated dynamic
+component without reallocating its power. Slab calibration, hotspots
+and initial sediment formation remain unchanged. The 300 km interior
+and 500 m depth thresholds and 16 background draws are diagnostic.
+[Tests and limits](planet-layer/journal/235_2026-12-12_pass-174.md).

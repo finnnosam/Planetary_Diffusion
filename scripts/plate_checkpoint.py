@@ -23,6 +23,11 @@ def save(sim, path):
     """Save a pristine default history. Never replace an existing cache."""
     if sim.p != dict(PARAMS, threads=sim.p['threads']) or sim.t_start != -250.:
         raise ValueError('Expected default parameters and a -250 Myr start')
+    _write(sim, path, version=1)
+
+
+def _write(sim, path, version):
+    """Keep experimental checkpoints distinct from the validated default format."""
     arrays = {}
 
     def pack(v):
@@ -50,7 +55,7 @@ def save(sim, path):
                    mantle=dict(rng=m.rng, hotspots=m.hotspots),
                    flow={k: getattr(m.flow, k) for k in FLOW},
                    record=vars(m.flow.record))
-    meta = dict(version=1, n=sim.g.n, seed=sim.seed, threads=sim.p['threads'], state=pack(payload))
+    meta = dict(version=version, n=sim.g.n, seed=sim.seed, threads=sim.p['threads'], state=pack(payload))
     metadata = json.dumps(meta, separators=(',', ':'))
     with path.open('xb') as f:
         np.savez_compressed(f, metadata=metadata, **arrays)
@@ -58,6 +63,10 @@ def save(sim, path):
 
 def restore(path, n, seed, threads):
     """Restore a local cache for a development fork. Validate against a reference before use."""
+    return _read(path, n, seed, threads, version=1)
+
+
+def _read(path, n, seed, threads, version, sim=None):
     with np.load(path, allow_pickle=False) as arrays:
         def unpack(v):
             if not isinstance(v, list):
@@ -81,10 +90,11 @@ def restore(path, n, seed, threads):
             raise ValueError(f'Unknown checkpoint item {kind!r}')
 
         meta = json.loads(str(arrays['metadata']))
-        if (meta['version'], meta['n'], meta['seed'], meta['threads']) != (1, n, seed, threads):
+        if (meta['version'], meta['n'], meta['seed'], meta['threads']) != (version, n, seed, threads):
             raise ValueError('Checkpoint version, grid, seed or thread count differs')
         data = unpack(meta['state'])
-    sim = PlateSim(CubeSphere(n), seed=seed, params={'threads': threads})
+    if sim is None:
+        sim = PlateSim(CubeSphere(n), seed=seed, params={'threads': threads})
     if data['sim']['p'] != sim.p or data['sim']['seed'] != seed:
         raise ValueError('Checkpoint defaults or seed changed')
     vars(sim).update(data['sim'])
