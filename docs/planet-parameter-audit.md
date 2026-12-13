@@ -437,3 +437,8 @@ Restrict the arriving area to one cell per receiving cell when possible. Saturat
 
 Keep `merge_weld='shares'` and the original hidden carry. The proposed dual graph follows actual edges in either continent. Buried material uses the receiving graph in a second transfer. No fitted radius or additional material.
 [Results](planet-layer/journal/261_2026-12-13_pass-200.md).
+
+### Pass 201 · The full prescribed transfer trial
+
+The precision test bounds each stored column by the nearest float32 value. The transport trial does not change defaults. A 20% median improvement relative to free Earth remains necessary for the atlas test.
+[Results](planet-layer/journal/262_2026-12-13_pass-201.md).

@@ -735,3 +735,9 @@ Pass 200 (13 Dec, [journal 261](planet-layer/journal/261_2026-12-13_pass-200.md)
 receiver connections and accounts for a second buried layer. `verify.py` tests
 controlled examples. `paired.py ROOT complete selected` checks each change
 alone and in combination. `storage.py` reconstructs the small contributions.
+
+Pass 201 (13 Dec, [journal 262](planet-layer/journal/262_2026-12-13_pass-201.md)).
+`outputs/planet-calibration/precheck-p201-rounding/` tests single-rounding
+error (`rounded.py`) and time windows (`limits.py`). Use `full.py` on
+the historical control and experimental replay, then `assess.py ROOT --build`
+for a separate, labelled `comparison-rounded` atlas and peak chart.
