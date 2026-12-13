@@ -678,3 +678,10 @@ PYTHONPATH for the pass 164 frozen check. Run `pairs.py SWEEP_DIR` with the two
 `earth-p192-{linear,exact}` historical folders alongside it to verify starting fields
 and read land heights. Surface Preview accepts `--erode --arm lake_fill_rule=exact`.
 New development reference `sweep-20261212-212628/lake_fill_rule-exact`.
+
+Pass 193 (13 Dec, [journal 254](planet-layer/journal/254_2026-12-13_pass-193.md)).
+In `outputs/planet-calibration/precheck-p193-motion`, run `basins.py` then `signs.py`
+for the six-world lowlands and `datum.py` for the level split. `overdraw.py` reproduces
+the 6 Ma stop. `funded.py ROOT funded` verifies the repaired replay and its restart.
+`vacancies.py` and `peak.py` trace the prescribed search and material returned at a merger.
+The independent identities are in `identity.py`.

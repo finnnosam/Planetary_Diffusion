@@ -245,3 +245,52 @@ def test_root_replay_leaves_trajectory_and_ledger_unchanged():
         for key in sa:
             np.testing.assert_array_equal(sa[key], sb[key], err_msg=key)
     assert len(b._flow_observer.rows) == 3
+
+
+def test_flow_pays_rifting_once_and_recomputes_both_sides(monkeypatch):
+    # Node 0 originally subsidizes node 1. Paying the first rift reveals
+    # that node 1 cannot fund its own rift and the outflow to node 2.
+    sim = P.PlateSim.__new__(P.PlateSim)
+    sim.p = _p('rey')
+    sim.erosion_totals = {'rift_nodes': 1, 'crust_flow_substeps': 2}
+    sim.margin_budget = {}
+    area = np.array([2., 1., 4.])
+    attempts, accepted = [], []
+
+    def spread(start, dt):
+        attempts.append(start.copy())
+        sim.erosion_totals['crust_flow_substeps'] += 1
+        moved = .5*start[:2]*area[:2]
+        return start+np.array([-moved[0], moved[0]-moved[1], moved[1]])/area
+
+    monkeypatch.setattr(sim, '_spread_crust', spread)
+    sim._flow_observer = lambda s, a, b, dt: accepted.append((a.copy(), b.copy()))
+    before = np.array([100., 100., 10.])
+    rift = np.array([-80., -79., 0.])
+    flowed, unpaid = sim._funded_flow(before, rift, 1.)
+    np.testing.assert_array_equal(attempts, [before, [20, 100, 10], [20, 21, 10]])
+    np.testing.assert_array_equal(flowed+unpaid, [10, 30.5, 12.625])
+    assert (flowed+unpaid)@area == (before+rift)@area
+    np.testing.assert_array_equal(rift, [-80, -79, 0])
+    np.testing.assert_array_equal(before, [100, 100, 10])
+    assert sim.erosion_totals == {'rift_nodes': 1, 'crust_flow_substeps': 3}
+    assert sim.margin_budget == {'flow_overdraw_nodes': 2}
+    np.testing.assert_array_equal(accepted, [[before+rift, flowed]])
+
+    for small in [np.zeros(3), np.array([-15., -10., 0.])]:
+        attempts.clear()
+        flowed, unpaid = sim._funded_flow(before, small, 1.)
+        np.testing.assert_array_equal(attempts, [before])
+        np.testing.assert_array_equal(flowed, [50, 150, 22.5])
+        np.testing.assert_array_equal(unpaid, small)
+        assert sim.margin_budget == {'flow_overdraw_nodes': 2}
+
+
+@pytest.mark.parametrize('excess', [True, False])
+def test_flow_cannot_cover_a_negative_column(monkeypatch, excess):
+    sim = P.PlateSim.__new__(P.PlateSim)
+    sim.p = _p('fitted')
+    sim.erosion_totals, sim.margin_budget = {}, {}
+    monkeypatch.setattr(sim, '_spread_crust', lambda a, dt: a if excess else -a)
+    with pytest.raises(ValueError, match='crust'):
+        sim._funded_flow(np.array([10.]), np.array([-11. if excess else 0.]), 1.)

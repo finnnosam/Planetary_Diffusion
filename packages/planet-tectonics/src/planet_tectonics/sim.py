@@ -117,6 +117,61 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         self.commit_surface()                            # the start's sea level and map (pass 136)
 
 
+    def _spread_crust(self, th, dt):
+        """Lateral spreading on the specified donor columns, in metres."""
+        g, p, w = self.g, self.p, self.world
+        if p['crust_flow_rule'] != 'fitted':
+            if p['crust_flow_rule'] not in ('channel', 'sheet', 'rey'):
+                raise ValueError(f"crust_flow_rule {p['crust_flow_rule']!r}: 'fitted', 'channel', 'sheet' or 'rey'")
+            return crust_flow.flow(self, th, dt)
+        T = dt*1e6
+        while T > 0:                                     # nonlinear: substeps follow the current largest diffusivity
+            kap = p['crust_kappa_normal_m2_yr']+p['crust_kappa_m2_yr']*np.minimum(
+                np.expm1(np.clip(th-p['collapse_thick_m'], 0, None)/p['collapse_scale_m']), p['collapse_max_factor'])
+            kmax = kap[w['cont']].max() if w['cont'].any() else 0.
+            if kmax <= 0:
+                break
+            h = min(T, .9/(kmax*self.bound))
+            th = gl.diffuse_variable(th, w['cont'], kap, h, g.nbr, g.dist, g.axis, g.area)
+            if p['collapse_edge'] and hasattr(self, 'btype'):
+                kc = p['crust_kappa_m2_yr']*np.minimum(np.expm1(np.clip(th-p['collapse_thick_m'], 0, None)/p['collapse_scale_m']),
+                                                     p['collapse_max_factor'])
+                th1 = edge_spread(th, w['cont'], kc, np.clip(th-p['collapse_thick_m'], 0, None), self.owner,
+                                  (~w['cont']) & (self.btype == 0), h, g.nbr, g.dist, g.axis, g.area)
+                self.erosion_totals['edge_collapse_m3'] = self.erosion_totals.get('edge_collapse_m3', 0.)+float(
+                    (np.maximum(th1-th, 0)*g.area)[~w['cont']].sum())
+                th = th1
+            T -= h
+        return th
+
+    def _funded_flow(self, before, rift, dt):
+        """Keep simultaneous flow unless it would spend crust already given to a rift.
+
+        Pay rifting first on each exhausted donor. Recompute the whole
+        conservative flow since a smaller transfer can uncover another
+        shortfall at a receiver. Only the accepted solve books its work.
+        """
+        start, unpaid = before, rift
+        totals = self.erosion_totals.copy()
+        while True:
+            th = self._spread_crust(start, dt)
+            over = th < -unpaid
+            if not over.any():
+                break
+            self.erosion_totals.clear()
+            self.erosion_totals.update(totals)
+            if (unpaid[over] >= 0).any() or (before[over] < -rift[over]).any():
+                raise ValueError('Rifting or flow alone exceeds available crust')
+            budget = self.margin_budget
+            budget['flow_overdraw_nodes'] = budget.get('flow_overdraw_nodes', 0)+int(over.sum())
+            if start is before:
+                start, unpaid = before.copy(), rift.copy()
+            start[over] += unpaid[over]
+            unpaid[over] = 0.
+        if self.p['crust_flow_rule'] != 'fitted' and (observer := getattr(self, '_flow_observer', None)) is not None:
+            observer(self, start, th, dt)
+        return th, unpaid
+
     # ------------------------------------------------------------------ stepping
     def step(self):
         g, p = self.g, self.p
@@ -141,42 +196,17 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         rift_dthick = self._rift()
         # lateral spreading of thick crust inside continents (conservative; increments only)
         before = w['thick'].copy()
-        th = before
-        T = dt*1e6
-        if p['crust_flow_rule'] != 'fitted':             # the measured rheology (crust_flow; journal 109)
-            if p['crust_flow_rule'] not in ('channel', 'sheet', 'rey'):
-                raise ValueError(f"crust_flow_rule {p['crust_flow_rule']!r}: 'fitted', 'channel', 'sheet' or 'rey'")
-            th = crust_flow.flow(self, th, dt)
-            if (observer := getattr(self, '_flow_observer', None)) is not None:
-                observer(self, before, th, dt)
-            T = 0.
-        while T > 0:                                     # nonlinear: substeps follow the current largest diffusivity
-            kap = p['crust_kappa_normal_m2_yr']+p['crust_kappa_m2_yr']*np.minimum(
-                np.expm1(np.clip(th-p['collapse_thick_m'], 0, None)/p['collapse_scale_m']), p['collapse_max_factor'])
-            kmax = kap[w['cont']].max() if w['cont'].any() else 0.
-            if kmax <= 0:
-                break
-            h = min(T, .9/(kmax*self.bound))
-            th = gl.diffuse_variable(th, w['cont'], kap, h, g.nbr, g.dist, g.axis, g.area)
-            if p['collapse_edge'] and hasattr(self, 'btype'):
-                kc = p['crust_kappa_m2_yr']*np.minimum(np.expm1(np.clip(th-p['collapse_thick_m'], 0, None)/p['collapse_scale_m']),
-                                                     p['collapse_max_factor'])
-                th1 = edge_spread(th, w['cont'], kc, np.clip(th-p['collapse_thick_m'], 0, None), self.owner,
-                                  (~w['cont']) & (self.btype == 0), h, g.nbr, g.dist, g.axis, g.area)
-                self.erosion_totals['edge_collapse_m3'] = self.erosion_totals.get('edge_collapse_m3', 0.)+float(
-                    (np.maximum(th1-th, 0)*g.area)[~w['cont']].sum())
-                th = th1
-            T -= h
-        dthick = th-before+rift_dthick
+        th, unpaid_rift = self._funded_flow(before, rift_dthick, dt)
+        dthick = th-before+unpaid_rift
         transient = p['flow_geotherm'] == 'transient'
         if transient:                                    # flow_geotherm: flowing crust keeps its node's cold share
-            cold = w['cold']*_ratio(th+rift_dthick, before)
+            cold = w['cold']*_ratio(th+unpaid_rift, before)
         thin = w['cont'] & (rift_dthick < 0) & (before > 0)
         if thin.any():                                   # C: uniform stretching thins the lithosphere with the crust
             ratio = np.clip((before[thin]+rift_dthick[thin])/before[thin], 0., 1.)
             w['therm'][thin] = self.t-stretched_age(self.t-w['therm'][thin], ratio, p)
             self.therm_changed |= thin
-        th = th+rift_dthick
+        th = th+unpaid_rift
         dsed = np.zeros(g.size)
         sub = self._subduction_thickening(th)
         if transient:                                    # margin shortening thickens cold (pure shear)

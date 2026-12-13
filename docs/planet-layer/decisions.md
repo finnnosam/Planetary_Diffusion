@@ -93,3 +93,4 @@ passes it explicitly while `PARAMS` still holds the old value (see the warning i
 | 12 Dec | Set aside standalone age and speed predictors. Keep the modern slab geometry test. No thermal reset or start change. | [251](journal/251_2026-12-12_pass-190.md) |
 | 12 Dec | Set aside shallow slab heating. Resume G3 with a check of solid capacity at lake outlets. | [252](journal/252_2026-12-12_pass-191.md) |
 | 12 Dec | Adopt `lake_fill_rule='exact'`. Charge the solid needed to reach the lake spill surface, including a possible crossing of the sediment base. Old runs read as `linear`. Six development worlds passed the integrity checks. | [253](journal/253_2026-12-12_pass-192.md) |
+| 13 Dec | Fund lateral spreading after rifting on exhausted donors. The 5 Ma withdrawal was 10.51 km too large before the trench took anything. Recompute both sides and keep the original solve wherever it fits. | [254](journal/254_2026-12-13_pass-193.md) |

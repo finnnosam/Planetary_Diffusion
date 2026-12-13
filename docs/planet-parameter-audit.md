@@ -397,3 +397,8 @@ Compare upper plate columns 600–1,000 km from Bird trenches every 50 km. At le
 
 `lake_fill_rule='exact'` in the column kernel. For spill depth D, initial height h relative to the sediment base and cell area A, retain at most A × [F(h + D) − F(h)] solid. F is the pass 132 solid column including the linear crust cut below its base. Invert F for a partial fill. Unit bulk retains the prior arithmetic. No extra parameter fitted. `linear` uses the starting bulk per solid for historical replay.
 [Results](planet-layer/journal/253_2026-12-12_pass-192.md).
+
+### Pass 193 · Competing crust withdrawals
+
+`PlateSim._funded_flow` recomputes conservative flow with rift thinning paid first on any overdrawn donor. Other donors retain their simultaneous calculation. Each failed attempt discards its diagnostic totals. No adjustable parameter. `margin_budget.flow_overdraw_nodes` counts revised donors.
+[Results](planet-layer/journal/254_2026-12-13_pass-193.md).
