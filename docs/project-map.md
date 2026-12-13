@@ -665,3 +665,7 @@ Pass 190 (12 Dec, [journal 251](planet-layer/journal/251_2026-12-12_pass-190.md)
 `outputs/planet-calibration/precheck-p190-buried/` uses pass 189 normals and the Müller v2
 rotation and age files. `parcel.py` reconstructs the entry estimates, `compare190.py`
 and `selection.py` measure coverage and associations. `summary_map.py` plots passes 188–190.
+
+Pass 191 (12 Dec, [journal 252](planet-layer/journal/252_2026-12-12_pass-191.md)).
+`outputs/planet-calibration/precheck-p191-upper/upper.py` compares CRUST1.0 class ages, Bird
+orogens and the modern Earth Start distance prior on pass 189 profiles.

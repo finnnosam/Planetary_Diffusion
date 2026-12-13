@@ -387,3 +387,8 @@ Sample present incoming floor 100–300 km offshore at 10 km spacing and inland 
 
 Trace a rigid horizontal extension for up to 20 Myr. Require a second dated snapshot and trench distance within one step of plate travel plus 46 km. No age, gain or removal setting adopted.
 [Results](planet-layer/journal/251_2026-12-12_pass-190.md).
+
+### Pass 191 · Inland upper plate structure
+
+Compare upper plate columns 600–1,000 km from Bird trenches every 50 km. At least half the samples must be continental. Uses no measured LAB thickness or local elevation for placement.
+[Results](planet-layer/journal/252_2026-12-12_pass-191.md).

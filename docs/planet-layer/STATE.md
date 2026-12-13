@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**12 Dec 2026, pass 190.** [Age of subducted floor](journal/251_2026-12-12_pass-190.md).
+**12 Dec 2026, pass 191.** [Inland upper plate structure](journal/252_2026-12-12_pass-191.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
@@ -18,8 +18,8 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 - Changing mantle support floods more interior but improves late median accuracy. Earth Motion accepts `--checkpoints 130 51`.
 - Keep water fixed. Connected coasts avoid the 221 Ma ridge. Fitting the random mantle field leaves a crustal imprint. `--slabs-mean-start` loses lowlands.
 - Modern ocean residuals worsen inferred crust. Mapped thermal thickness recovers the sign of a highland contrast, with uncertain overall benefit.
-- Slab2 confirms inland flattening. Present relief, incoming and reconstructed ages and convergence fail to locate it reliably.
-- [Next experiment after pass 190](follow-up-190.md) — check upper plate structure away from the slab against Earth Start.
+- Upper plate structure and incoming age miss the shallow slab test. Park that route. Resume inland basin work.
+- [Next experiment after pass 191](follow-up-191.md) — check compacting lake capacity in the inland sediment budget.
 - `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 

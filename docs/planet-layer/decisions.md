@@ -91,3 +91,4 @@ passes it explicitly while `PARAMS` still holds the old value (see the warning i
 | 12 Dec | Use the mapped inland segments as a geographic check. The forearc does not separate them. No heating rule. | [249](journal/249_2026-12-12_pass-188.md) |
 | 12 Dec | Reject present offshore age and ridge coverage as standalone predictors. The slab at depth crossed the trench earlier. | [250](journal/250_2026-12-12_pass-189.md) |
 | 12 Dec | Set aside standalone age and speed predictors. Keep the modern slab geometry test. No thermal reset or start change. | [251](journal/251_2026-12-12_pass-190.md) |
+| 12 Dec | Set aside shallow slab heating. Resume G3 with a check of solid capacity at lake outlets. | [252](journal/252_2026-12-12_pass-191.md) |
