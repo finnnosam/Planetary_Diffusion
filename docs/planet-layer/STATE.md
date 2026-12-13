@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**12 Dec 2026, pass 179.** [Earth Start geography](journal/240_2026-12-12_pass-179.md).
+**12 Dec 2026, pass 180.** [Following the first lowlands](journal/241_2026-12-12_pass-180.md).
 [Fast previews](previews.md) and the [separate follow-up list](follow-up-164.md).
 See [gotchas](gotchas.md). Earlier lists below are preserved as of 9 Dec.
 
@@ -19,7 +19,8 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - No active sweep. Displaced water references `sweep-20261211-174751` and `-181820` predate the rift return repair.
 - Fixed 80 Ma zero. Verified 85 Myr continuation. Check identity before borrowing generated controls or mature caches.
 - Changing mantle support floods more interior but improves late median accuracy. Earth Motion accepts `--checkpoints 130 51`.
-- Keep water fixed. Earth Start and Earth Motion offer `--reconcile-coasts` for diagnosis. Better coastlines trade against rising median height. Next track the first ten Myr of lowland loss along moving plates.
+- Keep water fixed. Earth Start `--replay` maps lowland paths. Experimental coasts increase continental overlap and ocean area.
+- Next test whether respecting plate boundaries during coastline exchange preserves the map improvement with less overlap.
 - `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 

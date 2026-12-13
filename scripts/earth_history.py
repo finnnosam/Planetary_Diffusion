@@ -68,13 +68,14 @@ def code(z):
     return np.searchsorted(CUTS, z, side='left')
 
 
-def projection(h):
+def projection(h, *, rows=180):
     x, y = np.meshgrid((np.arange(2*h)+.5)/h-1, 1-(np.arange(h)+.5)*2/h)
     mask = x*x+y*y <= 1
     theta = np.arcsin(y[mask])
     lon = np.pi*x[mask]/np.cos(theta)
     lat = np.arcsin((2*theta+np.sin(2*theta))/np.pi)
-    return mask, (90-np.degrees(lat)).astype(int), (180+np.degrees(lon)).astype(int) % 360
+    return (mask, ((90-np.degrees(lat))*(rows/180)).astype(int),
+            ((180+np.degrees(lon))*(rows/180)).astype(int) % (2*rows))
 
 
 def poster(out, earth, sample, seed):

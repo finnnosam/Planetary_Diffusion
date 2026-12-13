@@ -301,3 +301,11 @@ relief, returns the closest equal area from the deepest submerged continental si
 copies ages from the nearest surviving ocean on the grid. The 300 km limit belongs only to the
 margin sensitivity test. No generated planet parameter changes.
 [Measurements and limitations](planet-layer/journal/240_2026-12-12_pass-179.md).
+
+### Pass 180 · Earth Start lowlands
+
+No change to initial conditions, solver settings or generated planets. The short replay now
+tracks starting continental land above zero and at most 200 m high. Heights use the published
+state precision. A plate or crust mismatch at any one-Myr read ends the path. Area weights
+refer to the initial grid. The 300 km interior and boundary bands and two future mantle
+redraws are diagnostics. [Results](planet-layer/journal/241_2026-12-12_pass-180.md).

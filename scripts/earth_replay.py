@@ -9,6 +9,7 @@ from planet_reviews.atlas_terrain import grid, readings, reduce_grid
 from scripts.earth_drift import points, stage
 from scripts.earth_history import COLORS, code, projection, read_earth, turnover
 from scripts.earth_relief import restore
+from scripts import earth_lowlands
 from scripts.historical_start import Driven, HistoricalSim, historical, reconstruction
 from scripts.plate_origins import monitor
 
@@ -69,12 +70,14 @@ def run(out, changes, forced):
     c = sim.world['cont'][idx]
     x, pid = xyz[c], sim.owner[idx[c]]
     maps, rows = [], []
+    paths = earth_lowlands.LowlandPaths(sim)
     name = 'prescribed' if forced else 'free'
     for i in range(11):
         if i:
             if forced:
                 expected = prescribe(sim, series[i-1])
             sim.step()
+            paths.advance(sim)
             if forced and (sim.events or [p.id for p in sim.plates] != list(range(len(meta['initial_ids'])))):
                 raise ValueError(f'Unexpected model plate change at {sim.t}')
             if forced:
@@ -95,7 +98,8 @@ def run(out, changes, forced):
     for pl in sim.plates:
         y[pid == pl.id] = x[pid == pl.id]@pl.Q.T
     np.save(out/f'{name}.npy', maps)
-    return dict(series=rows, events=sim.events, motion=stage(x[keep], y[keep], pid[keep], len(x)))
+    return dict(series=rows, events=sim.events, motion=stage(x[keep], y[keep], pid[keep], len(x)),
+                lowlands=paths.finish(sim, out, name))
 
 
 def replay(out, changes):
@@ -114,6 +118,7 @@ def replay(out, changes):
                    reconstruction={t: readings(read_earth(t)) for t in (250, 245, 240)})
     (out/'replay.json').write_text(json.dumps(results, indent=2, allow_nan=False))
     poster(out)
+    earth_lowlands.poster(out)
 
 
 def poster(out):

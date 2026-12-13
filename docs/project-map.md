@@ -590,3 +590,12 @@ The default retains Müller ocean ages. The experiment exchanges equal areas of 
 alternative fits, water checks and maps are in `outputs/planet-calibration/precheck-p179-start/`.
 Run `starts.py`, `motion.py`, `score.py`, `emergence.py` and `maps.py` from the repo root with
 `PYTHONPATH=.` into a fresh `outputs/earth-start-179` using pass 173's baseline.
+
+Pass 180 (12 Dec, [journal 241](planet-layer/journal/241_2026-12-12_pass-180.md)).
+`Earth Start.cmd --replay` now writes `lowlands.png` on each paired ten-Myr run. The maps
+show original locations classified by final height on their moving plate. `scripts/earth_lowlands.py`
+writes `free-lowlands.npz` and `prescribed-lowlands.npz` with native raw and marine codes
+(0 water, 1 other land, 2 flooded, 3 still low, 4 rose, 5 unmatched). Each run's `lowlands`
+entry in `replay.json` reports areas and paired medians. Use `tests/test_earth_lowlands.py`
+for the path and reporting checks. `outputs/planet-calibration/precheck-p180-lowlands/`
+contains the height, sea, overlap and mantle diagnostics.
