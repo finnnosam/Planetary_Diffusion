@@ -227,7 +227,7 @@ def main(argv=None):
             if coast_fit is not None:
                 meta['coast_fit'] = coast_fit
             save(out, thick, fit)
-        meta.update(changes=args.arm or {})
+        meta.update(changes=args.arm or {}, params_effective=sim.p.copy())
         (out/'initial.json').write_text(json.dumps(dict(**meta, **monitor(sim, sim.state())), indent=2))
         if args.initial_only or args.replay:
             first = sim.state()['elevation_m']

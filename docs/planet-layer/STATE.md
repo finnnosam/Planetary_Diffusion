@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**13 Dec 2026, pass 193.** [Competing crust withdrawals](journal/254_2026-12-13_pass-193.md).
+**13 Dec 2026, pass 194.** [Complete prescribed host searches](journal/255_2026-12-13_pass-194.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
@@ -18,8 +18,8 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 - Changing mantle support floods more interior but improves late median accuracy. Earth Motion accepts `--checkpoints 130 51`.
 - Keep water fixed. Connected coasts avoid the 221 Ma ridge. Fitting the random mantle field leaves a crustal imprint. `--slabs-mean-start` loses lowlands.
 - Modern ocean residuals worsen inferred crust. Mapped thermal thickness recovers the sign of a highland contrast, with uncertain overall benefit.
-- Fund flow after competing rift withdrawals. Replayed the interrupted prescribed trajectory through 0 Ma.
-- [Next experiment after pass 193](follow-up-193.md) — verify the contested transfer search and trace the transient weld peaks.
+- Prescribed motion now tries all eligible neighbours and checks effective settings against the free path.
+- [Next experiment after pass 194](follow-up-194.md) — test sediment reaching channels below lakes on identical inputs.
 - `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 

@@ -685,3 +685,10 @@ for the six-world lowlands and `datum.py` for the level split. `overdraw.py` rep
 the 6 Ma stop. `funded.py ROOT funded` verifies the repaired replay and its restart.
 `vacancies.py` and `peak.py` trace the prescribed search and material returned at a merger.
 The independent identities are in `identity.py`.
+
+Pass 194 (13 Dec, [journal 255](planet-layer/journal/255_2026-12-13_pass-194.md)).
+`Earth Motion.cmd --arm KEY=VALUE --checkpoints 130 85 51` runs the same settings
+on free and prescribed paths. `--report DIR --forced-folder NAME` writes a separate
+`comparison-NAME` atlas. `precheck-p194-host/compare.py` audits alternatives on
+identical transfer calls, `score.py` compares reports, and `thin.py` and `limits.py`
+trace very thin and tall material. New Earth Start records include the effective settings.

@@ -43,11 +43,15 @@ def score(rows):
 def integrity(rows):
     if [r['t'] for r in rows] != list(range(-250, 1)):
         raise ValueError('Expected a complete 250 Myr trajectory')
+    if not np.isfinite([(r['peak'], r['minimum']) for r in rows]).all():
+        raise ValueError('Nonfinite elevation or crust thickness')
     peak = max(r['peak'] for r in rows)
-    minimum = min(r['minimum'] for r in rows)
+    thinnest = min(rows, key=lambda r: r['minimum'])
+    minimum = thinnest['minimum']
     if minimum < 0:
         raise ValueError('Negative thickness')
     result = dict(peak_m=peak, min_m=minimum, warning=peak > 8850 or minimum == 0,
+                  minimum_ma=-thinnest['t'], thin_ma=[-r['t'] for r in rows if 0 < r['minimum'] < 1.],
                   zero_ma=[-r['t'] for r in rows if r['minimum'] == 0],
                   final=rows[-1], initial=rows[0])
     transient = [r for r in rows if 'before_erosion' in r]
@@ -59,7 +63,10 @@ def integrity(rows):
 
 def coverage(rows):
     stages = rows[11:]
-    stats = {}
+    searches = {r.get('complete_host_search', False) for r in stages}
+    if len(searches) != 1:
+        raise ValueError('Inconsistent prescribed host search')
+    stats = dict(complete_host_search=searches.pop())
     keys = ('approximate_pct', 'network_pct', 'missing_pct', 'mismatch_pct', 'transfer_km2')
     if 'remnant_grids' in stages[0]:
         keys += ('remnant_grids', 'remnant_km2')
@@ -87,15 +94,22 @@ def submerged(path, index, area):
             float(100*area[wet].sum()/area[cont].sum()))
 
 
-def compare(root):
-    out = root/'comparison'
-    arm, forced = root/'historical', root/'forced'
+def compare(root, forced_folder='forced'):
+    """Report a sibling replay separately so its atlas leaves the original comparison intact."""
+    if not forced_folder or Path(forced_folder).name != forced_folder or forced_folder == '..':
+        raise ValueError('Choose one prescribed subdirectory name')
+    out = root/('comparison' if forced_folder == 'forced' else 'comparison-'+forced_folder)
+    arm, forced = root/'historical', root/forced_folder
     info = json.loads((arm/'seed0/history.json').read_text())
     free = info['series']
     rows = [json.loads(s) for s in (forced/'history.jsonl').read_text().splitlines()]
     checks = dict(free=integrity(free), prescribed=integrity(rows))
-    if info['perturbation'] != 0 or info['changes'] or 'relief' not in info:
+    if info['perturbation'] != 0 or 'relief' not in info:
         raise ValueError('Expected unperturbed, conditioned Earth Start')
+    if info['changes'] != rows[0].get('changes', {}):
+        raise ValueError('Free and prescribed runs have different parameter changes')
+    if info.get('params_effective') != rows[0].get('params_effective'):
+        raise ValueError('Free and prescribed runs have different effective parameters')
     with np.load(snapshot(arm, 0, 250)) as a, np.load(forced/'250.npz') as b:
         for key in FIELDS:
             np.testing.assert_array_equal(a[key], b[key], err_msg=key)
@@ -125,7 +139,9 @@ def compare(root):
         highlights.append(masks)
         fractions.append(pct)
     terrain, scores = terrain_scores(maps, score)
-    result = dict(labels=LABELS, inherited_slabs=info.get('inherited_slabs', False), slabs_only=info.get('slabs_only', False),
+    result = dict(labels=LABELS, forced_folder=forced_folder, changes=info['changes'],
+                  params_effective=info.get('params_effective'),
+                  inherited_slabs=info.get('inherited_slabs', False), slabs_only=info.get('slabs_only', False),
                   mean_start=info.get('mean_start', False),
                   coast_fit=info.get('coast_fit'), integrity=checks, coverage=coverage(rows), terrain=terrain, scores=scores,
                   submerged_pct_continent=dict(zip(AGES, fractions)), turnover=[statistics(z) for z in maps])
@@ -153,9 +169,10 @@ def write_report(out, result, maps, highlights, *, support=False):
                 highlights=highlights, fractions=fractions, inherited=result['inherited_slabs'],
                 coverage=result['coverage'], score=scores[1]['raw'], support=support,
                 slabs_only=result.get('slabs_only', False), mean_start=result.get('mean_start', False),
-                coast_fit=result.get('coast_fit'))
+                coast_fit=result.get('coast_fit'), changes=result.get('changes', {}))
     page = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
-    (out/'index.html').write_text(page.replace('@@SOURCE@@', LINK).replace('@@DATA@@', json.dumps(data, allow_nan=False)),
+    payload = json.dumps(data, allow_nan=False).replace('<', '\\u003c')
+    (out/'index.html').write_text(page.replace('@@SOURCE@@', LINK).replace('@@DATA@@', payload),
                                  encoding='utf-8')
     poster(out, maps, result['labels'], support)
     print(out/'index.html', scores[1]['raw'])
@@ -210,6 +227,8 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--out', type=Path)
     mode.add_argument('--report', type=Path)
+    parser.add_argument('--forced-folder', help='With --report, read a named sibling replay into its own atlas')
+    parser.add_argument('--arm', help='Apply the same Earth Start parameter overrides to both trajectories')
     add_prior_flags(parser)
     parser.add_argument('--checkpoints', nargs='+', type=int, default=[], metavar='MA',
                         help='Save optional prescribed restarts at these ages (240 to 1 Ma)')
@@ -220,10 +239,12 @@ def main():
     args = parser.parse_args()
     if args.report:
         if (args.slabs or args.slabs_only or args.slabs_mean_start or args.checkpoints
-                or args.separate_grids or args.reconcile_coasts):
+                or args.separate_grids or args.reconcile_coasts or args.arm is not None):
             parser.error('Cannot change simulation options or save checkpoints in an existing report')
-        compare(args.report)
+        compare(args.report, args.forced_folder or 'forced')
         return
+    if args.forced_folder is not None:
+        parser.error('--forced-folder requires --report')
     root = args.out or OUTPUTS/datetime.now().strftime('earth-motion-%Y%m%d-%H%M%S-%f')
     if root.exists() or args.workers < 1:
         parser.error('Use a new output directory and at least one worker')
@@ -240,6 +261,13 @@ def main():
         options = ['--slabs-mean-start', args.slabs_mean_start]
     if args.reconcile_coasts:
         options.extend(['--reconcile-coasts', args.reconcile_coasts])
+    if args.arm is not None:
+        from scripts.earth_start import parameters
+        try:
+            parameters(args.arm)
+        except ValueError as exc:
+            parser.error(str(exc))
+        options.extend(['--arm', args.arm])
     with subprocess.Popen([*py, 'scripts.earth_start', '--out', root, *options]) as free:
         while free.poll() is None and not (root/'initial.json').exists():
             time.sleep(1)

@@ -173,7 +173,7 @@ def test_exchange_preserves_area_and_uses_nearest_surviving_ocean_age():
 
 
 def test_full_launcher_wires_the_central_history(tmp_path, monkeypatch):
-    sim = type('MockSim', (), {'state': lambda self: {}})()
+    sim = type('MockSim', (), {'state': lambda self: {}, 'p': {'te_m': 20000, 'threads': 2}})()
     calls = []
 
     def prepare(path, coast_reference, coast_method):
@@ -189,7 +189,8 @@ def test_full_launcher_wires_the_central_history(tmp_path, monkeypatch):
     monkeypatch.setattr(earth_start, 'report', lambda *args: calls.append(args))
     out = tmp_path/'run'
     earth_start.main(['--out', str(out), '--arm', 'te_m=20000', '--independent'])
-    assert calls == [(out/'initial.npz', None), (sim, out/'historical', 0, dict(perturbation=0, changes={'te_m': 20000})),
+    meta = dict(perturbation=0, changes={'te_m': 20000}, params_effective={'te_m': 20000, 'threads': 2})
+    assert calls == [(out/'initial.npz', None), (sim, out/'historical', 0, meta),
                      (out, out/'historical', (217, 720), None)]
     with pytest.raises(FileExistsError):
         earth_start.main(['--out', str(out)])
@@ -288,7 +289,7 @@ def test_experimental_surface_cannot_recalibrate_its_own_initial_crust(tmp_path,
 
     def historical(path, member, changes):
         calls.append(changes)
-        return SimpleNamespace(state=lambda: {'elevation_m': np.array([0.])}), {}
+        return SimpleNamespace(state=lambda: {'elevation_m': np.array([0.])}, p=dict(te_m=20000)), {}
 
     monkeypatch.setattr(earth_start, 'historical', historical)
 
@@ -309,6 +310,7 @@ def test_experimental_surface_cannot_recalibrate_its_own_initial_crust(tmp_path,
                       '--reconcile-coasts', *option])
     assert calls == [250, None, {'te_m': 20000}, 250]
     info = json.loads((tmp_path/'test'/'initial.json').read_text())
+    assert info['params_effective'] == {'te_m': 20000}
     assert info['coast_fit'] == dict(discarded_ocean_pct=2.)
 
 

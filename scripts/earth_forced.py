@@ -48,12 +48,13 @@ def load_stage(folder, age, g):
     return labels, dict(zip(ids.tolist(), omega, strict=True)), stats
 
 
-def change_host(g, src, dst, donors, target, dst_world):
+def change_host(g, src, dst, donors, target, dst_world, *, complete_search=True):
     """Move material into vacant cells in the new host's frame.
 
     Pair a column only once. Prefer its nearest rotated site, then the
     closest immediate neighbour in the same territory. Occupied sites
     stay on the collision path. Volume follows the source cell area.
+    complete_search=False reproduces the early exit of older histories.
     """
     if not len(donors):
         return 0.
@@ -71,8 +72,13 @@ def change_host(g, src, dst, donors, target, dst_world):
         if not len(rows):
             break
         js = sites[rows, col[rows]]
-        valid = np.isfinite(dist[rows, col[rows]]) & ~dst.mask[js]
+        eligible = np.isfinite(dist[rows, col[rows]])
+        valid = eligible & ~dst.mask[js]
         if not valid.any():
+            # A winner at an earlier rank can have taken every site at
+            # this rank. Only infinite distances rule out later choices.
+            if complete_search and eligible.any():
+                continue
             break
         rows, js = rows[valid], js[valid]
         first = np.argsort(dist[rows, col[rows]], kind='stable')
@@ -154,7 +160,9 @@ def transfer(sim, hosts, labels, vectors):
         live, pid = live[diff], target[w[diff]]
         for k in np.unique(pid):
             moves.append((src, byid[k], live[pid == k]))
-    moved = sum(change_host(g, src, dst, nodes, target, world[dst.id]) for src, dst, nodes in moves)
+    complete = getattr(sim, 'complete_host_search', True)
+    moved = sum(change_host(g, src, dst, nodes, target, world[dst.id], complete_search=complete)
+                for src, dst, nodes in moves)
     sim.plates = [pl for pl in sim.plates if pl.mask.any()]
     # A retained grid must try the primary destination above even if it
     # shares that rotation. Only the kinematic comparison groups them.
@@ -180,6 +188,8 @@ def transfer(sim, hosts, labels, vectors):
     stats = dict(created=created, retired=retired, transfer_km2=moved/1e6,
                  crust_delta_km3=(v-before)/1e9, sediment_delta_km3=(s-prior_sed)/1e9,
                  mismatch_pct=100*unmatched/total, reference_plates=len(vectors))
+    if complete:
+        stats['complete_host_search'] = True
     if separate:
         stats.update(remnant_grids=len(sim.remnants),
                      remnant_km2=sum(g.area[p.mask].sum() for p in sim.plates if p.id in sim.remnants)/1e6)
@@ -225,10 +235,31 @@ def _identity(root):
     return 'earth-forced-v1-'+digest.hexdigest()
 
 
+def _restore_driver(root):
+    """Replay Earth Start's arm on the original, already inferred crust."""
+    info = json.loads((root/'initial.json').read_text())
+    changes = info.get('changes', {})
+    if changes:
+        from scripts.earth_start import parameters
+        checked = parameters(','.join(f'{k}={v}' for k, v in changes.items()))
+        if checked != changes:
+            raise ValueError('Invalid Earth Start parameter overrides')
+        changes = checked
+    sim, meta = restored(root, changes or None, True)
+    meta['changes'] = changes
+    if 'params_effective' in info:
+        # Tuples in the physical parameters are lists on disk.
+        if info['params_effective'] != json.loads(json.dumps(sim.p, allow_nan=False)):
+            raise ValueError('Effective parameters differ from Earth Start')
+        meta['params_effective'] = info['params_effective']
+    return sim, meta
+
+
 def save_checkpoint(root, out, sim, hosts):
     age = int(-sim.t)
     checkpoint_ages([age])
     state = copy.copy(sim)
+    state.complete_host_search = getattr(sim, 'complete_host_search', True)
     state.host_keys = {key: plate.id for key, plate in hosts.items() if plate in sim.plates}
     plate_checkpoint._write(state, out/f'restart-{age:03}.npz', _identity(root))
 
@@ -236,11 +267,20 @@ def save_checkpoint(root, out, sim, hosts):
 def resume(root, age, folder='forced'):
     """Recover a prescribed departure state. Verify against the source run before branching."""
     checkpoint_ages([age])
-    sim, _ = restored(root, None, True)
+    sim, meta = _restore_driver(root)
+    prior = ()
+    if 'params_effective' not in meta and 'lake_fill_rule' not in meta['changes']:
+        # Before Earth Start saved effective parameters, prescribed checkpoints
+        # recorded either no lake switch (linear) or the pass 192 exact rule.
+        early = {k: v for k, v in sim.p.items() if k != 'lake_fill_rule'}
+        prior = (early, dict(early, lake_fill_rule='exact'))
     plate_checkpoint._read(root/folder/f'restart-{age:03}.npz', sim.g.n, sim.seed, sim.p['threads'],
-                           _identity(root), sim)
+                           _identity(root), sim, prior_params=prior)
+    sim.p.setdefault('lake_fill_rule', 'linear')
     if sim.t != -age:
         raise ValueError('Checkpoint age differs')
+    # Pre-pass-194 checkpoints stopped at the first rank with no winner.
+    sim.complete_host_search = getattr(sim, 'complete_host_search', False)
     by_id = {pl.id: pl for pl in sim.plates}
     hosts = {key: by_id[i] for key, i in sim.host_keys.items()}
     del sim.host_keys
@@ -265,6 +305,8 @@ def verify(root, folder, age, until=0):
         state = sim.state()
         row = dict(**monitor(sim, state), sea=float(state['sea_level_m']), **stats)
         expected = rows[250-t]
+        if t < age and row.get('complete_host_search', False) != expected.get('complete_host_search', False):
+            raise ValueError(f'Restart differs at {t} Ma on host search')
         if 'before_erosion' in expected:
             row.update(erosion_peak(sim, state))
         for key, value in row.items():
@@ -277,13 +319,14 @@ def verify(root, folder, age, until=0):
     print(f'Verified {age-until} prescribed steps from {age} through {until} Ma')
 
 
-def run(root, folder, years=250, checkpoints=(), *, separate_grids=False):
+def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, complete_host_search=True):
     from scripts.earth_drift import AGES
     from scripts.plate_origins import FIELDS
     if not 0 <= years <= 250 or not folder or Path(folder).name != folder or folder == '..':
         raise ValueError('Use 0 to 250 steps and a fresh subdirectory name')
     checkpoint_ages(checkpoints, years)
-    sim, meta = restored(root, None, True)
+    sim, meta = _restore_driver(root)
+    sim.complete_host_search = complete_host_search
     if separate_grids:
         sim.separate_grids = True
         sim.follow_material = True
@@ -304,6 +347,11 @@ def run(root, folder, years=250, checkpoints=(), *, separate_grids=False):
                 hosts, info = drive(sim, hosts, root/'stages', age+1)
             st = sim.state()
             row = dict(**monitor(sim, st), sea=float(st['sea_level_m']), **info)
+            if not step:
+                if meta['changes']:
+                    row['changes'] = meta['changes']
+                if 'params_effective' in meta:
+                    row['params_effective'] = meta['params_effective']
             if step:
                 row.update(erosion_peak(sim, st))
             print(json.dumps(row, allow_nan=False), file=log, flush=True)

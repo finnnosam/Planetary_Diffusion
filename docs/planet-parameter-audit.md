@@ -402,3 +402,8 @@ Compare upper plate columns 600–1,000 km from Bird trenches every 50 km. At le
 
 `PlateSim._funded_flow` recomputes conservative flow with rift thinning paid first on any overdrawn donor. Other donors retain their simultaneous calculation. Each failed attempt discards its diagnostic totals. No adjustable parameter. `margin_budget.flow_overdraw_nodes` counts revised donors.
 [Results](planet-layer/journal/254_2026-12-13_pass-193.md).
+
+### Pass 194 · Complete prescribed host searches
+
+No new motion parameter. Keep the original neighbour radius, assignment mask and distance order. Continue to the next eligible rank after a contested destination. The saved `complete_host_search` flag identifies this rule. Missing means the former stopping rule. Matched arms may change a physical law but not the water inventory or historical initializers.
+[Results](planet-layer/journal/255_2026-12-13_pass-194.md).

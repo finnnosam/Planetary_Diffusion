@@ -66,7 +66,8 @@ def restore(path, n, seed, threads):
     return _read(path, n, seed, threads, version=1)
 
 
-def _read(path, n, seed, threads, version, sim=None):
+def _read(path, n, seed, threads, version, sim=None, *, prior_params=()):
+    """Require an exact parameter record. A historical driver can list specific older records."""
     with np.load(path, allow_pickle=False) as arrays:
         def unpack(v):
             if not isinstance(v, list):
@@ -95,7 +96,7 @@ def _read(path, n, seed, threads, version, sim=None):
         data = unpack(meta['state'])
     if sim is None:
         sim = PlateSim(CubeSphere(n), seed=seed, params={'threads': threads})
-    if data['sim']['p'] != sim.p or data['sim']['seed'] != seed:
+    if data['sim']['p'] not in (sim.p, *prior_params) or data['sim']['seed'] != seed:
         raise ValueError('Checkpoint defaults or seed changed')
     vars(sim).update(data['sim'])
     sim.plates = []

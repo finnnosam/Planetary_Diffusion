@@ -40,6 +40,38 @@ def test_transfer_carries_extensive_and_intensive_properties_once():
     assert change_host(g, a, b, np.array([1]), target, world) == 0 and a.mask[1]
 
 
+@pytest.mark.parametrize('mode', ['legacy', 'open', 'occupied', 'foreign'])
+def test_contested_transfer_checks_later_neighbours(mode):
+    # 2 takes 17, 4 wins 18. Donor 3 ranks 18, 17 and then 35.
+    g = CubeSphere(16)
+    a, b = (Plate(i, g.size, [0, 0, 1], 0) for i in [2, 5])
+    a.Q = rotation([1, 2, -3], .321)
+    donors = np.array([2, 3, 4])
+    a.mask[donors] = True
+    for key in COLUMNS:
+        getattr(a, key)[donors] = [100., 200., 300.]
+    a.cont[3] = True
+    target = np.full(g.size, a.id)
+    target[[17, 18]] = b.id
+    if mode != 'foreign':
+        target[35] = b.id
+    if mode == 'occupied':
+        b.mask[35] = True
+        b.thick[35] = 735.
+    area = change_host(g, a, b, donors, target, np.arange(g.size), complete_search=mode != 'legacy')
+    moved = mode == 'open'
+    assert a.mask[3] != moved and b.cont[35] == moved
+    assert b.mask[35] == (moved or mode == 'occupied')
+    if mode == 'occupied':
+        assert b.thick[35] == 735.
+    assert area == pytest.approx(g.area[[2, 3, 4] if moved else [2, 4]].sum())
+    for key in COLUMNS:
+        arr = getattr(b, key)
+        np.testing.assert_allclose(arr[[17, 18]]*g.area[[17, 18]], [100*g.area[2], 300*g.area[4]], rtol=1e-6)
+        if moved:
+            assert arr[35]*g.area[35] == pytest.approx(200*g.area[3], rel=1e-6)
+
+
 def test_topology_change_and_motion(tmp_path):
     sim = fixture()
     labels = np.where(sim.owner == 1, 22, np.where(sim.g.xyz[:, 2] > .2, 33, 11))
@@ -151,12 +183,84 @@ def test_score_excludes_start_and_extra_dates():
     assert integrity(data)['warning'] and integrity(data)['zero_ma'] == [80]
 
 
+def test_motion_report_distinguishes_thin_crust_from_zero():
+    rows = [dict(t=t, peak=7000., minimum=1.) for t in range(-250, 1)]
+    rows[159]['minimum'] = .0008393
+    rows[160]['minimum'] = .2
+    checks = integrity(rows)
+    assert checks['thin_ma'] == [91, 90] and checks['minimum_ma'] == 91
+    assert not checks['zero_ma'] and not checks['warning']
+    rows[170]['minimum'] = 0.
+    checks = integrity(rows)
+    assert checks['warning'] and checks['zero_ma'] == [80] and checks['thin_ma'] == [91, 90]
+    rows[190]['peak'] = np.nan
+    with pytest.raises(ValueError, match='Nonfinite'):
+        integrity(rows)
+
+
 def test_support_score_does_not_reuse_early_maps():
     rows = {t: [dict.fromkeys(METRICS, x) for x in (0, 5, 4 if t <= 200 else 300)] for t in AGES}
     result = compare_errors(rows, first=200, names=('inherited', 'slabs'))
     assert result['dates'] == list(range(200, -1, -10))
     assert result['slabs']['median_m'] == 4
     assert result['inherited']['land_pct'] == 5
+
+
+def test_prescribed_report_keeps_the_original_atlas(tmp_path, monkeypatch):
+    import sys
+    from scripts import earth_motion as motion
+
+    with pytest.raises(ValueError, match='subdirectory'):
+        motion.compare(tmp_path, '../outside')
+    with pytest.raises(ValueError, match='Inconsistent prescribed'):
+        motion.coverage([{}]*12+[dict(complete_host_search=True)])
+    monkeypatch.setattr(sys, 'argv', ['earth_motion', '--forced-folder', 'replay'])
+    with pytest.raises(SystemExit):
+        motion.main()
+    captured = []
+    monkeypatch.setattr(motion, 'compare', lambda *args: captured.append(args))
+    for flags in ([], ['--forced-folder', 'replay']):
+        monkeypatch.setattr(sys, 'argv', ['earth_motion', '--report', str(tmp_path), *flags])
+        motion.main()
+    assert captured == [(tmp_path, 'forced'), (tmp_path, 'replay')]
+
+
+def test_motion_arm_is_shared_and_cannot_change_water(tmp_path, monkeypatch):
+    import json
+    import sys
+    from scripts import earth_forced as driver, earth_motion as motion
+
+    def capture(command):
+        assert command[-2:] == ['--arm', 'lake_fill_rule=exact']
+        raise RuntimeError('Intercept free trajectory')
+
+    monkeypatch.setattr(motion.subprocess, 'Popen', capture)
+    for mode, spec in [('--report', 'lake_fill_rule=exact'), ('--out', 'water_volume_km3=1')]:
+        monkeypatch.setattr(sys, 'argv', ['earth_motion', mode, str(tmp_path/'run'), '--arm', spec])
+        with pytest.raises(SystemExit):
+            motion.main()
+    monkeypatch.setattr(sys, 'argv', ['earth_motion', '--out', str(tmp_path/'run'), '--arm', 'lake_fill_rule=exact'])
+    with pytest.raises(RuntimeError, match='Intercept free trajectory'):
+        motion.main()
+    from types import SimpleNamespace
+    sim = SimpleNamespace(p={'lake_fill_rule': 'exact', 'profile': (1, 2)})
+
+    def restore(root, changes, forced):
+        assert root == tmp_path and changes == {'lake_fill_rule': 'exact'} and forced
+        return sim, {}
+
+    monkeypatch.setattr(driver, 'restored', restore)
+    path = tmp_path/'initial.json'
+    path.write_text(json.dumps({'changes': {'lake_fill_rule': 'exact'}}))
+    assert driver._restore_driver(tmp_path) == (sim, {'changes': {'lake_fill_rule': 'exact'}})
+    path.write_text(json.dumps({'changes': {'lake_fill_rule': 'exact'}, 'params_effective': sim.p}))
+    assert driver._restore_driver(tmp_path)[1]['params_effective']['profile'] == [1, 2]
+    sim.p['profile'] = (1, 3)
+    with pytest.raises(ValueError, match='Effective parameters'):
+        driver._restore_driver(tmp_path)
+    path.write_text(json.dumps({'changes': {'water_volume_km3': 1.}}))
+    with pytest.raises(ValueError, match='water inventory'):
+        driver._restore_driver(tmp_path)
 
 
 @pytest.mark.parametrize('method', ['motion', 'attached'])
@@ -286,6 +390,7 @@ def test_prescribed_checkpoint_replays_topology_change_and_checks_inputs(tmp_pat
         driver.save_checkpoint(root, out, sim, hosts)
     monkeypatch.setattr(driver, 'restored', lambda *args: (fixture(), {}))
     other, lookup = driver.resume(root, 240)
+    assert other.complete_host_search
     assert lookup[44] is other.plates[1]
     rows = [{} for _ in range(10)]
     for age in (240, 239):
@@ -306,6 +411,11 @@ def test_prescribed_checkpoint_replays_topology_change_and_checks_inputs(tmp_pat
         (out/'history.jsonl').write_text('\n'.join(map(json.dumps, rows)))
     write()
     driver.verify(root, 'forced', 240, 239)
+    rows[-1].pop('complete_host_search')
+    write()
+    with pytest.raises(ValueError, match='host search'):
+        driver.verify(root, 'forced', 240, 239)
+    rows[-1]['complete_host_search'] = True
     rows[-1]['created'] = []
     write()
     with pytest.raises(ValueError, match='239 Ma on created'):
@@ -338,3 +448,35 @@ def test_transient_peak_is_distinct_from_committed_integrity():
     assert result['before_erosion'] == dict(age_ma=50, node=7, peak_m=74500.,
                                             committed_m=float(state['elevation_m'][7]))
     assert result['peak_m'] == 3500. and not result['warning']
+
+
+@pytest.mark.parametrize('saved', [None, 'exact'])
+def test_prior_prescribed_restart_uses_recorded_lakes_only(tmp_path, monkeypatch, saved):
+    from scripts import earth_forced as driver
+
+    for name in ('initial.npz', 'relief.npz'):
+        (tmp_path/name).write_bytes(b'initial')
+    (tmp_path/'initial.json').write_text('{"changes":{}}')
+    out = tmp_path/'forced'
+    out.mkdir()
+    sim = fixture()
+    sim.t = -240.
+    if saved is None:
+        del sim.p['lake_fill_rule']
+    else:
+        sim.p['lake_fill_rule'] = saved
+    driver.save_checkpoint(tmp_path, out, sim, {})
+    sim.t = -230.
+    sim.p['te_m'] += 1.
+    driver.save_checkpoint(tmp_path, out, sim, {})
+
+    def rebuild(*args):
+        fresh = fixture()
+        fresh.p['lake_fill_rule'] = 'coupled'
+        return fresh, {}
+
+    monkeypatch.setattr(driver, 'restored', rebuild)
+    restored, _ = driver.resume(tmp_path, 240)
+    assert restored.p['lake_fill_rule'] == (saved or 'linear')
+    with pytest.raises(ValueError, match='defaults'):
+        driver.resume(tmp_path, 230)
