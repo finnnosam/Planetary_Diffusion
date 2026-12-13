@@ -29,7 +29,7 @@ SURFACE_KEYS = {'water_load_rule', 'thermal_water_rule', 'mantle_water_rule', 'c
                 'thickening_local_isostasy', 'te_m', 'cont_ref_elev_m', 'cont_ref_thick_m', 'water_volume_km3'}
 EROSION_KEYS = {'erosion_K_factor', 'erosion_Kd_factor', 'erosion_Sc', 'erosion_theta', 'marine_diffusion',
                 'shelf_kappa_m2_yr', 'cliff_retreat_m_yr', 'shelf_wave_base_m', 'margin_wedge',
-                'stable_erodibility', 'orogen_erodibility_tau_myr'}
+                'stable_erodibility', 'orogen_erodibility_tau_myr', 'lake_fill_rule'}
 
 
 class FrozenSurface(SurfaceMixin):

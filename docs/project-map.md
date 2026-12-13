@@ -669,3 +669,12 @@ and `selection.py` measure coverage and associations. `summary_map.py` plots pas
 Pass 191 (12 Dec, [journal 252](planet-layer/journal/252_2026-12-12_pass-191.md)).
 `outputs/planet-calibration/precheck-p191-upper/upper.py` compares CRUST1.0 class ages, Bird
 orogens and the modern Earth Start distance prior on pass 189 profiles.
+
+Pass 192 (12 Dec, [journal 253](planet-layer/journal/253_2026-12-12_pass-192.md)).
+`Lake Capacity Sweep.cmd` runs fresh linear and exact development worlds.
+Pass `probes` and the printed sweep directory for the extra integrity and height checks.
+In `outputs/planet-calibration/precheck-p192-lakes`, run `capacity.py` with the root on
+PYTHONPATH for the pass 164 frozen check. Run `pairs.py SWEEP_DIR` with the two
+`earth-p192-{linear,exact}` historical folders alongside it to verify starting fields
+and read land heights. Surface Preview accepts `--erode --arm lake_fill_rule=exact`.
+New development reference `sweep-20261212-212628/lake_fill_rule-exact`.

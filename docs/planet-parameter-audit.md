@@ -392,3 +392,8 @@ Trace a rigid horizontal extension for up to 20 Myr. Require a second dated snap
 
 Compare upper plate columns 600–1,000 km from Bird trenches every 50 km. At least half the samples must be continental. Uses no measured LAB thickness or local elevation for placement.
 [Results](planet-layer/journal/252_2026-12-12_pass-191.md).
+
+### Pass 192 · Compacting lake deposits
+
+`lake_fill_rule='exact'` in the column kernel. For spill depth D, initial height h relative to the sediment base and cell area A, retain at most A × [F(h + D) − F(h)] solid. F is the pass 132 solid column including the linear crust cut below its base. Invert F for a partial fill. Unit bulk retains the prior arithmetic. No extra parameter fitted. `linear` uses the starting bulk per solid for historical replay.
+[Results](planet-layer/journal/253_2026-12-12_pass-192.md).

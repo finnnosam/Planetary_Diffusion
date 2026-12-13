@@ -170,6 +170,8 @@ class SurfaceMixin:
                              "ocean_crust_erosion")
         if p['sediment_rock'] not in ('none', 'burial'):
             raise ValueError(f"sediment_rock {p['sediment_rock']!r}: 'none' or 'burial'")
+        if p['lake_fill_rule'] not in ('linear', 'exact'):
+            raise ValueError(f"lake_fill_rule {p['lake_fill_rule']!r}: 'linear' or 'exact'")
         cont = w['cont']
         z0 = self._elevation_with_sediment(thick, w['sed'])[0]   # a solve of the step: stores its sea level
         self.z_last = z0
@@ -194,6 +196,7 @@ class SurfaceMixin:
         else:                                        # sediment at its bulk: one metre of solid is one of surface
             phi0 = np.zeros(g.size)
             c_km = np.full(g.size, p['compaction_c_continent_per_km'])
+        lp['exact_lakes'] = p['lake_fill_rule'] == 'exact'
         c_m = c_km/1e3
         sed0 = np.maximum(w['sed'], 0.)
         y = sed0.copy()                              # the column state (solid sediment, or minus the crust cut)

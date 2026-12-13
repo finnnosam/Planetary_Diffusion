@@ -23,6 +23,49 @@ def test_default_is_column_and_unknown_units_raise():
         sim._erode(sim.world['thick'].astype(float))
 
 
+def test_unknown_lake_fill_rule_raises():
+    sim = _sim('column', lake_fill_rule='bulk')
+    with pytest.raises(ValueError, match='lake_fill_rule'):
+        sim._erode(sim.world['thick'].astype(float))
+
+
+def _lake(supply, h, phi, exact):
+    # Outlet, lake and source. The source relaxes halfway to the spill level.
+    z = np.array([-1., 0., 1000.+2*supply])
+    one = np.ones(3)
+    b = 1/(1-phi*np.exp(-.00039*h)) if h >= 0. else 1.
+    return gl.erode_and_deposit_column(
+        z, np.maximum(z, [-1., 1000., 0.]), z < 0., np.array([0, 0, 1]), one, np.arange(3),
+        one, one, 0., 0., 5000., 1., one, .1, 6, 0., one*0., np.array([0., h, 0.]),
+        np.array([0., phi, 0.]), one*.00039, np.array([1., b, 1.]), exact)
+
+
+@pytest.mark.parametrize('h', [-1250., -300., 0., 900.])
+@pytest.mark.parametrize('phi', [0., .56])
+@pytest.mark.parametrize('factor', [0., .25, 1., 2.])
+def test_lake_fills_to_spill_before_passing_solid(h, phi, factor):
+    def held(depth):
+        return depth-phi*(-np.expm1(-.00039*max(depth, 0.)))/.00039
+
+    capacity = held(h+1000.)-held(h)
+    supply = factor*capacity
+    z, eroded, deposited, sea, ds = _lake(supply, h, phi, True)
+    assert 0. <= z[1] <= 1000.+1e-9
+    assert deposited[1] == pytest.approx(z[1], abs=1e-9)
+    assert eroded[2] == pytest.approx(supply, abs=1e-9)
+    assert ds[1] == pytest.approx(min(capacity, supply), abs=1e-9)
+    assert held(h+z[1])-held(h) == pytest.approx(ds[1], abs=1e-9)
+    assert sea[0] == pytest.approx(max(0., supply-capacity), abs=1e-9)
+    assert abs(ds.sum()+sea.sum()) < 1e-9
+
+
+def test_linear_lake_replays_premature_spill():
+    z, _, _, sea, ds = _lake(1000., 0., .56, False)
+    assert z[1] == 1000.
+    assert gl.column_bulk(ds[1], .56, .00039) == pytest.approx(841.870979)
+    assert sea[0] == pytest.approx(560.)
+
+
 def _bulk_change(sim, th, e, ds):
     """The sediment column's bulk height change plus the crust's change, node by node (before isostasy)."""
     w, p = sim.world, sim.p

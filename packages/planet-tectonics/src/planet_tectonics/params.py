@@ -122,6 +122,9 @@ PARAMS = {
     # Default 'column' since pass 132 (Kernel Units Sweep: every veto passes; holes, islands, crossings, shore step and
     # sub-sea basins fall on both seed sets). 'surface' replays runs made before 2 Dec.
     'kernel_units': 'column',
+    # Pass 192. Fill lakes to the solid capacity of the compacting column.
+    # 'linear' replays the original estimate at the starting porosity.
+    'lake_fill_rule': 'exact',
     'stable_erodibility': .15,    # old crust relative to fresh orogens (as the test bed)
     'orogen_erodibility_tau_myr': 50.,
     # which crust resets the orogeny clock (erodibility 1, decaying with orogen_erodibility_tau_myr) (twenty-fourth

@@ -261,3 +261,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [250_2026-12-12_pass-189.md](250_2026-12-12_pass-189.md) | Pass 189 (12 Dec). Compared incoming floor age and mapped ridges with depth and dip on Nazca and Cocos profiles. |
 | [251_2026-12-12_pass-190.md](251_2026-12-12_pass-190.md) | Pass 190 (12 Dec). Traced already consumed floor on two margins. The Nazca age test fails and Cocos coverage is selective. |
 | [252_2026-12-12_pass-191.md](252_2026-12-12_pass-191.md) | Pass 191 (12 Dec). Geological class ages and mapped orogens failed to locate shallow segments against Earth Start. |
+| [253_2026-12-12_pass-192.md](253_2026-12-12_pass-192.md) | Pass 192 (12 Dec). Adopt exact lake capacity. Early spills eliminated in the frozen test. Connected lowland area declined over the late window. |

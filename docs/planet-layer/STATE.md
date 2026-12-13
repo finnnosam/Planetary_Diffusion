@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**12 Dec 2026, pass 191.** [Inland upper plate structure](journal/252_2026-12-12_pass-191.md).
+**12 Dec 2026, pass 192.** [Compacting lake deposits](journal/253_2026-12-12_pass-192.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
@@ -13,13 +13,13 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 
 ## Right now
 
-- No active sweep. Displaced water references `sweep-20261211-174751` and `-181820` predate the rift return repair.
+- No active sweep. Development reference `sweep-20261212-212628/lake_fill_rule-exact`. Use fresh confirmation controls.
 - Fixed 80 Ma zero. Verified 85 Myr continuation. Check identity before borrowing generated controls or mature caches.
 - Changing mantle support floods more interior but improves late median accuracy. Earth Motion accepts `--checkpoints 130 51`.
 - Keep water fixed. Connected coasts avoid the 221 Ma ridge. Fitting the random mantle field leaves a crustal imprint. `--slabs-mean-start` loses lowlands.
 - Modern ocean residuals worsen inferred crust. Mapped thermal thickness recovers the sign of a highland contrast, with uncertain overall benefit.
-- Upper plate structure and incoming age miss the shallow slab test. Park that route. Resume inland basin work.
-- [Next experiment after pass 191](follow-up-191.md) — check compacting lake capacity in the inland sediment budget.
+- Adopted exact lake capacity. Old runs read as `linear`. No terrain claim. The late window lost connected lowlands.
+- [Next experiment after pass 192](follow-up-192.md) — trace the opposing continental datum gaps and lowland fragmentation.
 - `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 
@@ -59,27 +59,27 @@ Merges move the small plate's crust whole; the thermal term is water-loaded only
 
 ## Scorecard against Earth (headline)
 
-Window means from the Displaced Water Sweep, −40 to 0 Myr, six seeds per set. Each pair is control → default.
-See `reviews/geography.txt` and `hightail.txt`. Areas are in million km².
+Lake Capacity Sweep, −40 to 0 Myr, six development worlds, fresh control → default. Areas in million km².
+See [pass 192](journal/253_2026-12-12_pass-192.md) for endpoints, uncertainty and Earth Start.
 
-| Measure | 1001–1006 | 2001–2006 | Earth |
-|---|---:|---:|---:|
-| Land, % | 27.65 → 27.22 | 25.42 → 26.13 | 28.09 |
-| One-cell islands | 244 → 184 | 246 → 168 | 29 |
-| One-cell holes | 109 → 37 | 114 → 42 | 13 |
-| Coast crossings per million km² | 28.06 → 23.59 | 29.35 → 25.40 | 19.14 |
-| Median shore step, m | 152 → 125 | 150 → 119 | 132 |
-| Land on islands under 100,000 km², % | 1.43 → 1.48 | 1.58 → 1.34 | 1.15 |
-| Low flat interior, % of land | 8.67 → 9.72 | 8.08 → 9.06 | 14.24 |
-| Land ≥ 300 km inland, % | 55.40 → 60.23 | 49.89 → 54.48 | 62.11 |
-| Inland below 200 m, % | 8.03 → 10.83 | 9.76 → 9.97 | 19.39 |
-| Same, marine reading | 14.95 → 17.11 | 16.90 → 16.01 | 22.51 |
-| Largest 0–200 m lowland | 6.93 → 9.97 | 7.34 → 6.89 | 11.00 |
-| Land median, m | 501 → 476 | 448 → 464 | 379 |
-| Land p99, m | 2,752 → 2,712 | 2,771 → 3,014 | 4,680 |
-| Land ≥ 2 km, % | 4.21 → 3.36 | 4.06 → 4.78 | 5.51 |
-| Land ≥ 4 km, % | 0.12 → 0.11 | 0.12 → 0.13 | 1.90 |
-| Largest area ≥ 4 km | 0.064 → 0.081 | 0.049 → 0.040 | 2.10 |
+| Measure | Raw, linear → exact | Earth | Marine, linear → exact | Earth |
+|---|---:|---:|---:|---:|
+| Land, % | 26.91 → 27.05 | 28.09 | 27.39 → 27.48 | 28.35 |
+| One-cell islands | 180 → 173 | 29 | 178 → 171 | 28 |
+| One-cell holes | 37 → 41 | 13 | 1 → 1 | 0 |
+| Coast crossings per million km² | 23.57 → 25.21 | 19.14 | 21.51 → 23.29 | 17.87 |
+| Median shore step, m | 125 → 119 | 132 | 134 → 125 | 142 |
+| Land on islands under 100,000 km², % | 1.52 → 1.41 | 1.15 | 1.48 → 1.39 | 1.14 |
+| Low flat interior, % of land | 9.39 → 8.91 | 14.24 | 11.71 → 10.90 | 15.73 |
+| Land ≥ 300 km inland, % | 59.54 → 56.43 | 62.11 | 65.39 → 61.67 | 66.08 |
+| Inland below 200 m, % of inland | 9.80 → 10.62 | 19.39 | 15.61 → 15.91 | 22.51 |
+| Land below 200 m, % of land | 27.61 → 28.73 | 29.71 | 28.54 → 29.74 | 30.32 |
+| Largest 0–200 m lowland | 11.00 → 8.15 | 11.00 | 12.15 → 9.23 | 12.10 |
+| Land median, m | 480 → 469 | 379 | 469 → 458 | 374 |
+| Land p99, m | 2,695 → 2,913 | 4,680 | 2,687 → 2,905 | 4,675 |
+| Land ≥ 2 km, % | 3.38 → 4.46 | 5.51 | 3.32 → 4.39 | 5.46 |
+| Land ≥ 4 km, % | 0.12 → 0.13 | 1.90 | 0.12 → 0.13 | 1.89 |
+| Largest area ≥ 4 km | 0.090 → 0.056 | 2.10 | 0.09 → 0.06 | 2.10 |
 
 The lists below retain their 9 Dec measurements and ordering. Use the table above for current results.
 
