@@ -184,6 +184,11 @@ PARAMS = {
     # 19 Nov (pass 93, journal 122: Back Arc Sweep, every veto passed; with rollback_mm_yr 9 the regime split nearest
     # Earth's); before: False
     'backarc_extension': True,
+    # backarc_strip (pass 198): 'any' accepts every positive supply.
+    # 'breakup' needs enough volume for a new continental cell at its
+    # raster area. 'reserve' also protects the same floor on each donor
+    # after competing withdrawals. Neither rule moves a partial front.
+    'backarc_strip': 'reserve',
     # rollback_rule (ninety-second pass, journal 119): the trench's rollback in u - rollback, for both branches.
     # 'fixed': rollback_mm_yr everywhere (Oncken et al. 2006's Central Andes, 17 mm/yr). 'lallemand': Lallemand et
     # al. 2008's neutral-arc relation in the SB04 hotspot frame (Steinberger et al. 2004; the frame tied to the deep

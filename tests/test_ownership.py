@@ -286,3 +286,79 @@ def test_merge_weld_shares_conserves_under_nearest():
 
     assert all(abs(v) < 1e-6 for v in out['shares'].values()), out
     assert any(abs(v) > 1e-4 for v in out['copy'].values()), out          # as built, not conservative
+
+def _last_island(destination, *, reader=False, legacy=False):
+    """Two rotated continental cells land in one pixel, neither picked up by its backward read."""
+    g, sim = _two_plates(32, 'nearest')
+    sim.t, sim.events = -3., []
+    sim.area_ledger, sim.ledger, sim.sed_ledger = {}, {}, {'merge': 0.}
+    if legacy:
+        sim.carry_unread = False
+    big, small = sim.plates
+    small.Q = fields.rotation(AXIS, .61)
+    forward = sim._forward_nodes(small)
+    backward = fields.nearest_nodes(g, g.xyz@small.Q)
+    missed = backward[forward] != np.arange(g.size)
+    dst = np.bincount(forward[missed]).argmax()
+    donors = np.flatnonzero(missed & (forward == dst))
+    src = backward[dst]
+    assert len(donors) == 2 and g.area[dst] > g.area[donors].max()
+    sim.owner = np.full(g.size, big.id)
+    sim.owner[dst] = small.id
+    big.mask[:] = True
+    big.mask[dst] = destination != 'empty'
+    big.thick[:] = 7000.
+    big.cont[dst] = destination == 'continent'
+    if big.cont[dst]:
+        big.thick[dst] = 35000.
+        big.arc_load[dst] = 75.
+    small.mask[:] = False
+    small.mask[src] = destination != 'empty'
+    small.cont[src] = reader
+    small.thick[src] = 20000. if reader else 7000.
+    small.mask[donors] = small.cont[donors] = True
+    small.thick[donors] = [14000., 19000.]
+    small.sed[donors] = [700., 200.]
+    small.rock[donors] = [300., 10.]
+    small.cold[donors] = [100., 500.]
+    small.arc_load[donors] = [110., 80.]
+    small.therm[donors] = [-5., -8.]
+    small_area = g.area[small.mask & small.cont].sum()
+    before = {}
+    for name in ('thick', 'sed', 'rock', 'cold'):
+        before[name] = sum((g.area*(pl.mask & pl.cont))@getattr(pl, name) for pl in sim.plates)
+    sim.merge(big, small)
+    assert sim.plates == [big] and (sim.owner == big.id).all()
+    if legacy and not reader:
+        assert not big.cont[dst]
+        np.testing.assert_allclose(sim.ledger['merge'], -before['thick'], rtol=1.e-6)
+        return
+    assert big.mask[dst] and big.cont[dst] and big.cont.sum() == 1
+    assert sim.events[-1].get('unread_carried', 0) == (0 if reader else len(donors))
+    for name, v in before.items():
+        np.testing.assert_allclose(getattr(big, name)[dst]*g.area[dst], v, rtol=1.e-6)
+    for table, name in ((sim.ledger, 'thick'), (sim.sed_ledger, 'sed')):
+        assert abs(table['merge']) <= before[name]*1.e-6
+    if not reader:
+        gained = g.area[dst] if destination != 'continent' else 0.
+        np.testing.assert_allclose(sim.area_ledger['merge'], gained-small_area)
+        # Only the top layer keeps the surface load and thermal record.
+        if destination == 'continent':
+            assert big.arc_load[dst] == 75.
+        else:
+            assert big.therm[dst] == -5.
+            np.testing.assert_allclose(big.arc_load[dst], 110.*g.area[donors[0]]/g.area[dst], rtol=1.e-6)
+    return big
+
+
+def test_merge_preserves_unread_last_island_on_the_successor():
+    _last_island('ocean', legacy=True)
+    for destination in ('empty', 'ocean', 'continent'):
+        _last_island(destination)
+
+
+def test_merge_keeps_the_existing_distribution_with_a_continental_reader():
+    prior = _last_island('ocean', reader=True, legacy=True)
+    current = _last_island('ocean', reader=True)
+    for key in ('thick', 'sed', 'rock', 'cold', 'arc_load', 'mask', 'cont'):
+        np.testing.assert_array_equal(getattr(prior, key), getattr(current, key))

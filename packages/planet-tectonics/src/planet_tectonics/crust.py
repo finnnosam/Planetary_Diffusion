@@ -295,6 +295,9 @@ class CrustMixin:
         g, p, w = self.g, self.p, self.world
         out = np.zeros(g.size)
         self.backarc_steps = []
+        strip = p.get('backarc_strip', 'any')
+        if strip not in ('any', 'breakup', 'reserve'):
+            raise ValueError(f"backarc_strip {strip!r}: 'any', 'breakup' or 'reserve'")
         src = (self.btype == SUBDUCTION) & ~self.trench
         rate, front, ell = self._upper_plate_rate(src)
         e = np.where((front >= 0) & w['cont'] & (rate < 0), -rate, 0.)
@@ -354,12 +357,38 @@ class CrustMixin:
         if over.any():
             budget = self.margin_budget
             budget['backarc_overdraw_nodes'] = budget.get('backarc_overdraw_nodes', 0)+int(over.sum())
+        if strip == 'reserve':
+            # An advance can still spend the donor's protected crust
+            # even when its other withdrawals leave a positive balance.
+            short = (out < 0.) & (out < Tb-remaining) & ~over
+            if short.any():
+                budget = self.margin_budget
+                budget['backarc_reserve_nodes'] = budget.get('backarc_reserve_nodes', 0)+int(short.sum())
+                over |= short
+        if over.any():
             thick = np.where(over, remaining, thick)
             out = extend(thick)
         V = np.bincount(near[zone], weights=(-out*a)[zone], minlength=g.size)
         if over.any():
             funded = V[I] > 0.
             I, F = I[funded], F[funded]
+        if strip != 'any' and I.size:
+            # Multiple fronts can map to one raster site on the same
+            # plate. Test their total against the actual area claimed.
+            slots = slot[I].astype(np.int64)
+            site = idx[slots, F]
+            keys, group = np.unique(slots*g.size+site, return_inverse=True)
+            short = np.bincount(group, weights=V[I]) < Tb*a[keys % g.size]
+            if short.any():
+                # Every band donor has one nearest segment. Cancel that
+                # segment's debit before applying any thermal stretching.
+                drop = short[group]
+                blocked = np.zeros(g.size, bool)
+                blocked[I[drop]] = True
+                out[zone & blocked[nr]] = 0.
+                I, F = I[~drop], F[~drop]
+                budget = self.margin_budget
+                budget['backarc_unfunded_sites'] = budget.get('backarc_unfunded_sites', 0)+int(short.sum())
         if p['lithosphere'] == 'thermal_age':        # C: the stretched lithosphere thins with the crust (as rifts)
             th = zone & (out < 0)
             ratio = np.clip((thick[th]+out[th])/thick[th], 0., 1.)

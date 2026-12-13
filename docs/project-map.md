@@ -711,3 +711,15 @@ Pass 197 (13 Dec, [journal 258](planet-layer/journal/258_2026-12-13_pass-197.md)
 replays two direct assignment variants before the majority weld. Use
 `recurrence --long` for ten steps from each checkpoint. `read.py` summarizes
 the saved records. `returning.py` accounts for the 78 Ma peak.
+
+Pass 198 (13 Dec, [journal 259](planet-layer/journal/259_2026-12-13_pass-198.md)).
+`Back Arc Strip Sweep.cmd` tests the existing positive-volume rule, whole
+site funding with both lake settings and a separate donor reserve with exact
+storage. Run `probes SWEEP_DIR` for the additional checks.
+`outputs/planet-calibration/precheck-p198-strips/` contains the full and
+paired histories (`whole.py`, `frozen.py`, `reserve.py`), `account.py` for
+the credit and area checks, `warning.py` for a 30 Ma spike and `retirement.py`
+and `close.py` for the 3 Ma transfer. `close.py full` checks the corrected
+Earth pair against both the earlier runs and an independent restart.
+`stage_budget.py` verifies all 240 prescribed steps against pre-transfer
+inventories. `Branch Preview.cmd build` uses the selected reserve reference.

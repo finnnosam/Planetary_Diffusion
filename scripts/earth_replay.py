@@ -22,6 +22,11 @@ def restored(out, changes, forced):
     sim, meta = historical(out/'initial.npz', 0, changes, sim_class=Driven if forced else HistoricalSim,
                            slabs=slabs, slabs_only=info.get('slabs_only', False),
                            mean_start=info.get('mean_start', False))
+    # Earlier starts proposed a new continental strip for any
+    # positive supply. This switch acts only after initialization.
+    if ('backarc_strip' not in info.get('params_effective', info['changes'])
+            and 'backarc_strip' in getattr(sim, 'p', {})):
+        sim.p['backarc_strip'] = 'any'
     restore(out, sim)
     return sim, meta
 

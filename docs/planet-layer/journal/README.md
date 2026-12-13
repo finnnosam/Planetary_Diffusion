@@ -267,3 +267,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [256_2026-12-13_pass-195.md](256_2026-12-13_pass-195.md) | Pass 195 (13 Dec). Kept coupled lake trapping optional. Local cuts agree with delivered supply, but free Earth exceeded the 8,850 m limit. |
 | [257_2026-12-13_pass-196.md](257_2026-12-13_pass-196.md) | Pass 196 (13 Dec). Uniform rotating grids stayed uniform, but source-area balance alone left a 102 km pre-erosion peak. |
 | [258_2026-12-13_pass-197.md](258_2026-12-13_pass-197.md) | Pass 197 (13 Dec). Routing to other destinations passed short tests, then an extreme returned at 78 Ma. No driver change. |
+| [259_2026-12-13_pass-198.md](259_2026-12-13_pass-198.md) | Pass 198 (13 Dec). Adopted the donor reserve and whole-site check. A retiring plate with no continental reader now moves its last exposed cells to the successor. |

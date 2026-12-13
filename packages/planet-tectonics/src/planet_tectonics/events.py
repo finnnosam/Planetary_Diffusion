@@ -129,6 +129,17 @@ class EventsMixin:
             np.add.at(big.rock, k[both], add['rock'][j[both]].astype(big.rock.dtype))
         if self.p.get('merge_hidden', 'drop') == 'stack':
             self._carry_hidden(small)
+        # A tiny last island may miss every backward read. With no continental
+        # reader, _merge_shares cannot give it to a neighbour. Only the exposed
+        # part remains here, since the hidden carry has its own destinations.
+        carried = 0
+        if cover and not small.cont[j].any() and getattr(self, 'carry_unread', True):
+            own = self.owner[self._forward_nodes(small)] == small.id
+            ids = np.flatnonzero(small.mask & small.cont & own)
+            if ids.size:
+                gained = self._carry_columns(small, big, ids)
+                self.area_ledger['merge'] += float(g.area[gained].sum()-g.area[ids].sum())
+                carried = int(ids.size)
         a_big, a_small =g.area[self.owner == big.id].sum(), g.area[self.owner == small.id].sum()
         self._set_omega(big, (self._omega_vec(big)*a_big+self._omega_vec(small)*a_small)/(a_big+a_small))
         self.owner = np.where(self.owner == small.id, big.id, self.owner)
@@ -137,6 +148,8 @@ class EventsMixin:
         self.sed_ledger['merge'] += self.continental_sediment_volume()-vs0
         self.events.append({'t': self.t, 'kind': 'merge', 'plate': int(big.id), 'merged': int(small.id),
                             'area_mkm2': float(a_small/1e12)})
+        if carried:
+            self.events[-1]['unread_carried'] = carried
 
 
     def _merge_conservative(self):
@@ -195,31 +208,37 @@ class EventsMixin:
         if not hid.size:
             return
         byid = {q.id: q for q in self.plates}
-        names = ('cont', 'thick', 'born', 'orog', 'sed', 'slab', 'therm', 'rock', 'cold', 'arc_load')
         for pid in np.unique(own[hid]):
             P = byid.get(int(pid))
             if P is None or P is small:
                 continue
-            js = hid[own[hid] == pid]
-            kp = fields.nearest_nodes(g, (g.xyz[js]@small.Q.T)@P.Q)
-            f = g.area[js]/g.area[kp]
-            first = np.zeros(js.size, bool)
-            first[np.unique(kp, return_index=True)[1]] = True
-            take = first & ~(P.mask[kp] & P.cont[kp])
-            kt, jt = kp[take], js[take]
-            for name in names:
-                getattr(P, name)[kt] = getattr(small, name)[jt]
-            for name in ('thick', 'sed', 'rock', 'cold', 'arc_load'):
-                arr = getattr(P, name)
-                arr[kt] = (getattr(small, name)[jt]*f[take]).astype(arr.dtype)
-            P.mask[kt] = True
-            P.under[kt] = 0
-            st = ~take
-            np.add.at(P.thick, kp[st], (small.thick[js[st]]*f[st]).astype(P.thick.dtype))
-            np.add.at(P.cold, kp[st], (small.cold[js[st]]*f[st]).astype(P.cold.dtype))
-            if self.p['continental_sediment']:
-                np.add.at(P.sed, kp[st], (small.sed[js[st]]*f[st]).astype(P.sed.dtype))
-                np.add.at(P.rock, kp[st], (small.rock[js[st]]*f[st]).astype(P.rock.dtype))
+            self._carry_columns(small, P, hid[own[hid] == pid])
+
+
+    def _carry_columns(self, small, P, js):
+        """Move columns at their rotated positions. Return sites newly occupied by continent."""
+        g = self.g
+        names = ('cont', 'thick', 'born', 'orog', 'sed', 'slab', 'therm', 'rock', 'cold', 'arc_load')
+        kp = fields.nearest_nodes(g, (g.xyz[js]@small.Q.T)@P.Q)
+        f = g.area[js]/g.area[kp]
+        first = np.zeros(js.size, bool)
+        first[np.unique(kp, return_index=True)[1]] = True
+        take = first & ~(P.mask[kp] & P.cont[kp])
+        kt, jt = kp[take], js[take]
+        for name in names:
+            getattr(P, name)[kt] = getattr(small, name)[jt]
+        for name in ('thick', 'sed', 'rock', 'cold', 'arc_load'):
+            arr = getattr(P, name)
+            arr[kt] = (getattr(small, name)[jt]*f[take]).astype(arr.dtype)
+        P.mask[kt] = True
+        P.under[kt] = 0
+        st = ~take
+        np.add.at(P.thick, kp[st], (small.thick[js[st]]*f[st]).astype(P.thick.dtype))
+        np.add.at(P.cold, kp[st], (small.cold[js[st]]*f[st]).astype(P.cold.dtype))
+        if self.p['continental_sediment']:
+            np.add.at(P.sed, kp[st], (small.sed[js[st]]*f[st]).astype(P.sed.dtype))
+            np.add.at(P.rock, kp[st], (small.rock[js[st]]*f[st]).astype(P.rock.dtype))
+        return kt
 
 
     # ------------------------------------------------------------------ plate pieces (B-b)

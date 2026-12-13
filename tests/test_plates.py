@@ -553,9 +553,13 @@ def test_earth_erosion_law_and_margin_budget_are_the_defaults(tmp_path):
     (tmp_path/'stats.json').write_text(json.dumps({'params': {'erosion_theta': 200.}}))
     old = run_params(tmp_path)
     assert old['lake_fill_rule'] == 'linear' and p['lake_fill_rule'] == 'exact'
+    assert old['backarc_strip'] == 'any' and p['backarc_strip'] == 'reserve'
     assert old['erosion_theta'] == 200. and old['erosion_K_factor'] == .75 and old['margin_shortening'] is False
     (tmp_path/'stats.json').write_text(json.dumps({'params_effective': {'kernel_units': 'column'}}))
     assert run_params(tmp_path)['lake_fill_rule'] == 'linear'
+    assert run_params(tmp_path)['backarc_strip'] == 'any'
+    (tmp_path/'stats.json').write_text(json.dumps({'params_effective': {'backarc_strip': 'reserve'}}))
+    assert run_params(tmp_path)['backarc_strip'] == 'reserve'
     (tmp_path/'stats.json').write_text(json.dumps({'params_effective': {**p, 'sediment_accretion': .5}}))
     assert run_params(tmp_path)['lake_fill_rule'] == 'exact'
     assert run_params(tmp_path)['sediment_accretion'] == .5

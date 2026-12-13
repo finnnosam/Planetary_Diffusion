@@ -182,7 +182,7 @@ def test_backarc_strip_receives_only_the_volume_still_available():
     # Equal donor and front areas give unit strain. A certain step keeps the test deterministic.
     sim = SimpleNamespace(
         seed=3, g=SimpleNamespace(size=3, area=np.full(3, 1e10), nbr=np.array([[1], [0], [0]])),
-        p=dict(dt_myr=1., breakup_thick_m=10000., lithosphere=None),
+        p=dict(dt_myr=1., breakup_thick_m=10000., backarc_strip='any', lithosphere=None),
         world={'cont': np.array([True, True, False])}, owner=np.array([0, 0, 1]),
         owner_slot=np.array([0, 0, 1]), plates=[SimpleNamespace(mask=np.array([True, True, False]))],
         _claim_idx=np.arange(3)[None, :], erosion_totals={}, margin_budget={},

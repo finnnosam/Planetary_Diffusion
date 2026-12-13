@@ -130,6 +130,7 @@ def transfer(sim, hosts, labels, vectors):
     # A new ID can inherit an entire retiring plate without regridding.
     # Otherwise weld into the main successor or retain a secondary grid.
     retired = []
+    first_event = len(sim.events)
     for k, pl in hosts.items():
         if k in vectors or pl.id not in plates:
             continue
@@ -190,6 +191,8 @@ def transfer(sim, hosts, labels, vectors):
                  mismatch_pct=100*unmatched/total, reference_plates=len(vectors))
     if complete:
         stats['complete_host_search'] = True
+    if getattr(sim, 'carry_unread', True):
+        stats['unread_carried'] = sum(e.get('unread_carried', 0) for e in sim.events[first_event:])
     if separate:
         stats.update(remnant_grids=len(sim.remnants),
                      remnant_km2=sum(g.area[p.mask].sum() for p in sim.plates if p.id in sim.remnants)/1e6)
@@ -249,7 +252,11 @@ def _restore_driver(root):
     meta['changes'] = changes
     if 'params_effective' in info:
         # Tuples in the physical parameters are lists on disk.
-        if info['params_effective'] != json.loads(json.dumps(sim.p, allow_nan=False)):
+        expected = json.loads(json.dumps(sim.p, allow_nan=False))
+        if ('backarc_strip' not in info['params_effective'] and 'backarc_strip' not in changes
+                and expected.get('backarc_strip') == 'any'):
+            del expected['backarc_strip']
+        if info['params_effective'] != expected:
             raise ValueError('Effective parameters differ from Earth Start')
         meta['params_effective'] = info['params_effective']
     return sim, meta
@@ -260,6 +267,7 @@ def save_checkpoint(root, out, sim, hosts):
     checkpoint_ages([age])
     state = copy.copy(sim)
     state.complete_host_search = getattr(sim, 'complete_host_search', True)
+    state.carry_unread = getattr(sim, 'carry_unread', True)
     state.host_keys = {key: plate.id for key, plate in hosts.items() if plate in sim.plates}
     plate_checkpoint._write(state, out/f'restart-{age:03}.npz', _identity(root))
 
@@ -274,13 +282,22 @@ def resume(root, age, folder='forced'):
         # recorded either no lake switch (linear) or the pass 192 exact rule.
         early = {k: v for k, v in sim.p.items() if k != 'lake_fill_rule'}
         prior = (early, dict(early, lake_fill_rule='exact'))
+    if ('backarc_strip' not in meta.get('params_effective', meta['changes'])
+            and sim.p.get('backarc_strip') == 'any'):
+        # Match old snapshots exactly on every other setting. This
+        # exception is local to unmodified pre-strip Earth histories.
+        prior += tuple({k: v for k, v in p.items() if k != 'backarc_strip'} for p in (sim.p, *prior))
     plate_checkpoint._read(root/folder/f'restart-{age:03}.npz', sim.g.n, sim.seed, sim.p['threads'],
                            _identity(root), sim, prior_params=prior)
     sim.p.setdefault('lake_fill_rule', 'linear')
+    sim.p.setdefault('backarc_strip', 'any')
     if sim.t != -age:
         raise ValueError('Checkpoint age differs')
     # Pre-pass-194 checkpoints stopped at the first rank with no winner.
     sim.complete_host_search = getattr(sim, 'complete_host_search', False)
+    # Original histories could lose exposed material if a retiring plate
+    # had no continental reader. Reproduce them on an old checkpoint only.
+    sim.carry_unread = getattr(sim, 'carry_unread', False)
     by_id = {pl.id: pl for pl in sim.plates}
     hosts = {key: by_id[i] for key, i in sim.host_keys.items()}
     del sim.host_keys
@@ -307,6 +324,8 @@ def verify(root, folder, age, until=0):
         expected = rows[250-t]
         if t < age and row.get('complete_host_search', False) != expected.get('complete_host_search', False):
             raise ValueError(f'Restart differs at {t} Ma on host search')
+        if t < age and ('unread_carried' in row) != ('unread_carried' in expected):
+            raise ValueError(f'Restart differs at {t} Ma on unread continental material')
         if 'before_erosion' in expected:
             row.update(erosion_peak(sim, state))
         for key, value in row.items():

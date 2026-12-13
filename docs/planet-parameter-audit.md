@@ -422,3 +422,8 @@ Historical probe only. Solve the area imbalance with graph conductance proportio
 
 The direct-transfer probes keep the ordinary radius and eligibility test. Exposed donors move only to vacant sites in the assigned territory. Neither variation passed the full test. No new driver setting.
 [Results](planet-layer/journal/258_2026-12-13_pass-197.md).
+
+### Pass 198 · Funding both sides of a back-arc advance
+
+A band must supply the existing 10 km breakup thickness times the actual receiving area to make a new continental site. Sum the fronts on one site. Recompute any withdrawal that would use the donor reserve with the remaining material. Cancel the advance and its thermal change if funding fails. Older runs missing `backarc_strip` mean `any`. A conservative weld with no continental reader uses the existing area conversion at the rotated location. Old prescribed checkpoints retain the former behaviour. No fitted number or water change.
+[Results](planet-layer/journal/259_2026-12-13_pass-198.md).

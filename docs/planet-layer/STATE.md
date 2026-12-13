@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**13 Dec 2026, pass 197.** [Transfers before welding](journal/258_2026-12-13_pass-197.md).
+**13 Dec 2026, pass 198.** [Funding both sides of a back-arc advance](journal/259_2026-12-13_pass-198.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
@@ -13,14 +13,14 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 
 ## Right now
 
-- No active sweep. Development reference `sweep-20261212-212628/lake_fill_rule-exact`. Use fresh confirmation controls.
-- Fixed 80 Ma zero. Verified 85 Myr continuation. Check identity before borrowing generated controls or mature caches.
+- No active sweep. Reference `sweep-20261213-115929/lake_fill_rule-exact_backarc_strip-reserve`. Use fresh confirmation controls.
+- Earth Motion checks every transfer rank (194). Corrected pair in `outputs/earth-motion-198-conserved/comparison/`.
 - Changing mantle support floods more interior but improves late median accuracy. Earth Motion accepts `--checkpoints 130 51`.
 - Keep water fixed. Connected coasts avoid the 221 Ma ridge. Fitting the random mantle field leaves a crustal imprint. `--slabs-mean-start` loses lowlands.
 - Modern ocean residuals worsen inferred crust. Mapped thermal thickness recovers the sign of a highland contrast, with uncertain overall benefit.
-- Direct moves missed a recurring peak from two incoming cells stacking over a third at 78 Ma.
-- [Next experiment after pass 197](follow-up-197.md) — compare a back-arc band's volume with the area it claims.
-- `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
+- Funded new sites and the donor reserve passed the integrity checks. New conservative mergers retain unread islands.
+- [Next experiment after pass 198](follow-up-198.md) — check concentrated arrivals on the receiving plate, independently of back-arc extension.
+- `Branch Preview.cmd` has a verified 40 Ma cache `preview-20261213-135605-039548`. Verify identity before borrowing.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 
 ## Earlier plan and review checklist (9 Dec)
@@ -55,31 +55,31 @@ thickened crust, its densified root and sediment on a Te 30 km plate; thinned cr
 carry hidden suture crust into the plate above; isolated hidden nodes keep their column (passes 125–126). Surface
 processes carry solid volume; each node's surface follows its column (pass 132). Docked arc crust spreads over at
 least its own area (pass 139). Continental splits at Earth's rifted margin counted once (pass 149). The speed law reads boundary lengths as contours (pass 154).
-Merges move the small plate's crust whole; the thermal term is water-loaded only below the sea (pass 156). Old runs: `crust_review.PREDATING`.
+Merges retain unread islands. The thermal term is water-loaded only below the sea (156). Flow respects competing rifts (193). Exact lake storage (192) and the 10 km back-arc donor and site checks (198) are on. Old runs use `crust_review.PREDATING`.
 
 ## Scorecard against Earth (headline)
 
-Lake Capacity Sweep, −40 to 0 Myr, six development worlds, fresh control → default. Areas in million km².
-See [pass 192](journal/253_2026-12-12_pass-192.md) for endpoints, uncertainty and Earth Start.
+Back Arc Strip Sweep, −40 to 0 Myr, six development worlds, exact lakes throughout. Areas in million km².
+See [pass 198](journal/259_2026-12-13_pass-198.md) for integrity checks, endpoint regressions and the guided Earth comparison.
 
-| Measure | Raw, linear → exact | Earth | Marine, linear → exact | Earth |
+| Measure | Raw, previous → reserve | Earth | Marine, previous → reserve | Earth |
 |---|---:|---:|---:|---:|
-| Land, % | 26.91 → 27.05 | 28.09 | 27.39 → 27.48 | 28.35 |
-| One-cell islands | 180 → 173 | 29 | 178 → 171 | 28 |
-| One-cell holes | 37 → 41 | 13 | 1 → 1 | 0 |
-| Coast crossings per million km² | 23.57 → 25.21 | 19.14 | 21.51 → 23.29 | 17.87 |
-| Median shore step, m | 125 → 119 | 132 | 134 → 125 | 142 |
-| Land on islands under 100,000 km², % | 1.52 → 1.41 | 1.15 | 1.48 → 1.39 | 1.14 |
-| Low flat interior, % of land | 9.39 → 8.91 | 14.24 | 11.71 → 10.90 | 15.73 |
-| Land ≥ 300 km inland, % | 59.54 → 56.43 | 62.11 | 65.39 → 61.67 | 66.08 |
-| Inland below 200 m, % of inland | 9.80 → 10.62 | 19.39 | 15.61 → 15.91 | 22.51 |
-| Land below 200 m, % of land | 27.61 → 28.73 | 29.71 | 28.54 → 29.74 | 30.32 |
-| Largest 0–200 m lowland | 11.00 → 8.15 | 11.00 | 12.15 → 9.23 | 12.10 |
-| Land median, m | 480 → 469 | 379 | 469 → 458 | 374 |
-| Land p99, m | 2,695 → 2,913 | 4,680 | 2,687 → 2,905 | 4,675 |
-| Land ≥ 2 km, % | 3.38 → 4.46 | 5.51 | 3.32 → 4.39 | 5.46 |
-| Land ≥ 4 km, % | 0.12 → 0.13 | 1.90 | 0.12 → 0.13 | 1.89 |
-| Largest area ≥ 4 km | 0.090 → 0.056 | 2.10 | 0.09 → 0.06 | 2.10 |
+| Land, % | 27.05 → 27.04 | 28.09 | 27.48 → 27.35 | 28.35 |
+| One-cell holes | 41 → 41 | 13 | 1 → 2 | 0 |
+| One-cell islands | 173 → 179 | 29 | 171 → 177 | 28 |
+| Coast crossings per million km² | 25.21 → 26.04 | 19.14 | 23.29 → 24.13 | 17.87 |
+| Median shore step, m | 119 → 120 | 132 | 125 → 126 | 142 |
+| Land on islands under 100,000 km², % | 1.41 → 1.36 | 1.15 | 1.39 → 1.34 | 1.14 |
+| Low flat interior, % of land | 8.91 → 6.30 | 14.24 | 10.90 → 7.57 | 15.73 |
+| Land ≥ 300 km inland, % | 56.43 → 54.97 | 62.11 | 61.67 → 60.14 | 66.08 |
+| Inland below 200 m, % of inland | 10.62 → 7.74 | 19.39 | 15.91 → 12.28 | 22.51 |
+| Land below 200 m, % of land | 28.73 → 26.09 | 29.71 | 29.74 → 26.85 | 30.32 |
+| Largest 0–200 m lowland, million km² | 8.15 → 5.33 | 11.00 | 9.23 → 5.76 | 12.10 |
+| Land median, m | 469 → 518 | 379 | 458 → 510 | 374 |
+| Land p99, m | 2,913 → 2,907 | 4,680 | 2,905 → 2,900 | 4,675 |
+| Land ≥ 2 km, % | 4.46 → 4.56 | 5.51 | 4.39 → 4.51 | 5.46 |
+| Land ≥ 4 km, % | 0.13 → 0.15 | 1.90 | 0.13 → 0.15 | 1.89 |
+| Largest area ≥ 4 km, million km² | 0.056 → 0.079 | 2.10 | 0.06 → 0.08 | 2.10 |
 
 The lists below retain their 9 Dec measurements and ordering. Use the table above for current results.
 

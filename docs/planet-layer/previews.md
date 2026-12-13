@@ -47,7 +47,8 @@ fixed mantle forcing can reverse direction under moving plates, as in
 ```
 
 These use the latest verified development cache. On this machine it is already
-built. To build one on a new checkout with the pass 164 reference present, run
+built. To rebuild it with the [pass 198 reference](journal/259_2026-12-13_pass-198.md)
+present (`sweep-20261213-115929/lake_fill_rule-exact_backarc_strip-reserve`), run
 `& '.\Branch Preview.cmd' build` once. The build takes about 27 minutes and
 stores about 288 MB for six worlds. For another reference or a specific cache
 use `.venv\Scripts\python.exe -m scripts.preview_branch --help`.

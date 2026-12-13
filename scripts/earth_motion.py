@@ -67,6 +67,11 @@ def coverage(rows):
     if len(searches) != 1:
         raise ValueError('Inconsistent prescribed host search')
     stats = dict(complete_host_search=searches.pop())
+    carries = {'unread_carried' in r for r in stages}
+    if len(carries) != 1:
+        raise ValueError('Inconsistent prescribed handling of unread continental material')
+    if carries.pop():
+        stats['unread_carried'] = sum(r['unread_carried'] for r in stages)
     keys = ('approximate_pct', 'network_pct', 'missing_pct', 'mismatch_pct', 'transfer_km2')
     if 'remnant_grids' in stages[0]:
         keys += ('remnant_grids', 'remnant_km2')
@@ -75,7 +80,11 @@ def coverage(rows):
         stats[key] = dict(mean=float(np.mean(x)), maximum=max(x), peak_departure_ma=240-int(np.argmax(x)))
     for key in ('crust_delta_km3', 'sediment_delta_km3'):
         x = [abs(r[key]) for r in stages]
-        stats[key] = dict(max_abs=max(x), sum_abs=sum(x))
+        if not np.isfinite(x).all():
+            raise ValueError(f'Nonfinite prescribed transfer at {key}')
+        i = int(np.argmax(x))
+        stats[key] = dict(max_abs=x[i], sum_abs=sum(x), signed_peak=stages[i][key],
+                          peak_departure_ma=240-i if x[i] else None)
     stats['missing_network_samples'] = sum(r['network_missing'] for r in stages)
     valid = [r for r in stages if r['network_error_km_myr'] is not None]
     if valid:

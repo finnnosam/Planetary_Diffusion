@@ -13,7 +13,13 @@ from scripts.plate_origins import FIELDS, monitor, erosion_peak
 
 def resume(root, folder, age):
     sim, _ = restored(root, {'lake_fill_rule': 'coupled'}, False)
-    plate_checkpoint._read(root/folder/f'restart-{age:03}.npz', 217, sim.seed, 2, earth_forced._identity(root), sim)
+    prior = ()
+    if sim.p.get('backarc_strip') == 'any' and 'backarc_strip' not in json.loads(
+            (root/'initial.json').read_text()).get('params_effective', {}):
+        prior = ({k: v for k, v in sim.p.items() if k != 'backarc_strip'},)
+    plate_checkpoint._read(root/folder/f'restart-{age:03}.npz', 217, sim.seed, 2, earth_forced._identity(root), sim,
+                           prior_params=prior)
+    sim.p.setdefault('backarc_strip', 'any')
     assert sim.t == -age
     return sim
 

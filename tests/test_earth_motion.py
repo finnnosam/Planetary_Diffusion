@@ -206,6 +206,33 @@ def test_support_score_does_not_reuse_early_maps():
     assert result['inherited']['land_pct'] == 5
 
 
+def test_transfer_report_keeps_sign_date_and_magnitude_and_distinguishes_legacy():
+    from scripts.earth_motion import coverage
+
+    rows = [{} for _ in range(11)]
+    for age in range(240, 0, -1):
+        rows.append(dict(approximate_pct=0., network_pct=0., missing_pct=0., mismatch_pct=0.,
+                         network_error_km_myr=None, network_missing=0, transfer_km2=0.,
+                         crust_delta_km3=-64475. if age == 3 else 0., sediment_delta_km3=0.))
+    rows[-1]['crust_delta_km3'] = 4.
+    old = coverage(rows)
+    assert 'unread_carried' not in old
+    assert old['crust_delta_km3'] == dict(max_abs=64475., sum_abs=64479., signed_peak=-64475., peak_departure_ma=3)
+    assert old['sediment_delta_km3']['peak_departure_ma'] is None
+    for row in rows[11:]:
+        row['unread_carried'] = 0
+    rows[-3].update(unread_carried=2, crust_delta_km3=.003)
+    rows[11]['sediment_delta_km3'] = -.1
+    new = coverage(rows)
+    assert new['unread_carried'] == 2
+    assert new['crust_delta_km3']['peak_departure_ma'] == 1
+    assert new['crust_delta_km3']['signed_peak'] == 4.
+    assert new['sediment_delta_km3']['peak_departure_ma'] == 240
+    rows[-5]['sediment_delta_km3'] = float('nan')
+    with pytest.raises(ValueError, match='Nonfinite prescribed transfer'):
+        coverage(rows)
+
+
 def test_prescribed_report_keeps_the_original_atlas(tmp_path, monkeypatch):
     import sys
     from scripts import earth_motion as motion
@@ -214,6 +241,8 @@ def test_prescribed_report_keeps_the_original_atlas(tmp_path, monkeypatch):
         motion.compare(tmp_path, '../outside')
     with pytest.raises(ValueError, match='Inconsistent prescribed'):
         motion.coverage([{}]*12+[dict(complete_host_search=True)])
+    with pytest.raises(ValueError, match='unread continental'):
+        motion.coverage([{}]*12+[dict(unread_carried=2)])
     monkeypatch.setattr(sys, 'argv', ['earth_motion', '--forced-folder', 'replay'])
     with pytest.raises(SystemExit):
         motion.main()
@@ -391,6 +420,7 @@ def test_prescribed_checkpoint_replays_topology_change_and_checks_inputs(tmp_pat
     monkeypatch.setattr(driver, 'restored', lambda *args: (fixture(), {}))
     other, lookup = driver.resume(root, 240)
     assert other.complete_host_search
+    assert other.carry_unread
     assert lookup[44] is other.plates[1]
     rows = [{} for _ in range(10)]
     for age in (240, 239):
@@ -416,6 +446,11 @@ def test_prescribed_checkpoint_replays_topology_change_and_checks_inputs(tmp_pat
     with pytest.raises(ValueError, match='host search'):
         driver.verify(root, 'forced', 240, 239)
     rows[-1]['complete_host_search'] = True
+    assert rows[-1].pop('unread_carried') == 0
+    write()
+    with pytest.raises(ValueError, match='unread continental'):
+        driver.verify(root, 'forced', 240, 239)
+    rows[-1]['unread_carried'] = 0
     rows[-1]['created'] = []
     write()
     with pytest.raises(ValueError, match='239 Ma on created'):
@@ -478,5 +513,39 @@ def test_prior_prescribed_restart_uses_recorded_lakes_only(tmp_path, monkeypatch
     monkeypatch.setattr(driver, 'restored', rebuild)
     restored, _ = driver.resume(tmp_path, 240)
     assert restored.p['lake_fill_rule'] == (saved or 'linear')
+    with pytest.raises(ValueError, match='defaults'):
+        driver.resume(tmp_path, 230)
+
+
+@pytest.mark.parametrize('recorded', [False, True])
+def test_prescribed_restart_from_before_strip_rule(tmp_path, monkeypatch, recorded):
+    import json
+    from scripts import earth_forced as driver, earth_replay
+
+    for name in ('initial.npz', 'relief.npz'):
+        (tmp_path/name).write_bytes(b'initial')
+    out = tmp_path/'forced'
+    out.mkdir()
+    sim = fixture()
+    del sim.p['backarc_strip']
+    info = {'changes': {}}
+    if recorded:
+        info['params_effective'] = sim.p
+    (tmp_path/'initial.json').write_text(json.dumps(info))
+    sim.t = -240.
+    driver.save_checkpoint(tmp_path, out, sim, {})
+    sim.t = -230.
+    sim.p['te_m'] += 1.
+    driver.save_checkpoint(tmp_path, out, sim, {})
+
+    def fresh(*args, **kwargs):
+        new = fixture()
+        new.p['backarc_strip'] = 'breakup'
+        return new, {}
+
+    monkeypatch.setattr(earth_replay, 'historical', fresh)
+    monkeypatch.setattr(earth_replay, 'restore', lambda *a: None)
+    old, _ = driver.resume(tmp_path, 240)
+    assert old.p['backarc_strip'] == 'any'
     with pytest.raises(ValueError, match='defaults'):
         driver.resume(tmp_path, 230)

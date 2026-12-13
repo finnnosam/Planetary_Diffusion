@@ -12,5 +12,5 @@ exit /b %errorlevel%
 %PY% -u -m scripts.preview_branch --cache latest --arm arc_load_rule=carry
 exit /b %errorlevel%
 :build
-%PY% -u -m scripts.preview_branch --build outputs\planet-calibration\sweep-20261211-174751\water_load_rule-displaced
+%PY% -u -m scripts.preview_branch --build outputs\planet-calibration\sweep-20261213-115929\lake_fill_rule-exact_backarc_strip-reserve
 exit /b %errorlevel%
