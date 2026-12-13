@@ -269,3 +269,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [258_2026-12-13_pass-197.md](258_2026-12-13_pass-197.md) | Pass 197 (13 Dec). Routing to other destinations passed short tests, then an extreme returned at 78 Ma. No driver change. |
 | [259_2026-12-13_pass-198.md](259_2026-12-13_pass-198.md) | Pass 198 (13 Dec). Adopted the donor reserve and whole-site check. A retiring plate with no continental reader now moves its last exposed cells to the successor. |
 | [260_2026-12-13_pass-199.md](260_2026-12-13_pass-199.md) | Pass 199 (13 Dec). Sharing excess on the successor cut erosion but failed at an isolated receiver and increased the largest material column. |
+| [261_2026-12-13_pass-200.md](261_2026-12-13_pass-200.md) | Pass 200 (13 Dec). The two connected continental grids together and a separate hidden layer reduced every selected transient. The proposed storage check failed. |

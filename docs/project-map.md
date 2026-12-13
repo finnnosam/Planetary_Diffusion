@@ -729,3 +729,9 @@ Pass 199 (13 Dec, [journal 260](planet-layer/journal/260_2026-12-13_pass-199.md)
 an area constraint on the destination graph. Use `examples.py`, then
 `events.py ROOT complete selected` and `footprint.py ROOT complete` for the
 retirement diagnostics, including the extra hidden layer.
+
+Pass 200 (13 Dec, [journal 261](planet-layer/journal/261_2026-12-13_pass-200.md)).
+`outputs/planet-calibration/precheck-p200-hidden/layers.py` combines the donor and
+receiver connections and accounts for a second buried layer. `verify.py` tests
+controlled examples. `paired.py ROOT complete selected` checks each change
+alone and in combination. `storage.py` reconstructs the small contributions.

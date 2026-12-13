@@ -432,3 +432,8 @@ A band must supply the existing 10 km breakup thickness times the actual receivi
 
 Restrict the arriving area to one cell per receiving cell when possible. Saturated components share excess in proportion to area. Existing host crust stays in place. Rejected on the paired historical events. No generator change.
 [Results](planet-layer/journal/260_2026-12-13_pass-199.md).
+
+### Pass 200 · Exposed and hidden plate transfers
+
+Keep `merge_weld='shares'` and the original hidden carry. The proposed dual graph follows actual edges in either continent. Buried material uses the receiving graph in a second transfer. No fitted radius or additional material.
+[Results](planet-layer/journal/261_2026-12-13_pass-200.md).
