@@ -417,3 +417,8 @@ Keep `lake_fill_rule='exact'` in the column kernel. The optional `coupled` estim
 
 Historical probe only. Solve the area imbalance with graph conductance proportional to the geometric mean of cell areas divided by squared centre distance. Send all five fields along the resulting edges. No change to `merge_weld='shares'`.
 [Results](planet-layer/journal/257_2026-12-13_pass-196.md).
+
+### Pass 197 · Transfers before welding
+
+The direct-transfer probes keep the ordinary radius and eligibility test. Exposed donors move only to vacant sites in the assigned territory. Neither variation passed the full test. No new driver setting.
+[Results](planet-layer/journal/258_2026-12-13_pass-197.md).

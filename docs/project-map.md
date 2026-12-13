@@ -705,3 +705,9 @@ In `outputs/planet-calibration/precheck-p196-weld`, `balance.py` computes a
 conservative redistribution along a connected source graph. `uniform.py`
 checks the geometry. `events.py ROOT complete selected` measures its impact
 at three recorded prescribed plate retirements.
+
+Pass 197 (13 Dec, [journal 258](planet-layer/journal/258_2026-12-13_pass-197.md)).
+`outputs/planet-calibration/precheck-p197-direct/direct.py ROOT complete NAME`
+replays two direct assignment variants before the majority weld. Use
+`recurrence --long` for ten steps from each checkpoint. `read.py` summarizes
+the saved records. `returning.py` accounts for the 78 Ma peak.
