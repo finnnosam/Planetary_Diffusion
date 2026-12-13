@@ -108,6 +108,7 @@ def replay(out, changes):
     left, right = (z[-1].ravel() for z in maps)
     both = (left > 0) & (right > 0)
     results.update(both_land_pct=100*area[both].sum()/area.sum(),
+                   coast_fit=json.loads((out/'initial.json').read_text()).get('coast_fit'),
                    mean_abs_height_difference_m=np.average(abs(left[both]-right[both]), weights=area[both]),
                    disagree_pct=100*area[(left > 0) != (right > 0)].sum()/area.sum(),
                    reconstruction={t: readings(read_earth(t)) for t in (250, 245, 240)})
@@ -126,7 +127,10 @@ def poster(out):
     maps = {k: np.load(out/f'{k}.npy') for k in ('free', 'prescribed')}
     ink = '#17344b'
     fig = plt.figure(figsize=(15, 10), facecolor='#f7f5ee')
-    fig.text(.035, .942, 'The first ten million years', color=ink, fontsize=23, weight='bold')
+    title = 'The first ten million years'
+    if data.get('coast_fit'):
+        title += '   /   Experimental coastlines'
+    fig.text(.035, .942, title, color=ink, fontsize=23, weight='bold')
     fig.text(.035, .904, 'Both simulations start with the same crust. Only the right column follows reconstructed rotations after the first step.',
              color=ink, fontsize=13)
     mask, i, j = projection(400)

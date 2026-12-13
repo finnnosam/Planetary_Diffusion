@@ -10,7 +10,8 @@ import numpy as np
 from planet_grid.fields import equirect_nodes, nearest_nodes
 from planet_grid.paths import OUTPUTS
 from planet_grid.sphere_graph import CubeSphere
-from planet_reviews.atlas_terrain import readings, reduce_grid, shoreline, terrain
+from planet_reviews.atlas_terrain import grid, reduce_grid, terrain
+from planet_reviews.geography import marine_surface
 from scripts.earth_drift import AGES, earth_stages, model_stage, points
 from scripts.earth_history import COLORS, code, encode, model_maps, projection, read_earth, statistics, viewer
 from scripts.earth_mantle import add_prior_flags
@@ -24,19 +25,37 @@ from scripts.preview_plates import overrides
 def parameters(spec):
     changes = overrides(spec)
     for k in changes:
+        if k == 'water_volume_km3':
+            raise ValueError('Earth Start uses the reference water inventory')
         if k.startswith('start_'):
             raise ValueError(f'{k} is replaced by the historical initialization')
     return changes
 
 
+def land_errors(earth, model, area):
+    """Percentage of the whole measured area on the wrong side of sea level."""
+    ref, dry = earth > 0, model > 0
+    pct = 100./area.sum()
+    missed = area[ref & ~dry].sum()*pct
+    extra = area[dry & ~ref].sum()*pct
+    return dict(missed_pct=missed, extra_pct=extra, disagreement_pct=missed+extra)
+
+
 def comparison(earth, model):
-    """Measure both surfaces and the sensitivity to holding global land share fixed."""
+    """Measure both surfaces at their own sea levels, including geographic overlap."""
     result = {}
     for k in (1, 3):
         a, b = (reduce_grid(z, k) if k > 1 else z for z in (earth, model))
-        r = readings(a)
-        shift = shoreline(b, r['raw']['land_pct']/100)
-        result[str(k)] = dict(Earth=r, model=readings(b), shift_m=shift, matched=terrain(b-shift))
+        if a.shape != b.shape:
+            raise ValueError('Expected co-registered maps')
+        g = grid(len(a))
+        row = result[str(k)] = dict(Earth={}, model={}, land_errors={})
+        for mode in ('raw', 'marine'):
+            if mode == 'marine':
+                a, b = (marine_surface(z.ravel(), g)[0].reshape(z.shape) for z in (a, b))
+            row['Earth'][mode] = terrain(a)
+            row['model'][mode] = terrain(b)
+            row['land_errors'][mode] = land_errors(a.ravel(), b.ravel(), g.area)
     return result
 
 
@@ -55,7 +74,7 @@ def start_warnings(initial, fit):
     return [name for name, ok in checks.items() if not ok]
 
 
-def poster(out, earth, model, row, conditioned=False):
+def poster(out, earth, model, row, conditioned=False, coast_fit=None):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
@@ -84,6 +103,9 @@ def poster(out, earth, model, row, conditioned=False):
               f"{r['enclosed']} enclosed water bodies", 11, True, 'center')
     labels = ['0–200 m', '200–500 m', '0.5–1 km', '1–2 km', '2–4 km', '>4 km']
     label(.04, .342, 'Share of dry land in each elevation band', 14, True)
+    err = row['land_errors']['raw']
+    label(.96, .342, f"Missed land {err['missed_pct']:.2f}%   /   Extra land {err['extra_pct']:.2f}% of globe",
+          align='right')
     for col, (band, color) in enumerate(zip(labels, COLORS[4:], strict=True)):
         x = .227+.124*col
         fig.add_artist(plt.Rectangle((x, .273), .111, .04, color=color, transform=fig.transFigure))
@@ -95,6 +117,8 @@ def poster(out, earth, model, row, conditioned=False):
         label(.04, .185-.05*n, name, 11)
     source = ('PALEOMAP at 250 Ma informs the initial crust. Later maps are independent checks.'
               if conditioned else 'The simulator generates heights independently.')
+    if coast_fit:
+        source = f"Experimental crust mask replaces {coast_fit['discarded_ocean_pct']:.2f}% of dated ocean with continent."
     label(.04, .07, 'Enclosed water excludes the largest connected ocean. '+source, 10)
     label(.04, .033, 'Scotese & Wright (2018) PALEOMAP, regridded and coloured under CC BY 4.0    /    '
           'Initial plates and ocean ages from Müller et al. (2019)', 10)
@@ -110,8 +134,9 @@ def report(out, arm, index, first=None):
     model = model_maps(arm, 0, index) if first is None else [reduce_grid(first[index], 4)]
     rows = [dict(age=age, **comparison(a, b)) for age, a, b in zip(ages, earth, model, strict=True)]
     initial = rows[0]['1']
-    poster(out, earth[0], model[0], initial, conditioned)
-    data = dict(frames=rows, relief=info.get('relief'), changes=info.get('changes', {}),
+    print('Wet/dry disagreement at 250 Ma', initial['land_errors'])
+    poster(out, earth[0], model[0], initial, conditioned, info.get('coast_fit'))
+    data = dict(frames=rows, relief=info.get('relief'), coast_fit=info.get('coast_fit'), changes=info.get('changes', {}),
                 inherited_slabs=info.get('inherited_slabs', False), slabs_only=info.get('slabs_only', False))
     if data['slabs_only']:
         print('Diagnostic with reduced mantle power. The unrelated background field is omitted.')
@@ -141,7 +166,8 @@ def report(out, arm, index, first=None):
             profiles[name] = [row['1'][name]['raw'] for row in rows]
             data[name] = dict(motion=motion_summary(motion[name]), stages=motion[name], turnover=stats[name])
             print(name, 'mean motion (km per 10 Myr)', round(data[name]['motion']['motion'], 1))
-        viewer(out, motion, stats, grids, {'Earth': 'Reconstructed Earth', 'model': 'Earth Start'},
+        label = 'Earth Start · experimental coasts' if info.get('coast_fit') else 'Earth Start'
+        viewer(out, motion, stats, grids, {'Earth': 'Reconstructed Earth', 'model': label},
                'model', {'Central': ['model']}, profiles=profiles, conditioned=conditioned)
     (out/'terrain.json').write_text(json.dumps(data, indent=2, allow_nan=False))
 
@@ -153,11 +179,15 @@ def main(argv=None):
     mode.add_argument('--replay', action='store_true', help='Pair free and prescribed rotations from 250 to 240 Ma')
     mode.add_argument('--from-run', type=Path, help='Report an existing Earth Start or Plate Origins folder')
     parser.add_argument('--independent', action='store_true', help='Use the original start without PALEOMAP heights')
+    parser.add_argument('--reconcile-coasts', action='store_true',
+                        help='Experimental. Exchange initial continental and ocean areas using 250 Ma relief')
     add_prior_flags(parser)
     parser.add_argument('--out', type=Path, help='New output directory')
     parser.add_argument('--arm', type=parameters, help='Comma-separated parameter changes, e.g. water_load_rule=column')
     args = parser.parse_args(argv)
     prior = args.slabs or args.slabs_only
+    if args.reconcile_coasts and (args.from_run or args.independent):
+        parser.error('Coastline reconciliation requires a fresh conditioned start')
     if prior and (args.from_run or args.independent):
         parser.error('Use a slab record on a fresh conditioned start')
     if args.independent and (args.from_run or args.replay):
@@ -174,17 +204,20 @@ def main(argv=None):
         if prior:
             kwargs['slabs'] = shutil.copyfile(prior, out/'slabs.npz')
             kwargs['slabs_only'] = args.slabs_only is not None
-        prepare(out/'initial.npz')
+        reference = None if args.independent else read_earth(250)
+        coast_fit = prepare(out/'initial.npz', coast_reference=reference if args.reconcile_coasts else None)
         # Infer once on reference physics. An experimental arm must never
         # adjust the starting thickness to hide its own surface response.
         sim, meta = historical(out/'initial.npz', 0, args.arm if args.independent else None, **kwargs)
         if not args.independent:
-            thick, fit = infer(sim, read_earth(250), spatial=True)
+            thick, fit = infer(sim, reference, spatial=True)
             if args.arm:
                 del sim
                 sim, meta = historical(out/'initial.npz', 0, args.arm, **kwargs)
             install(sim, thick, fit['sea_m'])
             meta['relief'] = fit
+            if coast_fit is not None:
+                meta['coast_fit'] = coast_fit
             save(out, thick, fit)
         meta.update(changes=args.arm or {})
         (out/'initial.json').write_text(json.dumps(dict(**meta, **monitor(sim, sim.state())), indent=2))

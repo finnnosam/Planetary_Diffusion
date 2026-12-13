@@ -474,11 +474,12 @@ under `outputs/earth-start-*` unless given `--out NEW_FOLDER`.
 
 - `Earth Start.cmd --initial-only` builds the starting map and comparisons in about ten seconds.
 - `Earth Start.cmd --arm water_load_rule=column` demonstrates how to test a parameter change.
-  The launcher accepts the same scalar overrides as Plate Preview except for the replaced start rules.
+  The launcher accepts the same scalar overrides as Plate Preview except for the replaced start rules and water inventory.
 - `Earth Start.cmd --from-run outputs/plate-origins-170` rebuilds the full report from saved
   central maps. Also accepts a previous full Earth Start directory.
 - `scripts/earth_start.py` writes `start.png` and `terrain.json`, plus the offline `index.html` for
-  full histories. Raw, marine and fixed-land-area sensitivity measures use the 1° and 3° grids.
+  full histories. Raw and marine measures use the 1° and 3° grids. Since pass 179, `land_errors`
+  reports missed land, extra land and their sum as percentages of the globe at the original sea levels.
   `planet_reviews.atlas_terrain` adds 1° raw and marine first and last maps to regular sweep reviews.
   `tests/test_earth_start.py` checks the measurements and launcher. The one-off frozen surface test
   is in `outputs/planet-calibration/precheck-p171-earth/columns.py`.
@@ -579,3 +580,13 @@ reads later terrain or seafloor ages during evolution.
   `outputs/planet-calibration/precheck-p178-land/` holds the atlas
   generator, sectional replays, moving samples, mask comparisons
   and surface experiments. See [run order and required inputs](planet-layer/journal/239_2026-12-12_pass-178.md#reproduction).
+
+Pass 179 (12 Dec, [journal 240](planet-layer/journal/240_2026-12-12_pass-179.md)).
+`Earth Start.cmd --replay --reconcile-coasts` and `Earth Motion.cmd --reconcile-coasts` test an
+experimental initial crust mask. Use `--initial-only` in place of `--replay` for the first map.
+The default retains Müller ocean ages. The experiment exchanges equal areas of crust using only the
+250 Ma relief. The resulting ages and gaps are in `initial.npz`. The `coast_fit` entry in
+`initial.json` describes discarded ocean coverage and extrapolation distances. The modern control,
+alternative fits, water checks and maps are in `outputs/planet-calibration/precheck-p179-start/`.
+Run `starts.py`, `motion.py`, `score.py`, `emergence.py` and `maps.py` from the repo root with
+`PYTHONPATH=.` into a fresh `outputs/earth-start-179` using pass 173's baseline.

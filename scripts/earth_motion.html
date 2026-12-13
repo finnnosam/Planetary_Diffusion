@@ -34,7 +34,7 @@ footer{border-top:1px solid #c7d1cc;margin-top:18px;padding:14px 0}
 <label><input id="wet" type="checkbox" style="min-width:0"> Show submerged continents</label></div>
 <div id="maps" class="plots"></div>
 <div class="key" id="legend"></div>
-<p id="note" hidden><b style="color:#922958">Pink</b> marks simulated cells mostly covered by submerged continental crust. Percentages use the full simulation grid. PALEOMAP supplies heights only.</p>
+<p id="note" hidden><b style="color:#922958">Pink</b> marks simulated cells mostly covered by submerged continental crust. Percentages use the full simulation grid. The reconstruction panel shows heights only.</p>
 <div class="heads"><label>Compare &nbsp;<select id="metric"></select></label><span id="errors"></span></div>
 <svg id="plot" viewBox="0 0 1120 214" role="img" aria-label="Terrain metric over time"></svg>
 <small>Choose a date on the chart or use the arrow buttons. <span id="dates">The error shown is the mean absolute difference from Earth at 25 ten-million-year intervals after initialization.</span></small>
@@ -149,6 +149,7 @@ Object.values(d.checks).forEach((check,i)=>{
 });
 $('prior').textContent=d.inherited?'Initial slabs from Müller et al. (2022). ':'The initial mantle contains no inherited slabs. ';
 if(d.slabs_only)$('prior').textContent+='Both runs omit the random mantle background and have reduced power. ';
+if(d.coast_fit)$('prior').textContent+='Experimental coastlines replace '+d.coast_fit.discarded_ocean_pct.toFixed(2)+'% of dated ocean with continental material at 250 Ma. ';
 for(const [name,r] of Object.entries(d.checks))if(r.warning){
  $('warning').hidden=false;
  const arm=d.labels[1+Object.keys(d.checks).indexOf(name)];

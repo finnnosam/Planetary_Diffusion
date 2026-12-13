@@ -1,23 +1,64 @@
 """Infer an initial crystalline crust from one historical height distribution.
 
 PALEOMAP and Müller are in different frames. Use relative ranks within
-continental material and the global area quantiles, preserving ocean crust.
+continental material and the global area quantiles. The optional coastline
+experiment runs before inversion and changes the initial material mask.
 No reconstructed elevation is added to an evolving surface.
 """
 import json
 
 import numpy as np
 
-from planet_landscape.graph_landscape import priority_flood
+from planet_landscape.graph_landscape import distance_to, priority_flood
 from planet_reviews.atlas_terrain import weights
 from planet_tectonics.crust_kernels import quantile_map
+from planet_tectonics.graphops import nearest_label
+
+
+def reconcile_coasts(g, ages, reference, margin=np.inf):
+    """Exchange equal areas of conflicting crust before constructing the plates.
+
+    A dry reconstruction over dated ocean is a hypothesis about continental
+    extent. Keep total continental area and the ages of all surviving ocean.
+    Distances are along the native graph and can cross plate boundaries.
+    """
+    validate_reference(reference)
+    if ages.shape != (g.size,) or np.isinf(ages).any() or (ages < 0).any():
+        raise ValueError('Expected one ocean age or NaN per node')
+    z = sample(reference, g.xyz)
+    c = np.isnan(ages)
+    added = ~c & (z > 0)
+    if np.isfinite(margin):
+        added &= distance_to(c, g.nbr, g.dist, margin) <= margin
+    sources = np.where(~c & ~added, np.arange(g.size), -1)
+    donor, distance = nearest_label(sources, g.nbr, g.dist)
+    budget = g.area[added].sum()
+    order = np.flatnonzero(c & (z <= 0) & (distance <= margin))
+    order = order[np.argsort(z[order], kind='stable')]
+    prefix = np.r_[0., np.cumsum(g.area[order])]
+    if budget > prefix[-1] or not (~c & ~added).any():
+        raise ValueError('Not enough submerged area to reconcile coastlines')
+    removed = order[:np.argmin(abs(prefix-budget))]
+    result = ages.astype(float, copy=True)
+    result[added] = np.nan
+    result[removed] = ages[donor[removed]]
+    area = g.area[removed]
+    meta = dict(added_km2=budget/1e6, removed_km2=area.sum()/1e6,
+                discarded_ocean_pct=100*budget/g.area[~c].sum(),
+                mean_fill_km=float(np.average(distance[removed], weights=area)/1000) if len(removed) else 0.,
+                max_fill_km=distance[removed].max(initial=0.)/1000)
+    return result, meta
+
+
+def validate_reference(reference):
+    if (reference.ndim != 2 or reference.shape[1] != 2*len(reference)
+            or not np.isfinite(reference).all() or not reference.min() < 0 < reference.max()):
+        raise ValueError('Expected a finite 2:1 reconstruction with land and ocean')
 
 
 def continental_heights(rank, area, globe_area, reference):
     """Give continental material the upper part of the global height distribution."""
-    if (reference.ndim != 2 or reference.shape[1] != 2*len(reference)
-            or not np.isfinite(reference).all() or not reference.min() < 0 < reference.max()):
-        raise ValueError('Expected a finite 2:1 reconstruction with land and ocean')
+    validate_reference(reference)
     v = reference.ravel()
     order = np.argsort(v)
     a = np.broadcast_to(weights(len(reference)), reference.shape).ravel()[order]
@@ -77,7 +118,8 @@ def infer(sim, reference, *, drainage=False, spatial=False):
     thick = original.copy()
     initial = sim.sea_level
     try:
-        for i in range(80):
+        # The modern ETOPO control needs 83 iterations at n217.
+        for i in range(120):
             z, _, sea = sim.surface(thick)
             error = goal-z[c]
             rms = float(np.sqrt(np.average(error**2, weights=a)))

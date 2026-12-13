@@ -125,7 +125,7 @@ def compare(root):
         fractions.append(pct)
     terrain, scores = terrain_scores(maps, score)
     result = dict(labels=LABELS, inherited_slabs=info.get('inherited_slabs', False), slabs_only=info.get('slabs_only', False),
-                  integrity=checks, coverage=coverage(rows), terrain=terrain, scores=scores,
+                  coast_fit=info.get('coast_fit'), integrity=checks, coverage=coverage(rows), terrain=terrain, scores=scores,
                   submerged_pct_continent=dict(zip(AGES, fractions)), turnover=[statistics(z) for z in maps])
     write_report(out, result, maps, highlights)
 
@@ -150,7 +150,7 @@ def write_report(out, result, maps, highlights, *, support=False):
                 readings=[[r['raw'] for r in terrain[1][t]] for t in AGES], checks=checks,
                 highlights=highlights, fractions=fractions, inherited=result['inherited_slabs'],
                 coverage=result['coverage'], score=scores[1]['raw'], support=support,
-                slabs_only=result.get('slabs_only', False))
+                slabs_only=result.get('slabs_only', False), coast_fit=result.get('coast_fit'))
     page = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
     (out/'index.html').write_text(page.replace('@@SOURCE@@', LINK).replace('@@DATA@@', json.dumps(data, allow_nan=False)),
                                  encoding='utf-8')
@@ -211,11 +211,13 @@ def main():
     parser.add_argument('--checkpoints', nargs='+', type=int, default=[], metavar='MA',
                         help='Save optional prescribed restarts at these ages (240 to 1 Ma)')
     parser.add_argument('--workers', type=int, default=5, help='Parallel reconstruction workers')
+    parser.add_argument('--reconcile-coasts', action='store_true',
+                        help='Experimental. Exchange initial continental and ocean areas using 250 Ma relief')
     parser.add_argument('--separate-grids', action='store_true',
                         help='Experimental. Keep extra material grids on retirement in the prescribed run')
     args = parser.parse_args()
     if args.report:
-        if args.slabs or args.slabs_only or args.checkpoints or args.separate_grids:
+        if args.slabs or args.slabs_only or args.checkpoints or args.separate_grids or args.reconcile_coasts:
             parser.error('Cannot change simulation options or save checkpoints in an existing report')
         compare(args.report)
         return
@@ -231,6 +233,8 @@ def main():
     options = ['--slabs', args.slabs] if args.slabs else []
     if args.slabs_only:
         options = ['--slabs-only', args.slabs_only]
+    if args.reconcile_coasts:
+        options.append('--reconcile-coasts')
     with subprocess.Popen([*py, 'scripts.earth_start', '--out', root, *options]) as free:
         while free.poll() is None and not (root/'initial.json').exists():
             time.sleep(1)

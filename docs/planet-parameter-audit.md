@@ -291,3 +291,13 @@ reading to bound the performance of a uniform change. The mantle
 restoration moves earlier values to matched positions at fixed
 water volume. No shifted waterline or rotated field enters the
 simulation. [Methods](planet-layer/journal/239_2026-12-12_pass-178.md).
+
+### Pass 179 · Historical crust mask experiment
+
+Earth Start keeps the default 1.335 billion km³ water inventory and reports geographic disagreement
+without shifting the sea. The maximum inversion iterations increase from 80 to 120 for modern relief.
+Stopping tolerances stay fixed. Optional `--reconcile-coasts` replaces dated ocean under dry 250 Ma
+relief, returns the closest equal area from the deepest submerged continental sites to ocean and
+copies ages from the nearest surviving ocean on the grid. The 300 km limit belongs only to the
+margin sensitivity test. No generated planet parameter changes.
+[Measurements and limitations](planet-layer/journal/240_2026-12-12_pass-179.md).

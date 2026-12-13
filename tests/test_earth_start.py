@@ -4,7 +4,7 @@ import json
 import numpy as np
 import pytest
 
-from planet_reviews.atlas_terrain import grid, readings, shoreline, terrain
+from planet_reviews.atlas_terrain import grid, readings, terrain
 from scripts import earth_start
 from scripts.earth_drift import AGES
 
@@ -49,30 +49,72 @@ def test_area_bands_and_constant_latitude_step():
         terrain(z*np.nan)
 
 
-def test_matched_land_respects_ties_and_never_edits_inputs():
-    z = np.tile(np.arange(-5., 7.), (6, 1))
-    model = z+1
+def test_equal_land_area_with_no_overlap_keeps_both_waterlines():
+    z = np.tile([-1000.]*6+[200.]*6, (6, 1))
+    model = -z
     row = earth_start.comparison(z, model)
     for k in ('1', '3'):
-        assert row[k]['matched']['land_pct'] == pytest.approx(row[k]['Earth']['raw']['land_pct'])
-    assert row['1']['shift_m'] == pytest.approx(1.5)
-    assert shoreline(model, .51) == pytest.approx(1.5)
-    np.testing.assert_array_equal(model, z+1)
+        for mode in ('raw', 'marine'):
+            assert row[k]['land_errors'][mode] == pytest.approx(
+                dict(missed_pct=50., extra_pct=50., disagreement_pct=100.))
+            assert row[k]['model'][mode]['median_m'] == pytest.approx(1000.)
+    np.testing.assert_array_equal(model, -z)
+
+
+def test_geography_distinguishes_a_closed_lake_from_missing_land():
+    z = np.full((12, 24), -2000.)
+    z[3:9, 5:16] = 100.
+    model = z.copy()
+    model[6, 10] = 0.
+    err = earth_start.comparison(z, model)['1']['land_errors']
+    area = grid(12).area
+    assert err['raw']['missed_pct'] == pytest.approx(100*area[6*24+10]/area.sum())
+    assert err['raw']['extra_pct'] == err['marine']['disagreement_pct'] == 0.
+    assert model[6, 10] == 0.
 
 
 def test_launcher_keeps_historical_start_settings():
     assert earth_start.parameters('water_load_rule=column') == {'water_load_rule': 'column'}
-    for bad in ('start_poles=forces', 'threads=1', 'dt_myr=2', 'te_m=nan'):
+    for bad in ('start_poles=forces', 'threads=1', 'dt_myr=2', 'te_m=nan', 'water_volume_km3=1e9'):
         with pytest.raises(ValueError):
             earth_start.parameters(bad)
     with pytest.raises(SystemExit):
         earth_start.main(['--from-run', 'dummy', '--arm', 'te_m=20000'])
+    for mode in (['--from-run', 'dummy'], ['--independent']):
+        with pytest.raises(SystemExit):
+            earth_start.main([*mode, '--reconcile-coasts'])
+
+
+def test_exchange_preserves_area_and_uses_nearest_surviving_ocean_age():
+    from types import SimpleNamespace
+    from scripts.earth_relief import reconcile_coasts
+    lon = np.radians(np.arange(-150., 180., 60.))
+    idx = np.arange(6)
+    g = SimpleNamespace(size=6, xyz=np.column_stack((np.cos(lon), np.sin(lon), np.zeros(6))),
+                        area=np.ones(6)*1e6, nbr=np.column_stack(((idx-1)%6, (idx+1)%6)),
+                        dist=np.full((6, 2), 1000.))
+    ages = np.array([25., 10., np.nan, np.nan, np.nan, 70.])
+    before = ages.copy()
+    z = np.tile([-2000., 500., -4000., -300., 100., -3500.], (3, 1))
+    updated, info = reconcile_coasts(g, ages, z)
+    np.testing.assert_array_equal(ages, before)
+    np.testing.assert_array_equal(updated, [25., np.nan, 25., np.nan, np.nan, 70.])
+    assert info['added_km2'] == info['removed_km2'] == 1.
+    assert info['mean_fill_km'] == info['max_fill_km'] == 2.
+    assert info['discarded_ocean_pct'] == pytest.approx(100/3)
+    same, unchanged = reconcile_coasts(g, updated, z)
+    np.testing.assert_array_equal(same, updated)
+    assert not any(unchanged.values())
+    with pytest.raises(ValueError, match='submerged'):
+        reconcile_coasts(g, np.full(6, 10.), z)
+    with pytest.raises(ValueError, match='finite'):
+        reconcile_coasts(g, ages, z*np.nan)
 
 
 def test_full_launcher_wires_the_central_history(tmp_path, monkeypatch):
     sim = type('MockSim', (), {'state': lambda self: {}})()
     calls = []
-    monkeypatch.setattr(earth_start, 'prepare', lambda path: calls.append(path))
+    monkeypatch.setattr(earth_start, 'prepare', lambda path, coast_reference: calls.append((path, coast_reference)))
     monkeypatch.setattr(earth_start, 'historical', lambda path, k, params: (sim, dict(perturbation=k)))
     monkeypatch.setattr(earth_start, 'monitor', lambda *args: {})
     monkeypatch.setattr(earth_start, 'record', lambda *args, **kw: calls.append(args))
@@ -81,7 +123,7 @@ def test_full_launcher_wires_the_central_history(tmp_path, monkeypatch):
     monkeypatch.setattr(earth_start, 'report', lambda *args: calls.append(args))
     out = tmp_path/'run'
     earth_start.main(['--out', str(out), '--arm', 'te_m=20000', '--independent'])
-    assert calls == [out/'initial.npz', (sim, out/'historical', 0, dict(perturbation=0, changes={'te_m': 20000})),
+    assert calls == [(out/'initial.npz', None), (sim, out/'historical', 0, dict(perturbation=0, changes={'te_m': 20000})),
                      (out, out/'historical', (217, 720), None)]
     with pytest.raises(FileExistsError):
         earth_start.main(['--out', str(out)])
@@ -126,6 +168,8 @@ def test_inferred_crust_is_installed_in_material_without_surface_override(tmp_pa
     install(sim, thick, fit['sea_m'])
     c = before['continental']
     after = sim.state()
+    water = np.maximum(-after['elevation_m'].astype(float), 0)@g.area/1e9
+    assert water == pytest.approx(1.335e9, rel=1e-6)
     assert not np.array_equal(before['crust_thickness_m'][c], after['crust_thickness_m'][c])
     np.testing.assert_array_equal(before['crust_thickness_m'][~c], after['crust_thickness_m'][~c])
     np.testing.assert_array_equal(before['sediment_m'], after['sediment_m'])
@@ -169,7 +213,11 @@ def test_experimental_surface_cannot_recalibrate_its_own_initial_crust(tmp_path,
         return SimpleNamespace(state=lambda: {'elevation_m': np.array([0.])}), {}
 
     monkeypatch.setattr(earth_start, 'historical', historical)
-    monkeypatch.setattr(earth_start, 'prepare', lambda path: None)
+    def prepare(path, coast_reference):
+        calls.append(coast_reference)
+        return dict(discarded_ocean_pct=2.)
+
+    monkeypatch.setattr(earth_start, 'prepare', prepare)
     monkeypatch.setattr(earth_start, 'read_earth', lambda t: t)
     monkeypatch.setattr(earth_start, 'infer', lambda sim, ref, spatial: (np.array([ref]), {'sea_m': 0.}))
     monkeypatch.setattr(earth_start, 'install', lambda sim, thick, sea: calls.append(int(thick[0])))
@@ -177,8 +225,10 @@ def test_experimental_surface_cannot_recalibrate_its_own_initial_crust(tmp_path,
     monkeypatch.setattr(earth_start, 'CubeSphere', lambda n: n)
     monkeypatch.setattr(earth_start, 'equirect_nodes', lambda g, h: (g, h))
     monkeypatch.setattr(earth_start, 'report', lambda *args: None)
-    earth_start.main(['--out', str(tmp_path/'test'), '--arm', 'te_m=20000', '--initial-only'])
-    assert calls == [None, {'te_m': 20000}, 250]
+    earth_start.main(['--out', str(tmp_path/'test'), '--arm', 'te_m=20000', '--initial-only', '--reconcile-coasts'])
+    assert calls == [250, None, {'te_m': 20000}, 250]
+    info = json.loads((tmp_path/'test'/'initial.json').read_text())
+    assert info['coast_fit'] == dict(discarded_ocean_pct=2.)
 
 
 def test_start_warnings_expose_changed_initial_surface():

@@ -1,7 +1,8 @@
-"""Historical initial conditions for the plate-origin experiment, independent of PALEOMAP.
+"""Historical initial conditions for the plate-origin experiment.
 
 The Müller age grid and topologies use the same 250 Ma frame. Treat the
-non-ocean mask as continental. Retain Earth-derived *distributions* for
+non-ocean mask as continental unless testing coastline reconciliation.
+Retain Earth-derived *distributions* for
 unobserved crust, sediment and thermal state. No later map is assimilated.
 """
 from pathlib import Path
@@ -34,7 +35,7 @@ def reconstruction():
     return rot, topo
 
 
-def prepare(path, n=217):
+def prepare(path, n=217, *, coast_reference=None):
     """Rasterize once. Retain plate IDs, stage vectors and source coverage."""
     import h5py
     import pygplates as pg
@@ -78,9 +79,15 @@ def prepare(path, n=217):
         age = f['z'][:][index('lat', lat), index('lon', lon)].astype(float)
     if np.any((age < 0.) | (age > 1000.)):
         raise ValueError('Unexpected ocean ages')
+    coast_fit = None
+    if coast_reference is not None:
+        from scripts.earth_relief import reconcile_coasts
+        age, coast_fit = reconcile_coasts(g, age, coast_reference)
+        print('Experimental change to the Müller crust mask', coast_fit)
     with path.open('xb') as f:
         np.savez_compressed(f, n=n, ids=ids, owner=plate, velocity=velocities, ages=age, coverage=coverage)
     print('Plate IDs', ids, 'coverage', coverage, 'continental area', g.area[np.isnan(age)].sum()/g.area.sum())
+    return coast_fit
 
 
 def perturb(v, member):
