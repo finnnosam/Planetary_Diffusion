@@ -543,3 +543,17 @@ reads later terrain or seafloor ages during evolution.
   plate membership. `planet_tectonics.composition._strain_debit`
   handles continental losses during material return. See
   `tests/test_return_material.py`, `test_earth_motion.py` and `test_plate_checkpoint.py`.
+- Pass 175 adds optional prescribed checkpoints to `Earth Motion.cmd`.
+  For example, add `--checkpoints 130 51` to save two departure states
+  under `forced/`. Valid ages are 240–1 Ma. No restarts by default.
+  From the project virtual environment, verify an existing run with
+  `python -m scripts.earth_forced outputs/earth-motion-example --verify-from 51`.
+  The default endpoint is today. Add `--years 204` to stop at 46 Ma
+  (204 Myr elapsed since 250 Ma). This reads the original checkpoints,
+  maps, stage rasters and history without writing to the run.
+  Use `scripts.earth_forced.resume(root, 51)` after verifying.
+  Regenerate with the same solver revision. Input hashes do not cover code.
+  The atlas now also reports pre-erosion maxima for new histories.
+  [Pass 175](planet-layer/journal/236_2026-12-12_pass-175.md) gives the
+  prescribed merger and common-crust tests in
+  `outputs/planet-calibration/precheck-p175-interior/`.

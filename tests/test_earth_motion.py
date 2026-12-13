@@ -137,3 +137,80 @@ def test_mantle_history_preserves_unrelated_fields_and_checks_age(tmp_path):
     np.testing.assert_array_equal(sediment, sim.world['sed'])
     sim.step()
     np.testing.assert_array_equal(b.air(sim.t), b.flow.h_air)
+
+
+def test_prescribed_checkpoint_replays_topology_change_and_checks_inputs(tmp_path, monkeypatch):
+    from scripts import earth_forced as driver
+    from scripts.plate_origins import FIELDS, monitor
+    import json
+
+    root = tmp_path
+    out = root/'forced'
+    out.mkdir()
+    stages = root/'stages'
+    stages.mkdir()
+    (root/'initial.json').write_text('{"inherited_slabs": true}')
+    for name in ('initial.npz', 'slabs.npz', 'relief.npz'):
+        (root/name).write_bytes(b'original')
+
+    sim = fixture()
+    sim.run(10)
+    hosts = dict(zip((11, 44), sim.plates, strict=True))
+    driver.save_checkpoint(root, out, sim, hosts)
+    assert not hasattr(sim, 'host_keys')
+    with pytest.raises(FileExistsError):
+        driver.save_checkpoint(root, out, sim, hosts)
+    monkeypatch.setattr(driver, 'restored', lambda *args: (fixture(), {}))
+    other, lookup = driver.resume(root, 240)
+    assert lookup[44] is other.plates[1]
+    rows = [{} for _ in range(10)]
+    for age in (240, 239):
+        if age == 239:
+            labels = np.where(sim.owner == 1, 22, np.where(sim.g.xyz[:, 2] > .2, 33, 11))
+            np.savez(stages/'240.npz', owner=labels, age=240, network=np.array([], int), missing=[],
+                     velocity=np.empty((0, 3)), ids=[11, 22, 33], omega=[[0, 0, 0], [0, 0, .01], [0, .01, 0]])
+            hosts, stats = drive(sim, hosts, stages, 240)
+            assert stats['created'] == [22, 33] and stats['retired'] == [[44, 22]]
+        else:
+            stats = {}
+        state = sim.state()
+        if age in AGES:
+            np.savez(out/f'{age}.npz', **{k: state[k] for k in FIELDS}, time_myr=-age)
+        rows.append(dict(**monitor(sim, state), sea=float(state['sea_level_m']), **stats))
+
+    def write():
+        (out/'history.jsonl').write_text('\n'.join(map(json.dumps, rows)))
+    write()
+    driver.verify(root, 'forced', 240, 239)
+    rows[-1]['created'] = []
+    write()
+    with pytest.raises(ValueError, match='239 Ma on created'):
+        driver.verify(root, 'forced', 240, 239)
+    (root/'slabs.npz').write_bytes(b'changed')
+    with pytest.raises(ValueError, match='version'):
+        driver.resume(root, 240)
+
+
+def test_prescribed_restart_age_limits():
+    from scripts.earth_forced import checkpoint_ages
+    for ages in ([0], [241], [100, 100], [229]):
+        with pytest.raises(ValueError, match='checkpoint ages'):
+            checkpoint_ages(ages, years=20)
+    assert checkpoint_ages([240,230], years=20) == [240,230]
+
+
+def test_transient_peak_is_distinct_from_committed_integrity():
+    from scripts.plate_origins import erosion_peak
+
+    sim = fixture()
+    sim.step()
+    state = sim.state()
+    rows = [dict(t=t, minimum=7000., peak=3500.) for t in range(-250, 1)]
+    assert 'before_erosion' not in integrity(rows)
+    rows[1].update(erosion_peak(sim, state))
+    sim.z_last[7] = 74500.
+    rows[200].update(erosion_peak(sim, state))
+    result = integrity(rows)
+    assert result['before_erosion'] == dict(age_ma=50, node=7, peak_m=74500.,
+                                            committed_m=float(state['elevation_m'][7]))
+    assert result['peak_m'] == 3500. and not result['warning']

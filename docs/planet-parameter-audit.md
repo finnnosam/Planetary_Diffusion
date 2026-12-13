@@ -249,3 +249,14 @@ component without reallocating its power. Slab calibration, hotspots
 and initial sediment formation remain unchanged. The 300 km interior
 and 500 m depth thresholds and 16 background draws are diagnostic.
 [Tests and limits](planet-layer/journal/235_2026-12-12_pass-174.md).
+
+### Historical restarts and transient heights (pass 175)
+
+No physical parameter changes. Optional prescribed restart ages
+240–1 Ma are the departure ages with cached motion stages. Maximum
+height before erosion comes from the existing initial surface of
+the erosion step. This additional diagnostic leaves the committed
+8,850 m integrity check unchanged. The 450 km regional radius,
+five-step recurrence check, independent mantle histories and
+transfer alternatives are confined to the
+[diagnostic experiments](planet-layer/journal/236_2026-12-12_pass-175.md).

@@ -50,6 +50,15 @@ def monitor(sim, st):
                 volume_km3=float(a[c]@thick[c]/1e9))
 
 
+def erosion_peak(sim, state):
+    """Keep the height before the surface step even when erosion hides it in the saved map."""
+    if not sim.p['erosion'] or not hasattr(sim, 'z_last'):
+        return {}
+    i = int(np.argmax(sim.z_last))
+    return dict(before_erosion=dict(node=i, peak_m=float(sim.z_last[i]),
+                                    committed_m=float(state['elevation_m'][i])))
+
+
 def record(sim, arm, seed, meta, *, progress=False):
     folder = arm/f'seed{seed}'
     (folder/'snapshots').mkdir(parents=True, exist_ok=False)
@@ -61,7 +70,7 @@ def record(sim, arm, seed, meta, *, progress=False):
             if step:
                 sim.step()
             st = sim.state()
-            rows.append(monitor(sim, st))
+            rows.append(dict(**monitor(sim, st), **(erosion_peak(sim, st) if step else {})))
             age = 250-step
             if age in AGES:
                 path = snapshot(arm, seed, age)

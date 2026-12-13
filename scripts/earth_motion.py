@@ -46,9 +46,14 @@ def integrity(rows):
     minimum = min(r['minimum'] for r in rows)
     if minimum < 0:
         raise ValueError('Negative thickness')
-    return dict(peak_m=peak, min_m=minimum, warning=peak > 8850 or minimum == 0,
-                zero_ma=[-r['t'] for r in rows if r['minimum'] == 0],
-                final=rows[-1], initial=rows[0])
+    result = dict(peak_m=peak, min_m=minimum, warning=peak > 8850 or minimum == 0,
+                  zero_ma=[-r['t'] for r in rows if r['minimum'] == 0],
+                  final=rows[-1], initial=rows[0])
+    transient = [r for r in rows if 'before_erosion' in r]
+    if transient:
+        extreme = max(transient, key=lambda r: r['before_erosion']['peak_m'])
+        result['before_erosion'] = dict(age_ma=-extreme['t'], **extreme['before_erosion'])
+    return result
 
 
 def coverage(rows):
@@ -200,17 +205,24 @@ def main():
     mode.add_argument('--out', type=Path)
     mode.add_argument('--report', type=Path)
     add_prior_flags(parser)
+    parser.add_argument('--checkpoints', nargs='+', type=int, default=[], metavar='MA',
+                        help='Save optional prescribed restarts at these ages (240 to 1 Ma)')
     parser.add_argument('--workers', type=int, default=5, help='Parallel reconstruction workers')
     args = parser.parse_args()
     if args.report:
-        if args.slabs or args.slabs_only:
-            parser.error('Cannot change the initial mantle in an existing report')
+        if args.slabs or args.slabs_only or args.checkpoints:
+            parser.error('Cannot change the mantle or save checkpoints in an existing report')
         compare(args.report)
         return
     root = args.out or OUTPUTS/datetime.now().strftime('earth-motion-%Y%m%d-%H%M%S-%f')
     if root.exists() or args.workers < 1:
         parser.error('Use a new output directory and at least one worker')
     py = [sys.executable, '-u', '-m']
+    from scripts.earth_forced import checkpoint_ages
+    try:
+        ages = checkpoint_ages(args.checkpoints)
+    except ValueError as exc:
+        parser.error(str(exc))
     options = ['--slabs', args.slabs] if args.slabs else []
     if args.slabs_only:
         options = ['--slabs-only', args.slabs_only]
@@ -220,7 +232,8 @@ def main():
         if free.poll():
             raise RuntimeError('Earth Start failed during initialization')
         subprocess.run([*py, 'scripts.earth_stages', root/'stages', '--workers', str(args.workers)], check=True)
-        subprocess.run([*py, 'scripts.earth_forced', root], check=True)
+        extra = ['--checkpoints', *map(str, ages)] if ages else []
+        subprocess.run([*py, 'scripts.earth_forced', root, *extra], check=True)
         if free.wait():
             raise RuntimeError('Free simulation failed')
     compare(root)

@@ -4,6 +4,8 @@ Plate rasters stay in their rotating material frames. Only boundary changes
 move columns between frames. No later Earth heights or ocean ages are used.
 """
 import argparse
+import copy
+import hashlib
 import json
 from pathlib import Path
 
@@ -13,7 +15,8 @@ from planet_grid.fields import equirect_nodes, nearest_nodes, rotation
 from planet_tectonics.graphops import fill_label_gaps
 from scripts.earth_history import reduce_grid
 from scripts.earth_replay import prescribe, restored, rotations
-from scripts.plate_origins import monitor
+from scripts.plate_origins import erosion_peak, monitor
+from scripts import plate_checkpoint
 
 COLUMNS = ('thick', 'sed', 'rock', 'cold', 'arc_load')
 STATE = ('cont', 'born', 'orog', 'therm', 'slab', 'under')
@@ -168,11 +171,83 @@ def drive(sim, hosts, folder, age):
     return host, dict(**stats, **moved)
 
 
-def run(root, folder, years=250):
+def checkpoint_ages(ages, years=250):
+    """A checkpoint is a departure state for the resolved, changing-topology stages."""
+    if len(set(ages)) != len(ages) or any(t < max(1, 250-years) or t > 240 for t in ages):
+        raise ValueError('Choose distinct checkpoint ages from 240 Ma to the last simulated age (minimum 1 Ma)')
+    return ages
+
+
+def _identity(root):
+    # Rebuilding the forcing requires the exact original initializers, including slab mode.
+    digest = hashlib.sha256()
+    names = ['initial.json', 'initial.npz', 'relief.npz']
+    if json.loads((root/'initial.json').read_text()).get('inherited_slabs'):
+        names.append('slabs.npz')
+    for name in names:
+        with (root/name).open('rb') as f:
+            digest.update(hashlib.file_digest(f, 'sha256').digest())
+    return 'earth-forced-v1-'+digest.hexdigest()
+
+
+def save_checkpoint(root, out, sim, hosts):
+    age = int(-sim.t)
+    checkpoint_ages([age])
+    state = copy.copy(sim)
+    state.host_keys = {key: plate.id for key, plate in hosts.items() if plate in sim.plates}
+    plate_checkpoint._write(state, out/f'restart-{age:03}.npz', _identity(root))
+
+
+def resume(root, age, folder='forced'):
+    """Recover a prescribed departure state. Verify against the source run before branching."""
+    checkpoint_ages([age])
+    sim, _ = restored(root, None, True)
+    plate_checkpoint._read(root/folder/f'restart-{age:03}.npz', sim.g.n, sim.seed, sim.p['threads'],
+                           _identity(root), sim)
+    if sim.t != -age:
+        raise ValueError('Checkpoint age differs')
+    by_id = {pl.id: pl for pl in sim.plates}
+    hosts = {key: by_id[i] for key, i in sim.host_keys.items()}
+    del sim.host_keys
+    return sim, hosts
+
+
+def verify(root, folder, age, until=0):
+    """Read-only verification of recorded fields and the per-step log, including host transitions."""
+    from scripts.earth_drift import AGES
+    from scripts.plate_origins import FIELDS
+    out = root/folder
+    if not 0 <= until < age:
+        raise ValueError('Verify at least one step through a younger age')
+    rows = [json.loads(line) for line in (out/'history.jsonl').read_text().splitlines()]
+    if len(rows) <= 250-until:
+        raise ValueError('Missing history through the requested age')
+    sim, hosts = resume(root, age, folder)
+    for t in range(age, until-1, -1):
+        stats = {}
+        if t < age:
+            hosts, stats = drive(sim, hosts, root/'stages', t+1)
+        state = sim.state()
+        row = dict(**monitor(sim, state), sea=float(state['sea_level_m']), **stats)
+        expected = rows[250-t]
+        if 'before_erosion' in expected:
+            row.update(erosion_peak(sim, state))
+        for key, value in row.items():
+            if value != expected[key]:
+                raise ValueError(f'Restart differs at {t} Ma on {key}')
+        if t in AGES:
+            with np.load(out/f'{t:03}.npz') as saved:
+                for key in FIELDS:
+                    np.testing.assert_array_equal(state[key], saved[key], err_msg=f'{t} Ma {key}')
+    print(f'Verified {age-until} prescribed steps from {age} through {until} Ma')
+
+
+def run(root, folder, years=250, checkpoints=()):
     from scripts.earth_drift import AGES
     from scripts.plate_origins import FIELDS
     if not 0 <= years <= 250 or not folder or Path(folder).name != folder or folder == '..':
         raise ValueError('Use 0 to 250 steps and a fresh subdirectory name')
+    checkpoint_ages(checkpoints, years)
     sim, meta = restored(root, None, True)
     out = root/folder
     out.mkdir(exist_ok=False)
@@ -191,11 +266,15 @@ def run(root, folder, years=250):
                 hosts, info = drive(sim, hosts, root/'stages', age+1)
             st = sim.state()
             row = dict(**monitor(sim, st), sea=float(st['sea_level_m']), **info)
+            if step:
+                row.update(erosion_peak(sim, st))
             print(json.dumps(row, allow_nan=False), file=log, flush=True)
             if age in AGES:
                 np.savez_compressed(out/f'{age:03d}.npz', **{k: st[k] for k in FIELDS}, time_myr=-age)
             if step <= 10:
                 np.save(out/f'prefix{step}.npy', reduce_grid(st['elevation_m'][idx], 4))
+            if age in checkpoints:
+                save_checkpoint(root, out, sim, hosts)
             print(age, row['plates'], round(row['peak']), round(row['volume_km3']/1e9, 3),
                   round(row.get('mismatch_pct', 0.), 2), flush=True)
 
@@ -205,5 +284,11 @@ if __name__ == '__main__':
     parser.add_argument('root', type=Path)
     parser.add_argument('--folder', default='forced')
     parser.add_argument('--years', type=int, default=250)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--checkpoints', nargs='+', type=int, default=[], metavar='MA')
+    mode.add_argument('--verify-from', type=int, metavar='MA', help='Read-only replay from this age to 250 minus --years')
     args = parser.parse_args()
-    run(args.root, args.folder, args.years)
+    if args.verify_from is not None:
+        verify(args.root, args.folder, args.verify_from, 250-args.years)
+    else:
+        run(args.root, args.folder, args.years, args.checkpoints)
