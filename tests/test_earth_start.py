@@ -219,7 +219,7 @@ def test_histogram_transfer_and_longitude_wrap():
 
 def test_inferred_crust_is_installed_in_material_without_surface_override(tmp_path):
     from planet_grid.sphere_graph import CubeSphere
-    from scripts.earth_relief import infer, install, restore, save
+    from scripts.earth_relief import continental_heights, infer, infer_aligned, install, restore, sample, save
     from scripts.historical_start import HistoricalSim
     # The n=32 fixture under-resolves flexure and the inversion diverges.
     g = CubeSphere(64)
@@ -228,11 +228,22 @@ def test_inferred_crust_is_installed_in_material_without_surface_override(tmp_pa
     sim = HistoricalSim(g, data, 0)
     before = sim.state()
     ref = np.tile([-4500., -3500., -3200., -2700., -2000., 100., 300., 900.], (4, 1))
+    with pytest.raises(ValueError, match='per node'):
+        infer_aligned(sim, ref)
+    with pytest.raises(ValueError, match='finite'):
+        infer_aligned(sim, np.full(g.size, np.nan))
     thick, fit = infer(sim, ref, spatial=True)
+    c = before['continental']
+    bare = sim.surface(sed=np.where(c, 0., sim.world['sed']))[0]
+    rank = np.argsort(np.lexsort((bare[c], sample(ref, g.xyz[c]))))
+    direct = np.full(g.size, np.nan)
+    direct[c] = continental_heights(rank, g.area[c], g.area.sum(), ref)
+    aligned, meta = infer_aligned(sim, direct)
+    np.testing.assert_array_equal(aligned, thick)
+    assert meta == fit
     for k, v in before.items():
         np.testing.assert_array_equal(sim.state()[k], v)
     install(sim, thick, fit['sea_m'])
-    c = before['continental']
     after = sim.state()
     water = np.maximum(-after['elevation_m'].astype(float), 0)@g.area/1e9
     assert water == pytest.approx(1.335e9, rel=1e-6)

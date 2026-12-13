@@ -253,3 +253,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [242_2026-12-12_pass-181.md](242_2026-12-12_pass-181.md) | Pass 181 (12 Dec). Compared collision and boundary checks on the initial crust mask. Followed prescribed motion through 210 Ma and traced excessive peaks. |
 | [243_2026-12-12_pass-182.md](243_2026-12-12_pass-182.md) | Pass 182 (12 Dec). Traced the 221 Ma ridge through plate transfers. Requiring a dry connection on the same plate removes the ridge but misses later marine lowlands. |
 | [244_2026-12-12_pass-183.md](244_2026-12-12_pass-183.md) | Pass 183 (12 Dec). Traced high terrain and drowned lowlands through moving crust. Tested the imprint of the initial mantle field with paired future draws. |
+| [245_2026-12-12_pass-184.md](245_2026-12-12_pass-184.md) | Pass 184 (12 Dec). Tested Earth Start against modern seismic crust. Similar elevations hide different mountain roots. |

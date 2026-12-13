@@ -168,15 +168,18 @@ def sample(reference, xyz):
     return (1-u)*row(i)+u*row(np.minimum(i+1, n-1))
 
 
-def infer(sim, reference, *, drainage=False, spatial=False):
-    """Solve the reference physics on untouched initial columns. Return material and diagnostics."""
+def _reference_columns(sim):
     g, w, p = sim.g, sim.world, sim.p
-    c = w['cont']
-    a = g.area[c]
-    original = w['thick']
     if (sim.t != -250 or not p['thinning_local_isostasy'] or p['thickening_local_isostasy']
             or p['water_load_rule'] != 'displaced' or p['water_volume_km3'] is None):
         raise ValueError('Expected the initial Earth Start reference physics')
+    return w['cont'], g.area[w['cont']]
+
+
+def infer(sim, reference, *, drainage=False, spatial=False):
+    """Solve the reference physics on untouched initial columns. Return material and diagnostics."""
+    g, w = sim.g, sim.world
+    c, a = _reference_columns(sim)
     bare = sim.surface(sed=np.where(c, 0., w['sed']))[0]
     rank = bare[c]
     if drainage:
@@ -185,6 +188,19 @@ def infer(sim, reference, *, drainage=False, spatial=False):
     if spatial:
         rank = np.argsort(np.lexsort((rank, sample(reference, g.xyz[c]))))
     goal = continental_heights(rank, a, g.area.sum(), reference)
+    return _solve(sim, c, a, goal)
+
+
+def infer_aligned(sim, elevation_m):
+    """Use native node heights when the mask and topography share a frame (modern control)."""
+    c, a = _reference_columns(sim)
+    if elevation_m.shape != c.shape or not np.isfinite(elevation_m[c]).all():
+        raise ValueError('Expected one height per node, finite on continental crust')
+    return _solve(sim, c, a, elevation_m[c])
+
+
+def _solve(sim, c, a, goal):
+    p, original = sim.p, sim.world['thick']
     thick = original.copy()
     initial = sim.sea_level
     try:

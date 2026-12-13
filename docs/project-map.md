@@ -626,3 +626,9 @@ uses inherited slabs and the ensemble mean of the unknown random background at 2
 The saved `mean_start` flag distinguishes this from `--slabs-only`, which omits all future
 background. Run `read.py attached 210` under `outputs/planet-calibration/precheck-p183-relief/`
 after its `history.py` to repeat surface comparisons on one saved state.
+
+Pass 184 (12 Dec, [journal 245](planet-layer/journal/245_2026-12-12_pass-184.md)).
+`scripts.earth_relief.infer_aligned` shares the historical solver and accepts native grid
+heights where the reference and material are in the same frame. Modern static comparison
+under `outputs/planet-calibration/precheck-p184-modern/` uses `predict.py` and `columns.py`
+before `score.py`, `maps.py` and `matched.py`. Reuses the pass 122 Moho cache. No sweep needed.

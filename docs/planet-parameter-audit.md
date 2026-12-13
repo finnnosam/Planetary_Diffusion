@@ -337,3 +337,11 @@ share, initial sediment and thermal state, hotspots, later draws and existing in
 are unchanged. Background variance is reduced until 210 Ma. The paired 40 Myr test missed
 its lowland and endpoint targets. No new fitted value or physical default.
 [Results](planet-layer/journal/244_2026-12-12_pass-183.md).
+
+### Pass 184 · Modern Earth Start comparison
+
+The aligned control uses measured native elevations in the existing thickness solver.
+The experimental ocean estimate limits degree 1–30 mean square to the existing measured
+air-loaded power divided by 4π. The 100 iterations, half-coverage masks, 10° paired blocks
+and 10 m height check are diagnostic only. No parameter, water or historical default changed.
+[Results](planet-layer/journal/245_2026-12-12_pass-184.md).
