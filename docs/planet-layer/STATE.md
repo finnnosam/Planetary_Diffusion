@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**13 Dec 2026, pass 201.** [The full prescribed transfer trial](journal/262_2026-12-13_pass-201.md).
+**13 Dec 2026, pass 202.** [The high after a free merger](journal/263_2026-12-13_pass-202.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
@@ -18,8 +18,8 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 - Changing mantle support floods more interior but improves late median accuracy. Earth Motion accepts `--checkpoints 130 51`.
 - Keep water fixed. Connected coasts avoid the 221 Ma ridge. Fitting the random mantle field leaves a crustal imprint. `--slabs-mean-start` loses lowlands.
 - Modern ocean residuals worsen inferred crust. Mapped thermal thickness recovers the sign of a highland contrast, with uncertain overall benefit.
-- Less erosion with the proposed prescribed transfers, but the land-median criterion failed on all four readings.
-- [Next experiment after pass 201](follow-up-201.md) — check the role of exposed stacking in the independent free Earth warning.
+- Merger sharing passed a 40 Myr test. Only 32 of 838 extreme pre-cut steps immediately followed a new merger.
+- [Next experiment after pass 202](follow-up-202.md) — check whether the saved maps are sufficient for the existing height limit.
 - `Branch Preview.cmd` has a verified 40 Ma cache `preview-20261213-135605-039548`. Verify identity before borrowing.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 

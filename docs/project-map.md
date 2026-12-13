@@ -741,3 +741,9 @@ Pass 201 (13 Dec, [journal 262](planet-layer/journal/262_2026-12-13_pass-201.md)
 error (`rounded.py`) and time windows (`limits.py`). Use `full.py` on
 the historical control and experimental replay, then `assess.py ROOT --build`
 for a separate, labelled `comparison-rounded` atlas and peak chart.
+
+Pass 202 (13 Dec, [journal 263](planet-layer/journal/263_2026-12-13_pass-202.md)).
+`outputs/planet-calibration/precheck-p202-free-merge/` contains the
+paired free Earth example (`paired.py`), `incidence.py` for the
+frozen development mergers, `continue_merge.py` to test the
+40 Myr trajectories and `timing.py` to count exposures over 250 Myr.

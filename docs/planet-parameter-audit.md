@@ -442,3 +442,8 @@ Keep `merge_weld='shares'` and the original hidden carry. The proposed dual grap
 
 The precision test bounds each stored column by the nearest float32 value. The transport trial does not change defaults. A 20% median improvement relative to free Earth remains necessary for the atlas test.
 [Results](planet-layer/journal/262_2026-12-13_pass-201.md).
+
+### Pass 202 · The high after a free merger
+
+The ordinary free merger remains in use. Tests shared the exposed contributions on both continental grids while leaving hidden transfers alone. They add no parameter to the production model.
+[Results](planet-layer/journal/263_2026-12-13_pass-202.md).
