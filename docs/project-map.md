@@ -651,3 +651,7 @@ polygons from trench statistics. `paths.py` reconstructs the regional columns,
 `repair.py` repeats the affected pass 186 calculations with cleaned trenches.
 `diagnose.py` separates errors along and across the margin. `maps187.py` draws
 `outputs/earth-slabs-187/coverage.png` at modern material positions.
+
+Pass 188 (12 Dec, [journal 249](planet-layer/journal/249_2026-12-12_pass-188.md)).
+`outputs/planet-calibration/precheck-p188-depth/` samples the pinned USGS Slab2 grids.
+Run `depths.py` and `overlap.py` on pass 187 paths. `depths.surface` also reads Central America.

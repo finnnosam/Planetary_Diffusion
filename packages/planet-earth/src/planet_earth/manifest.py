@@ -14,6 +14,14 @@ from planet_grid.paths import DATA
 CHECKSUMS = Path(__file__).with_name('data_checksums.json')
 
 DATASETS = [
+    {'key': 'slab2', 'name': 'Slab2 (Hayes 2018, USGS), South America and Central America',
+     'files': [f'Slab2/{region}_slab2_{field}_{date}.grd'
+               for region, date in [('sam', '02.23.18'), ('cam', '02.24.18')]
+               for field in ('dep', 'dip', 'unc')],
+     'source': 'https://doi.org/10.5066/F7PV6JNV', 'doi': '10.5066/F7PV6JNV',
+     'note': 'ScienceBase items 5aa41473e4b0b1c392eaaf2d and 5aa31127e4b0b1c392ea3e68. '
+             'Original 2018 slab surface, negative depth in km, dip in degrees and depth uncertainty in km.',
+     'used_by': 'Modern slab profile and transfer tests (pass 188 onward)'},
     {'key': 'navdat', 'name': 'North American Volcanic and Intrusive Rock Database (NAVDAT, 27 Nov 2007 snapshot)',
      'files': ['NAVDAT/MajorElementsAsReported_11-27-2007.zip'],
      'source': 'https://www.navdat.org/datafiles',

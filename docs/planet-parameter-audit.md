@@ -372,3 +372,8 @@ proxies. The 100 km distance bands for displacement, 1 Myr event tolerance
 and 1° latitude check are diagnostic choices. The prediction failed the
 transfer test. No physical setting changed.
 [Results](planet-layer/journal/248_2026-12-12_pass-187.md).
+
+### Pass 188 · Modern slab depth and dip
+
+Use 25 km distance bands and the existing outer arc distance of 270 km for the inland comparison. The mapped 90th percentiles describe overlap only. No setting changed.
+[Results](planet-layer/journal/249_2026-12-12_pass-188.md).
