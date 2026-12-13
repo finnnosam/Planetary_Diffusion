@@ -427,3 +427,8 @@ The direct-transfer probes keep the ordinary radius and eligibility test. Expose
 
 A band must supply the existing 10 km breakup thickness times the actual receiving area to make a new continental site. Sum the fronts on one site. Recompute any withdrawal that would use the donor reserve with the remaining material. Cancel the advance and its thermal change if funding fails. Older runs missing `backarc_strip` mean `any`. A conservative weld with no continental reader uses the existing area conversion at the rotated location. Old prescribed checkpoints retain the former behaviour. No fitted number or water change.
 [Results](planet-layer/journal/259_2026-12-13_pass-198.md).
+
+### Pass 199 · Arrival area at a plate merger
+
+Restrict the arriving area to one cell per receiving cell when possible. Saturated components share excess in proportion to area. Existing host crust stays in place. Rejected on the paired historical events. No generator change.
+[Results](planet-layer/journal/260_2026-12-13_pass-199.md).

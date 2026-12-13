@@ -723,3 +723,9 @@ and `close.py` for the 3 Ma transfer. `close.py full` checks the corrected
 Earth pair against both the earlier runs and an independent restart.
 `stage_budget.py` verifies all 240 prescribed steps against pre-transfer
 inventories. `Branch Preview.cmd build` uses the selected reserve reference.
+
+Pass 199 (13 Dec, [journal 260](planet-layer/journal/260_2026-12-13_pass-199.md)).
+`outputs/planet-calibration/precheck-p199-recipient/capacity.py` applies
+an area constraint on the destination graph. Use `examples.py`, then
+`events.py ROOT complete selected` and `footprint.py ROOT complete` for the
+retirement diagnostics, including the extra hidden layer.
