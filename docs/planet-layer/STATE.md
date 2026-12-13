@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**12 Dec 2026, pass 184.** [What matching modern topography conceals](journal/245_2026-12-12_pass-184.md).
+**12 Dec 2026, pass 185.** [What plate history recovers](journal/246_2026-12-12_pass-185.md).
 [Fast previews](previews.md) and the [separate follow-up list](follow-up-164.md).
 See [gotchas](gotchas.md). Earlier lists below are preserved as of 9 Dec.
 
@@ -21,7 +21,7 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - Changing mantle support floods more interior but improves late median accuracy. Earth Motion accepts `--checkpoints 130 51`.
 - Keep water fixed. Connected coasts avoid the 221 Ma ridge. Fitting the random mantle field leaves a crustal imprint. `--slabs-mean-start` loses lowlands.
 - Modern ocean residuals worsen inferred crust. Mapped thermal thickness recovers the sign of a highland contrast, with uncertain overall benefit.
-- Next test reconstructed deformation history against modern thermal maps and seismic crust at matched elevations before another 250 Ma inversion.
+- Reconstructed strain helps but leaves the western US thermal layer too thick. Next check past arc exposure and thermal resets against both Americas.
 - `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 

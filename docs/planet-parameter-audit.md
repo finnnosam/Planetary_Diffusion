@@ -345,3 +345,12 @@ The experimental ocean estimate limits degree 1–30 mean square to the existing
 air-loaded power divided by 4π. The 100 iterations, half-coverage masks, 10° paired blocks
 and 10 m height check are diagnostic only. No parameter, water or historical default changed.
 [Results](planet-layer/journal/245_2026-12-12_pass-184.md).
+
+### Pass 185 · Thermal history test
+
+Replay the reconstructed log thickness change in 1 Myr increments using the existing
+thermal age law. A 1e-10 tolerance separates numerical noise from deformation. The
+longitude control shifts whole histories halfway around occupied points per degree
+of latitude. The second read uses 20 midpoint ranks of the existing distance prior.
+Heat flow is a diagnostic only. No physical setting changed.
+[Results](planet-layer/journal/246_2026-12-12_pass-185.md).

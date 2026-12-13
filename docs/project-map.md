@@ -632,3 +632,9 @@ Pass 184 (12 Dec, [journal 245](planet-layer/journal/245_2026-12-12_pass-184.md)
 heights where the reference and material are in the same frame. Modern static comparison
 under `outputs/planet-calibration/precheck-p184-modern/` uses `predict.py` and `columns.py`
 before `score.py`, `maps.py` and `matched.py`. Reuses the pass 122 Moho cache. No sweep needed.
+
+Pass 185 (12 Dec, [journal 246](planet-layer/journal/246_2026-12-12_pass-185.md)).
+`planet_earth.heat_flow` reads IHFC release 2024 v2026.03, grouping onshore parent
+measurements into one-degree medians. The modern deformation experiment under
+`outputs/planet-calibration/precheck-p185-history/` uses the pass 184 references.
+Run `track_columns.py`, `forward.py` and `measure.py` before the sensitivity scripts.

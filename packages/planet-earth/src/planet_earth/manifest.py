@@ -14,6 +14,11 @@ from planet_grid.paths import DATA
 CHECKSUMS = Path(__file__).with_name('data_checksums.json')
 
 DATASETS = [
+    {'key': 'ihfc', 'name': 'Global Heat Flow Database, release 2024, version 2026.03 (IHFC, CC BY 4.0)',
+     'files': ['IHFC/GHFBD-R2024_v.2026-03.zip'],
+     'source': 'https://datapub.gfz-potsdam.de/download/10.5880.FIDGEO.2024.014-VEueRf/GHFBD-R2024_v.2026-03.zip',
+     'doi': '10.5880/fidgeo.2024.014',
+     'used_by': 'Modern continental heat flow versus thermal lithosphere geography (pass 185)'},
     {'key': 'etopo', 'name': 'ETOPO 2022 global relief model, 30 arc-second surface elevation (NOAA NCEI)',
      'files': ['etopo_2022_30s_surface.tif'],
      'source': 'https://www.ncei.noaa.gov/products/etopo-global-relief-model', 'doi': '10.25921/fd45-gt74',

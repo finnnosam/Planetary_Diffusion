@@ -13,7 +13,7 @@ PRIMARY = ('usgs_na', 'usgs_au', 'sam_pts')
 ARMS = ('prior', 'rank', 'random', 'zero', 'ocean', 'rotated', 'thermal', 'sediment', 'both')
 
 
-def matches(g, pred, obs):
+def matches(g, pred, obs, arms=ARMS):
     cells = crust1_cell(g)
     for name in (*PRIMARY, 'grad_eu', 'alps_rf', 'china_pts', 'ausmoho_pts', 'sam_grid'):
         station = name.endswith(('_pts', '_rf'))
@@ -33,7 +33,7 @@ def matches(g, pred, obs):
         lat = 89.5-ids//360
         group = dict(cell=ids, block=(ids//360//10)*36+ids%360//10,
                      weight=np.cos(np.radians(lat)) if station else total, z=mean(pred['z']),
-                     **{arm: mean(pred[arm]) for arm in ARMS})
+                     **{arm: mean(pred[arm]) for arm in arms})
         yield name, dict(group, h=mean(h))
         if name == 'sam_pts':
             yield name+'_local', dict(group, h=mean(h+(pred['z']-obs['sam_pts_elev'])/1000))
