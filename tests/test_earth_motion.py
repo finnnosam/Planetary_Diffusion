@@ -159,6 +159,29 @@ def test_support_score_does_not_reuse_early_maps():
     assert result['inherited']['land_pct'] == 5
 
 
+def test_motion_launcher_passes_collision_check_only_to_fresh_starts(tmp_path, monkeypatch):
+    import sys
+    from scripts import earth_motion
+
+    captured = []
+
+    def capture(args):
+        captured.extend(args)
+        raise RuntimeError('Stopped before simulation')
+
+    monkeypatch.setattr(earth_motion.subprocess, 'Popen', capture)
+    for flag in ('--report', '--out'):
+        monkeypatch.setattr(sys, 'argv', ['earth_motion', flag, str(tmp_path/'new'), '--reconcile-coasts', 'motion'])
+        if flag == '--report':
+            with pytest.raises(SystemExit):
+                earth_motion.main()
+        else:
+            with pytest.raises(RuntimeError, match='Stopped before simulation'):
+                earth_motion.main()
+    assert 'scripts.earth_start' in captured
+    assert captured[-2:] == ['--reconcile-coasts', 'motion']
+
+
 def test_slab_only_requires_fresh_inherited_start():
     from scripts.earth_start import main
     from scripts.historical_start import historical

@@ -8,7 +8,7 @@ from planet_grid.fields import equirect_nodes, nearest_nodes
 from planet_reviews.atlas_terrain import grid, readings, reduce_grid
 from scripts.earth_drift import points, stage
 from scripts.earth_history import COLORS, code, projection, read_earth, turnover
-from scripts.earth_relief import restore
+from scripts.earth_relief import coast_label, restore
 from scripts import earth_lowlands
 from scripts.historical_start import Driven, HistoricalSim, historical, reconstruction
 from scripts.plate_origins import monitor
@@ -134,7 +134,7 @@ def poster(out):
     fig = plt.figure(figsize=(15, 10), facecolor='#f7f5ee')
     title = 'The first ten million years'
     if data.get('coast_fit'):
-        title += '   /   Experimental coastlines'
+        title += '   /   '+coast_label(data['coast_fit'])
     fig.text(.035, .942, title, color=ink, fontsize=23, weight='bold')
     fig.text(.035, .904, 'Both simulations start with the same crust. Only the right column follows reconstructed rotations after the first step.',
              color=ink, fontsize=13)

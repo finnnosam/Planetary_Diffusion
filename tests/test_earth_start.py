@@ -81,8 +81,40 @@ def test_launcher_keeps_historical_start_settings():
     with pytest.raises(SystemExit):
         earth_start.main(['--from-run', 'dummy', '--arm', 'te_m=20000'])
     for mode in (['--from-run', 'dummy'], ['--independent']):
-        with pytest.raises(SystemExit):
-            earth_start.main([*mode, '--reconcile-coasts'])
+        for flag in (['--reconcile-coasts'], ['--reconcile-coasts', 'motion']):
+            with pytest.raises(SystemExit):
+                earth_start.main([*mode, *flag])
+
+
+def test_motion_screen_uses_both_plate_frames_and_the_whole_window():
+    from planet_grid.sphere_graph import CubeSphere
+    from planet_grid.fields import nearest_nodes
+    from scripts.earth_relief import collision_risk
+    g = CubeSphere(24)
+    i = nearest_nodes(g, np.array([[1., 0., 0.]]))[0]
+    # A quarter-turn maps i onto j exactly, including any off-axis grid offset.
+    j = nearest_nodes(g, g.xyz[[i]]@np.array([[0., 1., 0.], [-1., 0., 0.], [0., 0., 1.]]))[0]
+    owner = np.zeros(g.size, int)
+    owner[j] = 1
+    c = np.zeros(g.size, bool)
+    c[j] = True
+    z = np.full(g.size, -2000.)
+    z[i] = 100.
+    # Meets the other plate in step six. The centres are separated again by step ten.
+    spin = np.array([0., 0., np.pi/12*g.radius/1e4])
+
+    def check(a, b):
+        return np.flatnonzero(collision_risk(g, owner, [a*spin, b*spin], c, z)).tolist()
+
+    assert check(1, 0) == check(0, -1) == check(.5, -.5) == [i]
+    assert check(-1, 0) == check(1, 1) == check(0, 0) == []
+    c[j] = False
+    z[j] = 300.
+    assert check(1, 0) == [i]
+    z[j] = z[i]
+    assert check(1, 0) == [j]
+    with pytest.raises(ValueError, match='Euler'):
+        check(np.nan, 0)
 
 
 def test_exchange_preserves_area_and_uses_nearest_surviving_ocean_age():
@@ -97,6 +129,9 @@ def test_exchange_preserves_area_and_uses_nearest_surviving_ocean_age():
     before = ages.copy()
     z = np.tile([-2000., 500., -4000., -300., 100., -3500.], (3, 1))
     updated, info = reconcile_coasts(g, ages, z)
+    kept, empty = reconcile_coasts(g, ages, z, protect=idx == 1)
+    np.testing.assert_array_equal(kept, before)
+    assert empty['added_km2'] == empty['removed_km2'] == 0
     np.testing.assert_array_equal(ages, before)
     np.testing.assert_array_equal(updated, [25., np.nan, 25., np.nan, np.nan, 70.])
     assert info['added_km2'] == info['removed_km2'] == 1.
@@ -114,7 +149,12 @@ def test_exchange_preserves_area_and_uses_nearest_surviving_ocean_age():
 def test_full_launcher_wires_the_central_history(tmp_path, monkeypatch):
     sim = type('MockSim', (), {'state': lambda self: {}})()
     calls = []
-    monkeypatch.setattr(earth_start, 'prepare', lambda path, coast_reference: calls.append((path, coast_reference)))
+
+    def prepare(path, coast_reference, screen_motion):
+        assert not screen_motion
+        calls.append((path, coast_reference))
+
+    monkeypatch.setattr(earth_start, 'prepare', prepare)
     monkeypatch.setattr(earth_start, 'historical', lambda path, k, params: (sim, dict(perturbation=k)))
     monkeypatch.setattr(earth_start, 'monitor', lambda *args: {})
     monkeypatch.setattr(earth_start, 'record', lambda *args, **kw: calls.append(args))
@@ -204,7 +244,8 @@ def test_prescribed_velocity_and_topology_guard():
         prescribe(sim, rotations)
 
 
-def test_experimental_surface_cannot_recalibrate_its_own_initial_crust(tmp_path, monkeypatch):
+@pytest.mark.parametrize('option', [[], ['full'], ['motion']])
+def test_experimental_surface_cannot_recalibrate_its_own_initial_crust(tmp_path, monkeypatch, option):
     from types import SimpleNamespace
     calls = []
 
@@ -213,7 +254,9 @@ def test_experimental_surface_cannot_recalibrate_its_own_initial_crust(tmp_path,
         return SimpleNamespace(state=lambda: {'elevation_m': np.array([0.])}), {}
 
     monkeypatch.setattr(earth_start, 'historical', historical)
-    def prepare(path, coast_reference):
+
+    def prepare(path, coast_reference, screen_motion):
+        assert screen_motion == (option == ['motion'])
         calls.append(coast_reference)
         return dict(discarded_ocean_pct=2.)
 
@@ -225,7 +268,8 @@ def test_experimental_surface_cannot_recalibrate_its_own_initial_crust(tmp_path,
     monkeypatch.setattr(earth_start, 'CubeSphere', lambda n: n)
     monkeypatch.setattr(earth_start, 'equirect_nodes', lambda g, h: (g, h))
     monkeypatch.setattr(earth_start, 'report', lambda *args: None)
-    earth_start.main(['--out', str(tmp_path/'test'), '--arm', 'te_m=20000', '--initial-only', '--reconcile-coasts'])
+    earth_start.main(['--out', str(tmp_path/'test'), '--arm', 'te_m=20000', '--initial-only',
+                      '--reconcile-coasts', *option])
     assert calls == [250, None, {'te_m': 20000}, 250]
     info = json.loads((tmp_path/'test'/'initial.json').read_text())
     assert info['coast_fit'] == dict(discarded_ocean_pct=2.)

@@ -599,3 +599,12 @@ writes `free-lowlands.npz` and `prescribed-lowlands.npz` with native raw and mar
 entry in `replay.json` reports areas and paired medians. Use `tests/test_earth_lowlands.py`
 for the path and reporting checks. `outputs/planet-calibration/precheck-p180-lowlands/`
 contains the height, sea, overlap and mantle diagnostics.
+
+Pass 181 (12 Dec, [journal 242](planet-layer/journal/242_2026-12-12_pass-181.md)).
+`Earth Start.cmd --replay --reconcile-coasts motion` uses the 250 Ma plate geometry and initial
+Euler vectors to exclude new continental sites projected to collide. Add
+`--slabs outputs/earth-history-173/prehistory/slabs.npz` for the inherited version tested here.
+`Earth Motion.cmd` accepts the same coast option. The bare flag or explicit `full` still runs
+the pass 179 experiment. Neither option is on by default. Both experimental masks produced
+excessive peaks in longer prescribed tests. See `scripts/earth_relief.py`, `scripts/historical_start.py`
+and `outputs/planet-calibration/precheck-p181-coasts/` for the implementation and diagnostics.

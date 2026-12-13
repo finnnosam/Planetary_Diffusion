@@ -309,3 +309,13 @@ tracks starting continental land above zero and at most 200 m high. Heights use 
 state precision. A plate or crust mismatch at any one-Myr read ends the path. Area weights
 refer to the initial grid. The 300 km interior and boundary bands and two future mantle
 redraws are diagnostics. [Results](planet-layer/journal/241_2026-12-12_pass-180.md).
+
+### Pass 181 · Coastline collision check
+
+No solver or water inventory change. Optional `--reconcile-coasts motion` projects candidate
+continental additions with the 250–249 Ma Euler vectors held constant at one Myr intervals
+over the ten Myr Earth Start replay. Keep the dated ocean age if another original continent or
+higher proposed site is encountered. Break elevation ties by lower plate index. The exchange
+budget is global. Reversing velocities, excluding the same area by boundary distance and
+balancing crust by plate are probe controls only. The 40 Myr check found peaks over 8850 m.
+[Results](planet-layer/journal/242_2026-12-12_pass-181.md).

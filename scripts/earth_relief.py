@@ -9,13 +9,63 @@ import json
 
 import numpy as np
 
+from planet_grid.fields import nearest_nodes, rotation
 from planet_landscape.graph_landscape import distance_to, priority_flood
 from planet_reviews.atlas_terrain import weights
 from planet_tectonics.crust_kernels import quantile_map
 from planet_tectonics.graphops import nearest_label
 
 
-def reconcile_coasts(g, ages, reference, margin=np.inf):
+def add_coast_flag(parser):
+    parser.add_argument('--reconcile-coasts', nargs='?', const='full', choices=('full', 'motion'),
+                        help='Experimental. Exchange crust using 250 Ma relief. Use motion to screen '
+                             'for collisions projected from the initial plate velocities.')
+
+
+def coast_label(fit):
+    if not fit:
+        return 'Original coasts'
+    return 'Coasts with collision check' if fit.get('method') == 'motion' else 'Experimental coasts'
+
+
+def collision_risk(g, owner, velocity, continental, z):
+    """Flag additions that compete for ground under the initial Euler vectors.
+
+    Track original centres through the ten one-Myr replay steps. In another
+    plate's frame, original continents take priority, then higher dry sites.
+    All comparisons use the initial masks, independent of traversal order.
+    """
+    if (z.shape != (g.size,) or not np.isfinite(z).all()
+            or continental.shape != z.shape or continental.dtype != bool):
+        raise ValueError('Expected continental mask and sampled relief on the native grid')
+    velocity = np.asarray(velocity, dtype=float)
+    if (owner.shape != (g.size,) or owner.dtype.kind not in 'iu' or velocity.ndim != 2
+            or velocity.shape[1] != 3 or not np.isfinite(velocity).all()
+            or owner.min() < 0 or owner.max() >= len(velocity)):
+        raise ValueError('Expected initial plate indices and finite Euler vectors')
+    sites = np.flatnonzero(~continental & (z > 0))
+    risk = np.zeros(g.size, bool)
+    if not sites.size:
+        return risk
+    speed = np.linalg.norm(velocity, axis=1)
+    plate = owner[sites]
+    moved = np.empty((len(sites), 3))
+    for step in range(1, 11):
+        # cm/yr to radians over the interval. Row vectors rotate by Q.T.
+        q = [rotation(v, s*step*1e4/g.radius) if s else np.eye(3)
+             for v, s in zip(velocity, speed, strict=True)]
+        for k, matrix in enumerate(q):
+            own = plate == k
+            moved[own] = g.xyz[sites[own]]@matrix.T
+        for k, matrix in enumerate(q):
+            other = nearest_nodes(g, moved@matrix)
+            competing = (plate != k) & (owner[other] == k)
+            higher = (z[other] > z[sites]) | ((z[other] == z[sites]) & (k < plate))
+            risk[sites] |= competing & (continental[other] | higher)
+    return risk
+
+
+def reconcile_coasts(g, ages, reference, margin=np.inf, *, protect=None):
     """Exchange equal areas of conflicting crust before constructing the plates.
 
     A dry reconstruction over dated ocean is a hypothesis about continental
@@ -28,6 +78,10 @@ def reconcile_coasts(g, ages, reference, margin=np.inf):
     z = sample(reference, g.xyz)
     c = np.isnan(ages)
     added = ~c & (z > 0)
+    if protect is not None:
+        if protect.shape != ages.shape or protect.dtype != bool:
+            raise ValueError('Expected a boolean protection mask on the native grid')
+        added &= ~protect
     if np.isfinite(margin):
         added &= distance_to(c, g.nbr, g.dist, margin) <= margin
     sources = np.where(~c & ~added, np.arange(g.size), -1)

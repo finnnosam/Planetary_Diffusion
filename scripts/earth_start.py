@@ -16,7 +16,7 @@ from scripts.earth_drift import AGES, earth_stages, model_stage, points
 from scripts.earth_history import COLORS, code, encode, model_maps, projection, read_earth, statistics, viewer
 from scripts.earth_mantle import add_prior_flags
 from scripts.historical_start import historical, prepare
-from scripts.earth_relief import infer, install, save
+from scripts.earth_relief import add_coast_flag, coast_label, infer, install, save
 from scripts.origin_report import motion_summary
 from scripts.plate_origins import monitor, record
 from scripts.preview_plates import overrides
@@ -118,7 +118,7 @@ def poster(out, earth, model, row, conditioned=False, coast_fit=None):
     source = ('PALEOMAP at 250 Ma informs the initial crust. Later maps are independent checks.'
               if conditioned else 'The simulator generates heights independently.')
     if coast_fit:
-        source = f"Experimental crust mask replaces {coast_fit['discarded_ocean_pct']:.2f}% of dated ocean with continent."
+        source = f"{coast_label(coast_fit)} replace {coast_fit['discarded_ocean_pct']:.2f}% of dated ocean with continent."
     label(.04, .07, 'Enclosed water excludes the largest connected ocean. '+source, 10)
     label(.04, .033, 'Scotese & Wright (2018) PALEOMAP, regridded and coloured under CC BY 4.0    /    '
           'Initial plates and ocean ages from Müller et al. (2019)', 10)
@@ -166,7 +166,9 @@ def report(out, arm, index, first=None):
             profiles[name] = [row['1'][name]['raw'] for row in rows]
             data[name] = dict(motion=motion_summary(motion[name]), stages=motion[name], turnover=stats[name])
             print(name, 'mean motion (km per 10 Myr)', round(data[name]['motion']['motion'], 1))
-        label = 'Earth Start · experimental coasts' if info.get('coast_fit') else 'Earth Start'
+        label = 'Earth Start'
+        if info.get('coast_fit'):
+            label += ' · '+coast_label(info['coast_fit'])
         viewer(out, motion, stats, grids, {'Earth': 'Reconstructed Earth', 'model': label},
                'model', {'Central': ['model']}, profiles=profiles, conditioned=conditioned)
     (out/'terrain.json').write_text(json.dumps(data, indent=2, allow_nan=False))
@@ -179,8 +181,7 @@ def main(argv=None):
     mode.add_argument('--replay', action='store_true', help='Pair free and prescribed rotations from 250 to 240 Ma')
     mode.add_argument('--from-run', type=Path, help='Report an existing Earth Start or Plate Origins folder')
     parser.add_argument('--independent', action='store_true', help='Use the original start without PALEOMAP heights')
-    parser.add_argument('--reconcile-coasts', action='store_true',
-                        help='Experimental. Exchange initial continental and ocean areas using 250 Ma relief')
+    add_coast_flag(parser)
     add_prior_flags(parser)
     parser.add_argument('--out', type=Path, help='New output directory')
     parser.add_argument('--arm', type=parameters, help='Comma-separated parameter changes, e.g. water_load_rule=column')
@@ -205,7 +206,8 @@ def main(argv=None):
             kwargs['slabs'] = shutil.copyfile(prior, out/'slabs.npz')
             kwargs['slabs_only'] = args.slabs_only is not None
         reference = None if args.independent else read_earth(250)
-        coast_fit = prepare(out/'initial.npz', coast_reference=reference if args.reconcile_coasts else None)
+        coast_fit = prepare(out/'initial.npz', coast_reference=reference if args.reconcile_coasts else None,
+                            screen_motion=args.reconcile_coasts == 'motion')
         # Infer once on reference physics. An experimental arm must never
         # adjust the starting thickness to hide its own surface response.
         sim, meta = historical(out/'initial.npz', 0, args.arm if args.independent else None, **kwargs)

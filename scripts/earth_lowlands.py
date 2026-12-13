@@ -7,6 +7,7 @@ from planet_grid.fields import equirect_nodes, nearest_nodes
 from planet_grid.sphere_graph import CubeSphere
 from planet_reviews.geography import marine_surface, wmedian
 from scripts.earth_history import projection
+from scripts.earth_relief import coast_label
 
 
 def low(z):
@@ -83,7 +84,7 @@ def poster(out):
         fig.text(x, y, text, color=ink, va='center', ha=align, size=size, weight='bold' if bold else 'normal')
 
     label(.035, .945, 'Where did the lowlands go?', 23, True, 'left')
-    coast = 'Experimental coasts' if initial.get('coast_fit') else 'Original coasts'
+    coast = coast_label(initial.get('coast_fit'))
     slabs = 'Inherited slabs' if initial.get('inherited_slabs') else 'No inherited slabs'
     if initial.get('slabs_only'):
         slabs = 'Slabs only'

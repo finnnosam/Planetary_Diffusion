@@ -17,6 +17,7 @@ from planet_reviews.atlas_terrain import readings, reduce_grid
 from scripts.earth_drift import AGES, snapshot
 from scripts.earth_history import COLORS, LINK, code, encode, model_maps, projection, read_earth, statistics
 from scripts.earth_mantle import add_prior_flags
+from scripts.earth_relief import add_coast_flag
 from scripts.plate_origins import FIELDS
 
 LABELS = ('Reconstructed Earth', 'Free motion', 'Prescribed motion')
@@ -211,8 +212,7 @@ def main():
     parser.add_argument('--checkpoints', nargs='+', type=int, default=[], metavar='MA',
                         help='Save optional prescribed restarts at these ages (240 to 1 Ma)')
     parser.add_argument('--workers', type=int, default=5, help='Parallel reconstruction workers')
-    parser.add_argument('--reconcile-coasts', action='store_true',
-                        help='Experimental. Exchange initial continental and ocean areas using 250 Ma relief')
+    add_coast_flag(parser)
     parser.add_argument('--separate-grids', action='store_true',
                         help='Experimental. Keep extra material grids on retirement in the prescribed run')
     args = parser.parse_args()
@@ -234,7 +234,7 @@ def main():
     if args.slabs_only:
         options = ['--slabs-only', args.slabs_only]
     if args.reconcile_coasts:
-        options.append('--reconcile-coasts')
+        options.extend(['--reconcile-coasts', args.reconcile_coasts])
     with subprocess.Popen([*py, 'scripts.earth_start', '--out', root, *options]) as free:
         while free.poll() is None and not (root/'initial.json').exists():
             time.sleep(1)

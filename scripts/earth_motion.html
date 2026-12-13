@@ -149,7 +149,10 @@ Object.values(d.checks).forEach((check,i)=>{
 });
 $('prior').textContent=d.inherited?'Initial slabs from Müller et al. (2022). ':'The initial mantle contains no inherited slabs. ';
 if(d.slabs_only)$('prior').textContent+='Both runs omit the random mantle background and have reduced power. ';
-if(d.coast_fit)$('prior').textContent+='Experimental coastlines replace '+d.coast_fit.discarded_ocean_pct.toFixed(2)+'% of dated ocean with continental material at 250 Ma. ';
+if(d.coast_fit){
+  $('prior').textContent+='Experimental coastlines replace '+d.coast_fit.discarded_ocean_pct.toFixed(2)+'% of dated ocean with continental material at 250 Ma. ';
+  if(d.coast_fit.method==='motion')$('prior').textContent+='Initial plate velocities were used to check for collisions. ';
+}
 for(const [name,r] of Object.entries(d.checks))if(r.warning){
  $('warning').hidden=false;
  const arm=d.labels[1+Object.keys(d.checks).indexOf(name)];
