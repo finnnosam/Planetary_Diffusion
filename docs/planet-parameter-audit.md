@@ -407,3 +407,8 @@ Compare upper plate columns 600–1,000 km from Bird trenches every 50 km. At le
 
 No new motion parameter. Keep the original neighbour radius, assignment mask and distance order. Continue to the next eligible rank after a contested destination. The saved `complete_host_search` flag identifies this rule. Missing means the former stopping rule. Matched arms may change a physical law but not the water inventory or historical initializers.
 [Results](planet-layer/journal/255_2026-12-13_pass-194.md).
+
+### Pass 195 · Lake storage during incision
+
+Keep `lake_fill_rule='exact'` in the column kernel. The optional `coupled` estimate deducts the same solid lake capacity during each discharge iteration as on final routing. Only the final traversal books the solids. No new water, erosion constant or memory.
+[Results](planet-layer/journal/256_2026-12-13_pass-195.md).

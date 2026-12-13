@@ -62,11 +62,11 @@ def main():
     def observe(*a):
         result = original(*a)
         row = check(g, a, result)
-        if a[-1]:
+        if a[21]:
             fixed.append(row)
         else:
             legacy.append(row)
-            paired.append(check(g, a, original(*a[:-1], True)))
+            paired.append(check(g, a, original(*a[:21], True)))
         return result
 
     print('seed rule | lake spill early km3 | same >=300km inland | max gap at spill, overfill, height error (m)')

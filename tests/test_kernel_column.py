@@ -66,6 +66,39 @@ def test_linear_lake_replays_premature_spill():
     assert sea[0] == pytest.approx(560.)
 
 
+def _river(supply, phi, trap, depth=1000., iterations=6):
+    # Outlet <- channel <- lake <- source. Fixed drainage area and slope
+    # at the channel. The source supplies exactly half its excess height.
+    z = np.array([-1., 1000., 1000.-depth, 1000.+2*supply])
+    one = np.ones(4)
+    porosity = np.array([0., 0., phi, 0.])
+    return gl.erode_and_deposit_column(
+        z, np.maximum(z, [-1., 1000., 1000., 0.]), z < 0., np.array([0, 0, 1, 2]), one, np.arange(4),
+        np.array([4., 3., 2., 1.]), one, 0., 1., 10000., 1., one, .1, iterations, 0., one*0., one*0.,
+        porosity, one*.00039, 1./(1-porosity), True, trap)
+
+
+@pytest.mark.parametrize('phi', [0., .56])
+@pytest.mark.parametrize('factor', [0., .5, 1., 2.])
+@pytest.mark.parametrize('iterations', [2, 6, 18])
+def test_only_lake_overflow_reaches_downstream_channel(phi, factor, iterations):
+    capacity = 1000.+phi*np.expm1(-.39)/.00039
+    supply = factor*capacity
+    excess = max(0., supply-capacity)
+    z, eroded, _, sea, solid = _river(supply, phi, True, iterations=iterations)
+    assert z[1] == pytest.approx((1000.+excess/3)/2, abs=1e-9)
+    assert solid[2] == pytest.approx(min(supply, capacity), abs=1e-9)
+    assert sea[0] == pytest.approx(eroded[1]+excess, abs=1e-9)
+    assert abs(solid.sum()+sea.sum()) < 1e-9
+
+
+def test_final_only_lake_trapping_replays_original_under_incision():
+    assert _river(300., .56, False)[0][1] == pytest.approx(550.)
+    assert _river(300., .56, True)[0][1] == pytest.approx(500.)
+    for old, new in zip(_river(300., .56, False, depth=0.), _river(300., .56, True, depth=0.), strict=True):
+        np.testing.assert_array_equal(old, new)
+
+
 def _bulk_change(sim, th, e, ds):
     """The sediment column's bulk height change plus the crust's change, node by node (before isostasy)."""
     w, p = sim.world, sim.p

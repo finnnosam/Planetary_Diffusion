@@ -124,6 +124,8 @@ PARAMS = {
     'kernel_units': 'column',
     # Pass 192. Fill lakes to the solid capacity of the compacting column.
     # 'linear' replays the original estimate at the starting porosity.
+    # Pass 195. 'coupled' also deducts that capacity in the incision iterations.
+    # 'exact' traps the same sediment only in the final budget traversal.
     'lake_fill_rule': 'exact',
     'stable_erodibility': .15,    # old crust relative to fresh orogens (as the test bed)
     'orogen_erodibility_tau_myr': 50.,

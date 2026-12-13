@@ -692,3 +692,10 @@ on free and prescribed paths. `--report DIR --forced-folder NAME` writes a separ
 `comparison-NAME` atlas. `precheck-p194-host/compare.py` audits alternatives on
 identical transfer calls, `score.py` compares reports, and `thin.py` and `limits.py`
 trace very thin and tall material. New Earth Start records include the effective settings.
+
+Pass 195 (13 Dec, [journal 256](planet-layer/journal/256_2026-12-13_pass-195.md)).
+`Lake Trapping Sweep.cmd` runs fresh exact and coupled arms. Run with
+`probes SWEEP_DIR` to add ledger and terrain checks. In `precheck-p195-trapping`,
+`starved.py` checks channel equations, `paired.py` verifies inputs, `free.py` and
+`late.py` replay a historical warning, and `emergence.py`, `atlas.py` and `paths.py`
+separate land and median changes by motion model.

@@ -242,13 +242,24 @@ def column_bulk(y, phi0, c):
 
 
 @njit(cache=True)
+def _lake_capacity(h, depth, phi0, c):
+    """Solid per unit area up to a lake's spill surface, from the start of this substep."""
+    if phi0 == 0.:
+        return depth
+    return max(0., column_solid(h+depth, phi0, c)-column_solid(h, phi0, c))
+
+
+@njit(cache=True)
 def erode_and_deposit_column(z, zf, ocean, rec, rdist, stack, area, K, m, G, Sc, dt, cell_area, lake_tol, iterations,
-                             theta, cover, hc, phi0, c, b_dep, exact_lakes=True):
+                             theta, cover, hc, phi0, c, b_dep, exact_lakes=True, coupled_lakes=False):
     """erode_and_deposit_cover carrying solid volume (kernel_units 'column', pass 132). Heights are bulk; hc is each
     node's surface above its sediment base (m), phi0 and c (per m) its compaction law, b_dep its bulk per solid for
     deposits; cover is the loose cover's bulk. A node's change in the solve is solid F(hc + dz) - F(hc) (exact); the
     flux qs is solid; deposition from it is G qs b_dep / A in bulk. A lake takes solid up to its spill surface
-    under F (at the initial b_dep for legacy replay). Returns also the solid change per node (m)."""
+    under F (at the initial b_dep for legacy replay). With coupled_lakes only the surplus feeds the downstream
+    incision law. Returns also the solid change per node (m)."""
+    if coupled_lakes and not exact_lakes:
+        raise ValueError("Coupled lake routing requires exact lake capacity")
     n = z.shape[0]
     lake = (zf-z) > lake_tol
     zn = z.copy()
@@ -258,7 +269,12 @@ def erode_and_deposit_column(z, zf, ocean, rec, rdist, stack, area, K, m, G, Sc,
         for k in range(stack.shape[0]-1, -1, -1):
             i = stack[k]; j = rec[i]
             if j != i:
-                ds = column_solid(hc[i]+zn[i]-z[i], phi0[i], c[i])-column_solid(hc[i], phi0[i], c[i])
+                if coupled_lakes and lake[i]:
+                    # Re-estimate overflow from this iterate's inflow. Only the final
+                    # traversal books the deposit, so capacity is never spent twice.
+                    ds = _lake_capacity(hc[i], zf[i]-z[i], phi0[i], c[i])
+                else:
+                    ds = column_solid(hc[i]+zn[i]-z[i], phi0[i], c[i])-column_solid(hc[i], phi0[i], c[i])
                 qs[j] += max(0., qs[i]-ds*cell_area[i])
         for k in range(stack.shape[0]):
             i = stack[k]; j = rec[i]
@@ -287,12 +303,11 @@ def erode_and_deposit_column(z, zf, ocean, rec, rdist, stack, area, K, m, G, Sc,
     for k in range(stack.shape[0]-1, -1, -1):
         i = stack[k]; j = rec[i]
         y0 = column_solid(hc[i], phi0[i], c[i])
-        if lake[i] and exact_lakes and phi0[i] > 0.:
+        if lake[i] and exact_lakes and (phi0[i] > 0. or coupled_lakes):
             # Lakes are fixed at z in the incision solve. A deposit may compact
             # or cross the sediment base, so the initial slope need not hold.
             if out[i] > 0.:
-                full = column_solid(hc[i]+(zf[i]-z[i]), phi0[i], c[i])
-                capacity = max(0., full-y0)*cell_area[i]
+                capacity = _lake_capacity(hc[i], zf[i]-z[i], phi0[i], c[i])*cell_area[i]
                 d = min(out[i], capacity)
                 solid[i] = d/cell_area[i]
                 zn[i] = zf[i] if d == capacity else z[i]+(column_bulk(y0+solid[i], phi0[i], c[i])-hc[i])
@@ -596,7 +611,8 @@ def surface_step(g, z, sea_seed, edge_outlets, fallback, K, p, dt, h_min, bound,
     phi0, c (compaction law, c per m), b_ero, b_dep (bulk per solid where the node loses / gains): the processes move
     solid volume (cover is then the loose cover's bulk; 'deep_m3' and 'wedge_m3' are solid), and the result has
     'solid', the solid change per node (m; the caller resets the surface to its column).
-    Set p['exact_lakes'] to False to replay linear lake filling."""
+    With p['coupled_lakes'] the solve routes only excess past lakes. Set p['exact_lakes'] to False to replay
+    linear lake filling without this coupling."""
     if column is not None:
         return _surface_step_column(g, z, sea_seed, edge_outlets, fallback, K, p, dt, h_min, bound, tick, start,
                                     keep_deep, wedge_top, cover, column)
@@ -661,7 +677,8 @@ def _surface_step_column(g, z, sea_seed, edge_outlets, fallback, K, p, dt, h_min
     c = tick('routing', c)
     zn, eroded, deposited, sea_in, solid = erode_and_deposit_column(
         z, zf, ocean, rec, dist, stack, area, K, p['m'], p['G'], p['Sc'], dt, g.area, p['lake_tolerance'], 6,
-        float(p.get('theta', 0.)), np.asarray(cover, np.float64), hc, phi0, cc, b_dep, p.get('exact_lakes', True))
+        float(p.get('theta', 0.)), np.asarray(cover, np.float64), hc, phi0, cc, b_dep,
+        p.get('exact_lakes', True), p.get('coupled_lakes', False))
     c = tick('erosion', c)
     a_dep = g.area/b_dep                              # solid volume per metre of bulk deposit
     d_land = distance_to(~ocean, g.nbr, g.dist, p['shelf_width'])
