@@ -638,3 +638,8 @@ Pass 185 (12 Dec, [journal 246](planet-layer/journal/246_2026-12-12_pass-185.md)
 measurements into one-degree medians. The modern deformation experiment under
 `outputs/planet-calibration/precheck-p185-history/` uses the pass 184 references.
 Run `track_columns.py`, `forward.py` and `measure.py` before the sensitivity scripts.
+
+Pass 186 (12 Dec, [journal 247](planet-layer/journal/247_2026-12-12_pass-186.md)).
+`outputs/planet-calibration/precheck-p186-arcs/` compares reconstructed arc exposure,
+reported NAVDAT ages and the mapped Laramide slab against pass 185. See the journal
+for the order of the four replays. The manifest records the 2007 NAVDAT snapshot.

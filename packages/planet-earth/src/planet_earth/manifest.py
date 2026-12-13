@@ -14,6 +14,11 @@ from planet_grid.paths import DATA
 CHECKSUMS = Path(__file__).with_name('data_checksums.json')
 
 DATASETS = [
+    {'key': 'navdat', 'name': 'North American Volcanic and Intrusive Rock Database (NAVDAT, 27 Nov 2007 snapshot)',
+     'files': ['NAVDAT/MajorElementsAsReported_11-27-2007.zip'],
+     'source': 'https://www.navdat.org/datafiles',
+     'note': 'MajorElementsAsReported. Use reported numeric AGE rather than the calculated midpoint.',
+     'used_by': 'Western US check of reconstructed arc exposure and timing (pass 186)'},
     {'key': 'ihfc', 'name': 'Global Heat Flow Database, release 2024, version 2026.03 (IHFC, CC BY 4.0)',
      'files': ['IHFC/GHFBD-R2024_v.2026-03.zip'],
      'source': 'https://datapub.gfz-potsdam.de/download/10.5880.FIDGEO.2024.014-VEueRf/GHFBD-R2024_v.2026-03.zip',

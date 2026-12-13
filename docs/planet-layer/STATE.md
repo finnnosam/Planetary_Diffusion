@@ -1,18 +1,15 @@
 # Planet layer: current state
 
-**12 Dec 2026, pass 185.** [What plate history recovers](journal/246_2026-12-12_pass-185.md).
-[Fast previews](previews.md) and the [separate follow-up list](follow-up-164.md).
-See [gotchas](gotchas.md). Earlier lists below are preserved as of 9 Dec.
+**12 Dec 2026, pass 186.** [How far inland did heating reach?](journal/247_2026-12-12_pass-186.md).
+[Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
 
-What the map shows against Earth on the same grid, relative to sea level: how much land, where it is (inland
-lowlands, dry interiors, coastline roughness), how high it is (height distribution, mountains, plateaus). The
-continents' level on the datum is a diagnostic, not the target: when the two disagree, the target decides and the
-datum regression becomes the next problem (user, 26 Nov; journal 149; confirmed by the user 27 Nov, journal 152).
-The geography review reports every measure twice: raw, and the marine-water reading (inland depressions spilling
-above sea level read at their spill level, on Earth and the planet alike; user, 28 Nov, journal 170). Past results
-keep their raw definition; both readings are recomputed when an earlier decision is revisited.
+Compare against Earth on the same grid relative to sea level. Score land fraction, inland lowlands, dry interiors,
+coastline roughness, height distribution, mountains and plateaus. Map quality decides. Investigate any regression in
+continental datum level next (user, 26–27 Nov, journals 149 and 152). Report raw and marine readings for both worlds.
+The latter raises inland depressions spilling above sea level to their spill height (user, 28 Nov, journal 170).
+Preserve historical raw definitions and recompute both readings when revisiting a decision.
 
 ## Right now
 
@@ -21,7 +18,8 @@ keep their raw definition; both readings are recomputed when an earlier decision
 - Changing mantle support floods more interior but improves late median accuracy. Earth Motion accepts `--checkpoints 130 51`.
 - Keep water fixed. Connected coasts avoid the 221 Ma ridge. Fitting the random mantle field leaves a crustal imprint. `--slabs-mean-start` loses lowlands.
 - Modern ocean residuals worsen inferred crust. Mapped thermal thickness recovers the sign of a highland contrast, with uncertain overall benefit.
-- Reconstructed strain helps but leaves the western US thermal layer too thick. Next check past arc exposure and thermal resets against both Americas.
+- The narrow arc misses western US heating. The Laramide slab footprint improves the regional test. No change to historical or generated starts.
+- Next check Andean coverage, then test whether plate history predicts shallow slab extent and withdrawal without supplying the target outlines.
 - `Branch Preview.cmd` runs six mature n = 217 worlds for 40 Myr in about six minutes after a verified build.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 
