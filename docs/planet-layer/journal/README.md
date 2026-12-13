@@ -265,3 +265,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [254_2026-12-13_pass-193.md](254_2026-12-13_pass-193.md) | Pass 193 (13 Dec). Repaired simultaneous rifting and lateral flow. Verified all 245 records before the prescribed run stopped, then finished it. Measured datum and connectivity changes. |
 | [255_2026-12-13_pass-194.md](255_2026-12-13_pass-194.md) | Pass 194 (13 Dec). Adopted complete ranking on prescribed motion. Checked 3.38 million candidates. Earth Motion can now compare matching parameter changes. |
 | [256_2026-12-13_pass-195.md](256_2026-12-13_pass-195.md) | Pass 195 (13 Dec). Kept coupled lake trapping optional. Local cuts agree with delivered supply, but free Earth exceeded the 8,850 m limit. |
+| [257_2026-12-13_pass-196.md](257_2026-12-13_pass-196.md) | Pass 196 (13 Dec). Uniform rotating grids stayed uniform, but source-area balance alone left a 102 km pre-erosion peak. |

@@ -412,3 +412,8 @@ No new motion parameter. Keep the original neighbour radius, assignment mask and
 
 Keep `lake_fill_rule='exact'` in the column kernel. The optional `coupled` estimate deducts the same solid lake capacity during each discharge iteration as on final routing. Only the final traversal books the solids. No new water, erosion constant or memory.
 [Results](planet-layer/journal/256_2026-12-13_pass-195.md).
+
+### Pass 196 · Balancing retiring material
+
+Historical probe only. Solve the area imbalance with graph conductance proportional to the geometric mean of cell areas divided by squared centre distance. Send all five fields along the resulting edges. No change to `merge_weld='shares'`.
+[Results](planet-layer/journal/257_2026-12-13_pass-196.md).

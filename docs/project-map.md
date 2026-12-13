@@ -699,3 +699,9 @@ Pass 195 (13 Dec, [journal 256](planet-layer/journal/256_2026-12-13_pass-195.md)
 `starved.py` checks channel equations, `paired.py` verifies inputs, `free.py` and
 `late.py` replay a historical warning, and `emergence.py`, `atlas.py` and `paths.py`
 separate land and median changes by motion model.
+
+Pass 196 (13 Dec, [journal 257](planet-layer/journal/257_2026-12-13_pass-196.md)).
+In `outputs/planet-calibration/precheck-p196-weld`, `balance.py` computes a
+conservative redistribution along a connected source graph. `uniform.py`
+checks the geometry. `events.py ROOT complete selected` measures its impact
+at three recorded prescribed plate retirements.
