@@ -452,3 +452,8 @@ The ordinary free merger remains in use. Tests shared the exposed contributions 
 
 The 8,850 m limit and control exception are unchanged. Measure it on the committed map at initialization and each step. Figures without that field are marked as snapshots only. No change to the terrain or solver.
 [Results](planet-layer/journal/264_2026-12-13_pass-203.md).
+
+### Pass 204 · Where collision deposits land
+
+Keep the existing collision return. Overlap and surviving-only overlap both conserve the input but increase the worst assignment. No new parameter. Maps share one height scale, preserve solved sea level and include both landscape readings.
+[Results](planet-layer/journal/265_2026-12-13_pass-204.md).

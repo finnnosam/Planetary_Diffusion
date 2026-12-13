@@ -753,3 +753,12 @@ Pass 203 (13 Dec, [journal 264](planet-layer/journal/264_2026-12-13_pass-203.md)
 `stats.json` at each step and checks the shared snapshots. See
 `outputs/planet-calibration/precheck-p203-peaks/difference.py` for the
 sampling comparison and `replay.py` for the verified control replay.
+
+Pass 204 (13 Dec, [journal 265](planet-layer/journal/265_2026-12-13_pass-204.md)).
+`outputs/planet-calibration/precheck-p204-collision-return/` checks collision
+placement (`placement.py`, `audit.py`, `extremes.py`). `maps.py` builds equal-area
+images from the saved worlds, `lowlands.py` highlights their largest contiguous
+plains, `map_pages.py` and `viewer.py` make the offline comparison, and
+`warning_map.py` shows the rejected 30 Ma event. `geotiff.py` exports and
+checks the 0 Ma prescribed elevations on the atlas sampling grid. The local
+entry point is `outputs/planet-progress-204/index.html`.
