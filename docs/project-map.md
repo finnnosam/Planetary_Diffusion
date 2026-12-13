@@ -660,3 +660,8 @@ Pass 189 (12 Dec, [journal 250](planet-layer/journal/250_2026-12-12_pass-189.md)
 `outputs/planet-calibration/precheck-p189-incoming/` uses Bird trench steps and the two
 Blue Habitats layers. Run `incoming.py`, `association.py` and `reach.py` for the modern
 cross-sections and along-margin checks in `outputs/earth-incoming-189/`.
+
+Pass 190 (12 Dec, [journal 251](planet-layer/journal/251_2026-12-12_pass-190.md)).
+`outputs/planet-calibration/precheck-p190-buried/` uses pass 189 normals and the Müller v2
+rotation and age files. `parcel.py` reconstructs the entry estimates, `compare190.py`
+and `selection.py` measure coverage and associations. `summary_map.py` plots passes 188–190.

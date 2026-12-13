@@ -382,3 +382,8 @@ Use 25 km distance bands and the existing outer arc distance of 270 km for the i
 
 Sample present incoming floor 100–300 km offshore at 10 km spacing and inland slab at 300, 350 and 400 km. The first 100 km depth crossing tests coverage. These are diagnostic distances only.
 [Results](planet-layer/journal/250_2026-12-12_pass-189.md).
+
+### Pass 190 · Age of subducted floor
+
+Trace a rigid horizontal extension for up to 20 Myr. Require a second dated snapshot and trench distance within one step of plate travel plus 46 km. No age, gain or removal setting adopted.
+[Results](planet-layer/journal/251_2026-12-12_pass-190.md).

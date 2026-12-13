@@ -259,3 +259,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [248_2026-12-12_pass-187.md](248_2026-12-12_pass-187.md) | Pass 187 (12 Dec). Removed slab outlines from trench sampling and repeated the heating test. Trench retreat misses Andean extent and timing. |
 | [249_2026-12-12_pass-188.md](249_2026-12-12_pass-188.md) | Pass 188 (12 Dec). Compared the modern Andean outlines and trench prediction to USGS Slab2 at matched inland distances. |
 | [250_2026-12-12_pass-189.md](250_2026-12-12_pass-189.md) | Pass 189 (12 Dec). Compared incoming floor age and mapped ridges with depth and dip on Nazca and Cocos profiles. |
+| [251_2026-12-12_pass-190.md](251_2026-12-12_pass-190.md) | Pass 190 (12 Dec). Traced already consumed floor on two margins. The Nazca age test fails and Cocos coverage is selective. |
