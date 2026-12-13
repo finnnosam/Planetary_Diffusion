@@ -281,3 +281,13 @@ assignment. Reciprocal exchange holds unread amounts fixed and
 limits pair flux by the larger of the two neighbourhoods' weighted
 areas. The omitted deposit case removes mass for attribution only.
 [Protocol and results](planet-layer/journal/238_2026-12-12_pass-177.md).
+
+### Waterline and support tests (pass 178)
+
+No parameter changes. The 300 km interior, 100 km edge sensitivity,
+500 m deep-water threshold and −2 km contour for the frame check
+are diagnostic. Shifts are chosen independently at each date and
+reading to bound the performance of a uniform change. The mantle
+restoration moves earlier values to matched positions at fixed
+water volume. No shifted waterline or rotated field enters the
+simulation. [Methods](planet-layer/journal/239_2026-12-12_pass-178.md).

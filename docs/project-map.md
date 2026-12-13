@@ -573,3 +573,9 @@ reads later terrain or seafloor ages during evolution.
   use the mature development cache and pass 176 welded Earth
   restart. See [the experiment](planet-layer/journal/238_2026-12-12_pass-177.md)
   for commands, control checks and limits. No solver defaults changed.
+- Pass 178 adds an offline land comparison at `outputs/earth-land-178/index.html`.
+  The timeline switches between raw and marine readings, matching
+  dry area and minimizing geographic disagreement on frozen relief.
+  `outputs/planet-calibration/precheck-p178-land/` holds the atlas
+  generator, sectional replays, moving samples, mask comparisons
+  and surface experiments. See [run order and required inputs](planet-layer/journal/239_2026-12-12_pass-178.md#reproduction).
