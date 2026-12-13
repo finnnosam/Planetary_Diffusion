@@ -207,7 +207,7 @@ def main(argv=None):
             kwargs['slabs_only'] = args.slabs_only is not None
         reference = None if args.independent else read_earth(250)
         coast_fit = prepare(out/'initial.npz', coast_reference=reference if args.reconcile_coasts else None,
-                            screen_motion=args.reconcile_coasts == 'motion')
+                            coast_method=args.reconcile_coasts or 'full')
         # Infer once on reference physics. An experimental arm must never
         # adjust the starting thickness to hide its own surface response.
         sim, meta = historical(out/'initial.npz', 0, args.arm if args.independent else None, **kwargs)

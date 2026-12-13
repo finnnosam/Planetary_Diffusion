@@ -13,19 +13,35 @@ from planet_grid.fields import nearest_nodes, rotation
 from planet_landscape.graph_landscape import distance_to, priority_flood
 from planet_reviews.atlas_terrain import weights
 from planet_tectonics.crust_kernels import quantile_map
-from planet_tectonics.graphops import nearest_label
+from planet_tectonics.graphops import components, nearest_label
 
 
 def add_coast_flag(parser):
-    parser.add_argument('--reconcile-coasts', nargs='?', const='full', choices=('full', 'motion'),
+    parser.add_argument('--reconcile-coasts', nargs='?', const='full', choices=('full', 'motion', 'attached'),
                         help='Experimental. Exchange crust using 250 Ma relief. Use motion to screen '
-                             'for collisions projected from the initial plate velocities.')
+                             'for projected collisions, or attached to also require a dry connection '
+                             'to existing continental crust on the same plate.')
 
 
 def coast_label(fit):
     if not fit:
         return 'Original coasts'
+    if fit.get('method') == 'attached':
+        return 'Connected coast extensions'
     return 'Coasts with collision check' if fit.get('method') == 'motion' else 'Experimental coasts'
+
+
+def detached_additions(g, owner, continental, z, risk):
+    """Reject whole dry patches with no existing dry continent on their plate.
+
+    An excluded addition cannot bridge two patches. Already dry continental
+    sites remain continental when the area exchange removes submerged sites.
+    """
+    seed = continental & (z > 0)
+    candidate = ~continental & (z > 0) & ~risk
+    edges = np.where(owner[g.nbr] == owner[:, None], g.nbr, -1)
+    labels = components(seed | candidate, edges)
+    return candidate & ~np.isin(labels, np.unique(labels[seed]))
 
 
 def collision_risk(g, owner, velocity, continental, z):

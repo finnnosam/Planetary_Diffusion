@@ -608,3 +608,13 @@ Euler vectors to exclude new continental sites projected to collide. Add
 the pass 179 experiment. Neither option is on by default. Both experimental masks produced
 excessive peaks in longer prescribed tests. See `scripts/earth_relief.py`, `scripts/historical_start.py`
 and `outputs/planet-calibration/precheck-p181-coasts/` for the implementation and diagnostics.
+
+Pass 182 (12 Dec, [journal 243](planet-layer/journal/243_2026-12-12_pass-182.md)).
+`Earth Start.cmd --replay --reconcile-coasts attached` adds a same-plate dry connection
+test to the motion check. `Earth Motion.cmd` accepts the same option. To reproduce the
+inherited test, add `--slabs outputs/earth-history-173/prehistory/slabs.npz`. The default,
+bare flag, `full` and `motion` commands retain their meanings. Internally
+`historical_start.prepare` takes `coast_method` in place of the earlier `screen_motion`
+boolean. The metadata records total protected area and the subset excluded for lack of a
+dry path. See `outputs/planet-calibration/precheck-p182-ridge/` for transfer tracing,
+controlled experiments and the two maps.

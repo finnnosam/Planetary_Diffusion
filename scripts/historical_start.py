@@ -35,9 +35,11 @@ def reconstruction():
     return rot, topo
 
 
-def prepare(path, n=217, *, coast_reference=None, screen_motion=False):
+def prepare(path, n=217, *, coast_reference=None, coast_method='full'):
     """Rasterize once. Retain plate IDs, stage vectors and source coverage."""
-    if screen_motion and coast_reference is None:
+    if coast_method not in ('full', 'motion', 'attached'):
+        raise ValueError(f'Unknown coastline method {coast_method!r}')
+    if coast_method != 'full' and coast_reference is None:
         raise ValueError('The collision check needs the starting relief')
     import h5py
     import pygplates as pg
@@ -83,13 +85,20 @@ def prepare(path, n=217, *, coast_reference=None, screen_motion=False):
         raise ValueError('Unexpected ocean ages')
     coast_fit = None
     if coast_reference is not None:
-        from scripts.earth_relief import collision_risk, reconcile_coasts, sample
+        from scripts.earth_relief import collision_risk, detached_additions, reconcile_coasts, sample
         risk = None
-        if screen_motion:
-            risk = collision_risk(g, plate, velocities, np.isnan(age), sample(coast_reference, g.xyz))
+        if coast_method != 'full':
+            c = np.isnan(age)
+            z = sample(coast_reference, g.xyz)
+            risk = collision_risk(g, plate, velocities, c, z)
+            if coast_method == 'attached':
+                detached = detached_additions(g, plate, c, z, risk)
+                risk |= detached
         age, coast_fit = reconcile_coasts(g, age, coast_reference, protect=risk)
-        if screen_motion:
-            coast_fit.update(method='motion', protected_km2=g.area[risk].sum()/1e6)
+        if risk is not None:
+            coast_fit.update(method=coast_method, protected_km2=g.area[risk].sum()/1e6)
+            if coast_method == 'attached':
+                coast_fit['detached_km2'] = g.area[detached].sum()/1e6
         print('Experimental change to the Müller crust mask', coast_fit)
     with path.open('xb') as f:
         np.savez_compressed(f, n=n, ids=ids, owner=plate, velocity=velocities, ages=age, coverage=coverage)

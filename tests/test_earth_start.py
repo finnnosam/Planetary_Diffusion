@@ -81,9 +81,35 @@ def test_launcher_keeps_historical_start_settings():
     with pytest.raises(SystemExit):
         earth_start.main(['--from-run', 'dummy', '--arm', 'te_m=20000'])
     for mode in (['--from-run', 'dummy'], ['--independent']):
-        for flag in (['--reconcile-coasts'], ['--reconcile-coasts', 'motion']):
+        for flag in (['--reconcile-coasts'], ['--reconcile-coasts', 'motion'], ['--reconcile-coasts', 'attached']):
             with pytest.raises(SystemExit):
                 earth_start.main([*mode, *flag])
+
+
+def test_attached_coasts_require_an_unbroken_dry_path_on_the_same_plate():
+    from types import SimpleNamespace
+    from scripts.earth_relief import detached_additions
+    # A line of eight nodes, with a dry continental anchor at the left and
+    # a submerged continental site at the right. The plate changes after 5.
+    g = SimpleNamespace(nbr=np.array([[i-1, i+1 if i<7 else -1] for i in range(8)]))
+    owner = np.array([0]*6+[1]*2)
+    c = np.array([True]+[False]*6+[True])
+    z = np.array([100.]*7+[-1.])
+    risk = np.zeros(8, bool)
+
+    def detached():
+        return np.flatnonzero(detached_additions(g, owner, c, z, risk)).tolist()
+
+    assert detached() == [6]
+    risk[3] = True
+    assert detached() == [4, 5, 6]
+    risk[3] = False
+    z[3] = 0.
+    assert detached() == [4, 5, 6]
+    z[7] = 1.
+    assert detached() == [4, 5]
+    z[[0,7]] = -1.
+    assert detached() == [1, 2, 4, 5, 6]
 
 
 def test_motion_screen_uses_both_plate_frames_and_the_whole_window():
@@ -150,8 +176,8 @@ def test_full_launcher_wires_the_central_history(tmp_path, monkeypatch):
     sim = type('MockSim', (), {'state': lambda self: {}})()
     calls = []
 
-    def prepare(path, coast_reference, screen_motion):
-        assert not screen_motion
+    def prepare(path, coast_reference, coast_method):
+        assert coast_method == 'full'
         calls.append((path, coast_reference))
 
     monkeypatch.setattr(earth_start, 'prepare', prepare)
@@ -244,7 +270,7 @@ def test_prescribed_velocity_and_topology_guard():
         prescribe(sim, rotations)
 
 
-@pytest.mark.parametrize('option', [[], ['full'], ['motion']])
+@pytest.mark.parametrize('option', [[], ['full'], ['motion'], ['attached']])
 def test_experimental_surface_cannot_recalibrate_its_own_initial_crust(tmp_path, monkeypatch, option):
     from types import SimpleNamespace
     calls = []
@@ -255,8 +281,8 @@ def test_experimental_surface_cannot_recalibrate_its_own_initial_crust(tmp_path,
 
     monkeypatch.setattr(earth_start, 'historical', historical)
 
-    def prepare(path, coast_reference, screen_motion):
-        assert screen_motion == (option == ['motion'])
+    def prepare(path, coast_reference, coast_method):
+        assert coast_method == (option or ['full'])[0]
         calls.append(coast_reference)
         return dict(discarded_ocean_pct=2.)
 

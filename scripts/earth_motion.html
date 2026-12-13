@@ -151,7 +151,8 @@ $('prior').textContent=d.inherited?'Initial slabs from Müller et al. (2022). ':
 if(d.slabs_only)$('prior').textContent+='Both runs omit the random mantle background and have reduced power. ';
 if(d.coast_fit){
   $('prior').textContent+='Experimental coastlines replace '+d.coast_fit.discarded_ocean_pct.toFixed(2)+'% of dated ocean with continental material at 250 Ma. ';
-  if(d.coast_fit.method==='motion')$('prior').textContent+='Initial plate velocities were used to check for collisions. ';
+  if(['motion','attached'].includes(d.coast_fit.method))$('prior').textContent+='Initial plate velocities were used to check for collisions. ';
+  if(d.coast_fit.method==='attached')$('prior').textContent+='New land must connect to dry continental crust on the same plate. ';
 }
 for(const [name,r] of Object.entries(d.checks))if(r.warning){
  $('warning').hidden=false;

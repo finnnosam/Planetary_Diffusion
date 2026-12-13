@@ -319,3 +319,12 @@ higher proposed site is encountered. Break elevation ties by lower plate index. 
 budget is global. Reversing velocities, excluding the same area by boundary distance and
 balancing crust by plate are probe controls only. The 40 Myr check found peaks over 8850 m.
 [Results](planet-layer/journal/242_2026-12-12_pass-181.md).
+
+### Pass 182 · Connected coastline extensions
+
+Optional `--reconcile-coasts attached` applies the existing motion check, then labels
+connected components of dry sites on the native graph with all cross-plate edges removed.
+Excluded additions cannot bridge components. Only components containing original continental
+crust above zero in the 250 Ma relief can add continent. This uses no new distance, speed,
+age or height setting. Keep the same global exchange, water volume and default.
+[Results](planet-layer/journal/243_2026-12-12_pass-182.md).

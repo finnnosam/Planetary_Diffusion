@@ -159,7 +159,8 @@ def test_support_score_does_not_reuse_early_maps():
     assert result['inherited']['land_pct'] == 5
 
 
-def test_motion_launcher_passes_collision_check_only_to_fresh_starts(tmp_path, monkeypatch):
+@pytest.mark.parametrize('method', ['motion', 'attached'])
+def test_motion_launcher_passes_collision_check_only_to_fresh_starts(tmp_path, monkeypatch, method):
     import sys
     from scripts import earth_motion
 
@@ -171,7 +172,7 @@ def test_motion_launcher_passes_collision_check_only_to_fresh_starts(tmp_path, m
 
     monkeypatch.setattr(earth_motion.subprocess, 'Popen', capture)
     for flag in ('--report', '--out'):
-        monkeypatch.setattr(sys, 'argv', ['earth_motion', flag, str(tmp_path/'new'), '--reconcile-coasts', 'motion'])
+        monkeypatch.setattr(sys, 'argv', ['earth_motion', flag, str(tmp_path/'new'), '--reconcile-coasts', method])
         if flag == '--report':
             with pytest.raises(SystemExit):
                 earth_motion.main()
@@ -179,7 +180,7 @@ def test_motion_launcher_passes_collision_check_only_to_fresh_starts(tmp_path, m
             with pytest.raises(RuntimeError, match='Stopped before simulation'):
                 earth_motion.main()
     assert 'scripts.earth_start' in captured
-    assert captured[-2:] == ['--reconcile-coasts', 'motion']
+    assert captured[-2:] == ['--reconcile-coasts', method]
 
 
 def test_slab_only_requires_fresh_inherited_start():
