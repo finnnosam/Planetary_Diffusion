@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**13 Dec 2026, pass 204.** [Where collision deposits land](journal/265_2026-12-13_pass-204.md).
+**13 Dec 2026, pass 205.** [Prescribed flooding, plate births and relief](journal/266_2026-12-13_pass-205.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
@@ -19,7 +19,8 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 - Keep water fixed. Connected coasts avoid the 221 Ma ridge. Fitting the random mantle field leaves a crustal imprint. `--slabs-mean-start` loses lowlands.
 - Modern ocean residuals worsen inferred crust. Mapped thermal thickness recovers the sign of a highland contrast, with uncertain overall benefit.
 - The collision return stays unchanged. See the [atlas guide](journal/265_2026-12-13_pass-204.md#planet-maps) for six worlds and guided Earth.
-- On resuming, start with the [prescribed Earth event diagnoses](prescribed-earth-diagnoses.md). Keep the [other pass 204 follow-ups](follow-up-204.md) open. Work is paused.
+- [Prescribed diagnoses](prescribed-earth-diagnoses.md) replayed at 1 Myr in `outputs/earth-events-205a`. The 200 Ma retirement artefact has an opt-in driver correction. Changing mantle support dominates the later Australian and Paraná losses. The Amazon sill opens at 39 Ma.
+- Next [targeted checks](follow-up-205.md). Keep the [other pass 204 follow-ups](follow-up-204.md) open. No change to the generated-world defaults or reference pair.
 - `Branch Preview.cmd` has a verified 40 Ma cache `preview-20261213-135605-039548`. Verify identity before borrowing.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 

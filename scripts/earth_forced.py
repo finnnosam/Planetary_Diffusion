@@ -48,7 +48,7 @@ def load_stage(folder, age, g):
     return labels, dict(zip(ids.tolist(), omega, strict=True)), stats
 
 
-def change_host(g, src, dst, donors, target, dst_world, *, complete_search=True):
+def change_host(g, src, dst, donors, target, dst_world, *, complete_search=True, on_move=None):
     """Move material into vacant cells in the new host's frame.
 
     Pair a column only once. Prefer its nearest rotated site, then the
@@ -90,6 +90,8 @@ def change_host(g, src, dst, donors, target, dst_world, *, complete_search=True)
     old, new = donors[keep], take[keep]
     if not len(old):
         return 0.
+    if on_move is not None:
+        on_move(src, old, dst, new)
     for key in STATE:
         getattr(dst, key)[new] = getattr(src, key)[old]
     for key in COLUMNS:
@@ -136,15 +138,22 @@ def transfer(sim, hosts, labels, vectors):
             continue
         into = _successor(sim, pl, labels)
         dst = host[into]
-        if not dst.mask.any():
+        # Diagnostic only. A retiring ocean grid can otherwise displace
+        # the frame of a much larger continental donor at plate birth.
+        policy = getattr(sim, 'parent_frame', None)
+        empty = not dst.mask.any()
+        preserve = (empty and policy in ('weld', 'retain') and not (pl.mask & pl.cont).any()
+                    and not np.array_equal(pl.Q, dst.Q))
+        if empty and not preserve:
             sim.plates.remove(dst)
             host[into] = pl
-        elif separate:
+        elif separate or (preserve and policy == 'retain'):
             remnants[pl.id] = into
         else:
             sim.merge(dst, pl)
         retired.append([int(k), into])
-    if separate:
+    track = separate or bool(remnants) or hasattr(sim, 'remnants')
+    if track:
         successors = dict(retired)
         for i, key in remnants.items():
             if key not in vectors:
@@ -162,12 +171,13 @@ def transfer(sim, hosts, labels, vectors):
         for k in np.unique(pid):
             moves.append((src, byid[k], live[pid == k]))
     complete = getattr(sim, 'complete_host_search', True)
-    moved = sum(change_host(g, src, dst, nodes, target, world[dst.id], complete_search=complete)
+    on_move = getattr(sim, '_on_host_move', None)
+    moved = sum(change_host(g, src, dst, nodes, target, world[dst.id], complete_search=complete, on_move=on_move)
                 for src, dst, nodes in moves)
     sim.plates = [pl for pl in sim.plates if pl.mask.any()]
     # A retained grid must try the primary destination above even if it
     # shares that rotation. Only the kinematic comparison groups them.
-    if separate:
+    if track:
         sim.remnants = {p.id: remnants[p.id] for p in sim.plates if p.id in remnants}
     # Evaluate kinematic agreement where each material cell is actually centred.
     unmatched = total = 0.
@@ -191,9 +201,11 @@ def transfer(sim, hosts, labels, vectors):
                  mismatch_pct=100*unmatched/total, reference_plates=len(vectors))
     if complete:
         stats['complete_host_search'] = True
+    if getattr(sim, 'parent_frame', None):
+        stats['parent_frame'] = sim.parent_frame
     if getattr(sim, 'carry_unread', True):
         stats['unread_carried'] = sum(e.get('unread_carried', 0) for e in sim.events[first_event:])
-    if separate:
+    if track:
         stats.update(remnant_grids=len(sim.remnants),
                      remnant_km2=sum(g.area[p.mask].sum() for p in sim.plates if p.id in sim.remnants)/1e6)
     return host, stats
@@ -212,7 +224,7 @@ def drive(sim, hosts, folder, age):
         pl.axis = omega/angle if angle else np.array([0., 0., 1.])
         expected[pl.id] = rotation(pl.axis, angle)@pl.Q
     sim.step()
-    if getattr(sim, 'separate_grids', False):
+    if hasattr(sim, 'remnants'):
         sim.remnants = {p.id: sim.remnants[p.id] for p in sim.plates if p.id in sim.remnants}
     for pl in sim.plates:
         np.testing.assert_allclose(pl.Q, expected[pl.id], rtol=0, atol=1.e-8)
@@ -304,7 +316,7 @@ def resume(root, age, folder='forced'):
     return sim, hosts
 
 
-def verify(root, folder, age, until=0):
+def verify(root, folder, age, until=0, *, observe=None, restart_folder=None):
     """Read-only verification of recorded fields and the per-step log, including host transitions."""
     from scripts.earth_drift import AGES
     from scripts.plate_origins import FIELDS
@@ -314,7 +326,7 @@ def verify(root, folder, age, until=0):
     rows = [json.loads(line) for line in (out/'history.jsonl').read_text().splitlines()]
     if len(rows) <= 250-until:
         raise ValueError('Missing history through the requested age')
-    sim, hosts = resume(root, age, folder)
+    sim, hosts = resume(root, age, folder if restart_folder is None else restart_folder)
     for t in range(age, until-1, -1):
         stats = {}
         if t < age:
@@ -326,6 +338,8 @@ def verify(root, folder, age, until=0):
             raise ValueError(f'Restart differs at {t} Ma on host search')
         if t < age and ('unread_carried' in row) != ('unread_carried' in expected):
             raise ValueError(f'Restart differs at {t} Ma on unread continental material')
+        if t < age and row.get('parent_frame') != expected.get('parent_frame'):
+            raise ValueError(f'Restart differs at {t} Ma on parent frame')
         if 'before_erosion' in expected:
             row.update(erosion_peak(sim, state))
         for key, value in row.items():
@@ -335,10 +349,13 @@ def verify(root, folder, age, until=0):
             with np.load(out/f'{t:03}.npz') as saved:
                 for key in FIELDS:
                     np.testing.assert_array_equal(state[key], saved[key], err_msg=f'{t} Ma {key}')
+        if observe is not None:
+            observe(sim, hosts, state)
     print(f'Verified {age-until} prescribed steps from {age} through {until} Ma')
 
 
-def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, complete_host_search=True):
+def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, complete_host_search=True,
+        retain_parent_frame=False):
     from scripts.earth_drift import AGES
     from scripts.plate_origins import FIELDS
     if not 0 <= years <= 250 or not folder or Path(folder).name != folder or folder == '..':
@@ -346,6 +363,8 @@ def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, comple
     checkpoint_ages(checkpoints, years)
     sim, meta = _restore_driver(root)
     sim.complete_host_search = complete_host_search
+    if retain_parent_frame:
+        sim.parent_frame = 'retain'
     if separate_grids:
         sim.separate_grids = True
         sim.follow_material = True
@@ -391,13 +410,16 @@ if __name__ == '__main__':
     parser.add_argument('--years', type=int, default=250)
     parser.add_argument('--separate-grids', action='store_true',
                         help='Experimental. Retain unresolved crust on retiring grids and rotate by remaining area')
+    parser.add_argument('--retain-parent-frame', action='store_true',
+                        help='Experimental. Keep the dominant donor grid when an ocean plate retires into a new ID')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--checkpoints', nargs='+', type=int, default=[], metavar='MA')
     mode.add_argument('--verify-from', type=int, metavar='MA', help='Read-only replay from this age to 250 minus --years')
     args = parser.parse_args()
     if args.verify_from is not None:
-        if args.separate_grids:
+        if args.separate_grids or args.retain_parent_frame:
             parser.error('Replay uses the retirement policy stored in the checkpoint')
         verify(args.root, args.folder, args.verify_from, 250-args.years)
     else:
-        run(args.root, args.folder, args.years, args.checkpoints, separate_grids=args.separate_grids)
+        run(args.root, args.folder, args.years, args.checkpoints, separate_grids=args.separate_grids,
+            retain_parent_frame=args.retain_parent_frame)

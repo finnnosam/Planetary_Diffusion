@@ -85,6 +85,50 @@ def test_topology_change_and_motion(tmp_path):
     np.testing.assert_allclose(hosts[33].Q, rotation(np.array([0., 1., 0.]), .01), atol=1e-10)
 
 
+@pytest.mark.parametrize('policy,continental,inherit', [(None, False, True), ('retain', False, False),
+                                                          ('retain', True, True)])
+def test_retiring_grid_at_plate_birth(policy, continental, inherit):
+    from scripts.earth_forced import transfer
+
+    sim = fixture()
+    sim.parent_frame = policy
+    parent, old = sim.plates
+    g = sim.g
+    cap = g.xyz[:, 2] < -.8
+    parent.mask[:] = parent.cont[:] = ~cap
+    parent.thick[:] = 30000.
+    parent.sed[:] = 1000.
+    old.mask[:] = cap
+    old.cont[:] = cap & continental
+    old.Q = rotation([0., 0., 1.], .2)
+    old.under[cap] = 1  # must survive even without a vacancy
+    sim.owner = np.where(cap, old.id, parent.id)
+    labels = np.where(g.xyz[:, 2] < .3, 33, 11)
+    donors = np.flatnonzero((labels == 33) & ~cap)
+    pairs = []
+    sim._on_host_move = lambda src, i, dst, j: pairs.append((src.id, i, dst.id, j))
+    hosts, stats = transfer(sim, {11: parent, 44: old}, labels, {11: None, 33: None})
+    assert stats['retired'] == [[44, 33]]
+    assert (hosts[33] is old) == inherit
+    assert old.mask[cap].all()
+    if not inherit:
+        assert sim.remnants == {old.id: 33}
+        assert stats['parent_frame'] == 'retain' and stats['remnant_grids'] == 1
+        np.testing.assert_array_equal(hosts[33].Q, parent.Q)
+        assert len(pairs) == 1
+        src, i, dst, j = pairs[0]
+        assert src == parent.id and dst == hosts[33].id
+        np.testing.assert_array_equal(np.sort(i), donors)
+        np.testing.assert_array_equal(i, j)
+        np.testing.assert_array_equal(hosts[33].thick[donors], 30000.)
+        np.testing.assert_array_equal(hosts[33].sed[donors], 1000.)
+        assert not parent.mask[donors].any()
+        # A one-event trial must keep rotating hidden ocean on subsequent stages.
+        sim.parent_frame = None
+        _, stats = transfer(sim, hosts, labels, {11: None, 33: None})
+        assert sim.remnants == {old.id: 33} and stats['remnant_grids'] == 1
+
+
 def test_retirement_follows_remaining_area_and_retries_vacancies():
     from scripts.earth_forced import transfer
 
