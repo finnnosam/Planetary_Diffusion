@@ -86,3 +86,49 @@ def test_default_and_bad_values():
     with pytest.raises(ValueError):
         Mantle(g, np.random.default_rng(1), -100., params={'dyn_rule': 'slabs', 'flow_power': 'measured',
                                                            'flow_placed': 'some'}, field_rng=np.random.default_rng(2))
+
+
+def test_residual_time_keeps_the_draws_and_joins_the_knots_smoothly():
+    g = CubeSphere(24)
+    def start(rule):
+        return P.PlateSim(g, seed=3, params={'threads': 1, 'residual_time': rule}).mantle
+
+    with pytest.raises(ValueError, match='residual_time'):
+        start('unknown')
+    old, new = start('ease'), start('arc')
+    for name in ('measured', 'unplaced'):
+        np.testing.assert_array_equal(getattr(old, name), getattr(new, name))
+    assert old.rng.bit_generator.state == new.rng.bit_generator.state
+    for t in (new.t0, new.t0+12, 0.):
+        np.testing.assert_array_equal(old._measured_at(t), new._measured_at(t))
+        np.testing.assert_array_equal(old.swells(t), new.swells(t))
+    np.testing.assert_array_equal(old.air(old.t0), new.air(new.t0))
+    for i, t in enumerate(new.knots_t):
+        if new.t0 <= t <= 0.:
+            np.testing.assert_array_equal(new._knots_at(new.unplaced, t), new.unplaced[i])
+    assert not np.array_equal(new.air(0.), old.air(0.))
+
+
+def test_residual_time_has_unit_power_and_no_synchronized_rate_pulse():
+    # One axis per independent map. Squared norm is the expected power ratio at every degree.
+    m = Mantle(CubeSphere(8), np.random.default_rng(0), -80.)
+    m.unplaced = np.eye(len(m.knots_t))
+    def curve(t):
+        return m._knots_at(m.unplaced, t)
+
+    def speeds(rule):
+        m.p['residual_time'] = rule
+        w = np.stack([curve(t) for t in range(-80, 1)])
+        np.testing.assert_allclose((w*w).sum(1), 1., atol=1e-12, rtol=0.)
+        return [np.linalg.norm(np.diff(w, n, axis=0), axis=1) for n in (1, 2)]
+
+    old, acc = speeds('ease')
+    new, new_acc = speeds('arc')
+    assert new.max()/new.min() < 1.05
+    assert new.max() < old.max() and new@new < old@old
+    assert new_acc.max() < acc.max()
+    h = 1e-5
+    left = (curve(-40.)-curve(-40.-h))/h
+    right = (curve(-40.+h)-curve(-40.))/h
+    np.testing.assert_allclose(left, right, atol=1e-7)
+    assert np.linalg.norm(left) > 0.

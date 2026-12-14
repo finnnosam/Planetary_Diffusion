@@ -18,6 +18,10 @@ def restored(out, changes, forced):
     info = json.loads((out/'initial.json').read_text())
     if info['changes'] != (changes or {}):
         raise ValueError('Replay parameters differ from Earth Start')
+    # Before pass 206 the mantle always used eased interpolation. Pass
+    # the old value to construction so both the driver and mantle see it.
+    if 'residual_time' not in info.get('params_effective', info['changes']):
+        changes = {'residual_time': 'ease', **(changes or {})}
     slabs = out/'slabs.npz' if info.get('inherited_slabs') else None
     sim, meta = historical(out/'initial.npz', 0, changes, sim_class=Driven if forced else HistoricalSim,
                            slabs=slabs, slabs_only=info.get('slabs_only', False),

@@ -762,3 +762,12 @@ plains, `map_pages.py` and `viewer.py` make the offline comparison, and
 `warning_map.py` shows the rejected 30 Ma event. `geotiff.py` exports and
 checks the 0 Ma prescribed elevations on the atlas sampling grid. The local
 entry point is `outputs/planet-progress-204/index.html`.
+
+Pass 206 (13 Dec, [journal 267](planet-layer/journal/267_2026-12-13_pass-206.md)).
+`Mantle Timing Sweep.cmd` compares the original and constant-speed
+residual interpolations. Run with `probes SWEEP_DIR` afterwards.
+In `outputs/planet-calibration/precheck-p206-clock/`, run `timing.py control`
+and `timing.py arc` from the project root with `PYTHONPATH=.` and two Numba
+threads. These use the pass 198 development cache and the pass 205
+40 Ma prescribed checkpoint. `report.py` reads scalar summaries in
+`outputs/mantle-timing-206/`. No per-step rasters are written.

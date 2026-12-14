@@ -408,6 +408,9 @@ PARAMS = {
     # blind field like dyn_rule 'measured''s. The total power stays Earth's. No number fitted. Default 'earth_corr'
     # since 21 Nov (pass 102, journal 137; moot unless dyn_rule 'slabs' with flow_power 'measured')
     'flow_placed': 'earth_corr',
+    # Time interpolation of the plate-blind residual only. 'ease' stops at each map.
+    # 'arc' follows a unit-variance cubic at constant expected RMS speed (pass 206).
+    'residual_time': 'arc',
     # basal traction (with force_law 'torque' and dyn_rule 'slabs'): basal drag acts on the plate's velocity relative
     # to the free-slip flow, C_b (1 + (keel - 1) c)(v_flow - v_plate), so it uses the existing drag coefficients and
     # adds none (journal 66, section 2). Swept only after its paired probe passes (P-h)

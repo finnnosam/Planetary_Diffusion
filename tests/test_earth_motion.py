@@ -572,6 +572,7 @@ def test_prescribed_restart_from_before_strip_rule(tmp_path, monkeypatch, record
     out.mkdir()
     sim = fixture()
     del sim.p['backarc_strip']
+    del sim.p['residual_time']
     info = {'changes': {}}
     if recorded:
         info['params_effective'] = sim.p
@@ -582,14 +583,17 @@ def test_prescribed_restart_from_before_strip_rule(tmp_path, monkeypatch, record
     sim.p['te_m'] += 1.
     driver.save_checkpoint(tmp_path, out, sim, {})
 
-    def fresh(*args, **kwargs):
+    def fresh(path, member, changes, **kwargs):
+        assert changes == {'residual_time': 'ease'}
         new = fixture()
         new.p['backarc_strip'] = 'breakup'
+        new.p['residual_time'] = new.mantle.p['residual_time'] = changes['residual_time']
         return new, {}
 
     monkeypatch.setattr(earth_replay, 'historical', fresh)
     monkeypatch.setattr(earth_replay, 'restore', lambda *a: None)
     old, _ = driver.resume(tmp_path, 240)
     assert old.p['backarc_strip'] == 'any'
+    assert old.p['residual_time'] == old.mantle.p['residual_time'] == 'ease'
     with pytest.raises(ValueError, match='defaults'):
         driver.resume(tmp_path, 230)

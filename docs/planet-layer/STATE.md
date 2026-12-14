@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**13 Dec 2026, pass 205.** [Prescribed flooding, plate births and relief](journal/266_2026-12-13_pass-205.md).
+**13 Dec 2026, pass 206.** [Mantle timing and continental stability](journal/267_2026-12-13_pass-206.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
@@ -13,15 +13,15 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 
 ## Right now
 
-- No active sweep. Reference `sweep-20261213-115929/lake_fill_rule-exact_backarc_strip-reserve`. Use fresh confirmation controls.
-- Earth Motion checks every transfer rank (194). Corrected pair in `outputs/earth-motion-198-conserved/comparison/`.
-- Changing mantle support floods more interior but improves late median accuracy. Earth Motion accepts `--checkpoints 130 51`.
+- No active sweep. Reference `sweep-20261213-212058/residual_time-arc`. Use fresh confirmation controls.
+- Earth Motion checks every transfer rank (194) and accepts `--checkpoints 130 51`. Corrected pair in `outputs/earth-motion-198-conserved/comparison/`.
 - Keep water fixed. Connected coasts avoid the 221 Ma ridge. Fitting the random mantle field leaves a crustal imprint. `--slabs-mean-start` loses lowlands.
 - Modern ocean residuals worsen inferred crust. Mapped thermal thickness recovers the sign of a highland contrast, with uncertain overall benefit.
 - The collision return stays unchanged. See the [atlas guide](journal/265_2026-12-13_pass-204.md#planet-maps) for six worlds and guided Earth.
 - [Prescribed diagnoses](prescribed-earth-diagnoses.md) replayed at 1 Myr in `outputs/earth-events-205a`. The 200 Ma retirement artefact has an opt-in driver correction. Changing mantle support dominates the later Australian and Paraná losses. The Amazon sill opens at 39 Ma.
-- Next [targeted checks](follow-up-205.md). Keep the [other pass 204 follow-ups](follow-up-204.md) open. No change to the generated-world defaults or reference pair.
-- `Branch Preview.cmd` has a verified 40 Ma cache `preview-20261213-135605-039548`. Verify identity before borrowing.
+- Adopted `residual_time=arc` for the unplaced mantle component. All six worlds lose the synchronized pulse. The 198 pair still uses `ease`. The prescribed 40 Ma replay improves Amazon flooding but worsens Australia.
+- Next [trace the 14 m continental datum fall](follow-up-206.md). Keep the [pass 205 checks](follow-up-205.md) and [other pass 204 follow-ups](follow-up-204.md) open.
+- `Branch Preview.cmd` has a verified 40 Ma cache `preview-20261213-215415-061529`. Verify identity before borrowing.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 
 ## Earlier plan and review checklist (9 Dec)
@@ -60,27 +60,26 @@ Merges retain unread islands. The thermal term is water-loaded only below the se
 
 ## Scorecard against Earth (headline)
 
-Back Arc Strip Sweep, −40 to 0 Myr, six development worlds, exact lakes throughout. Areas in million km².
-See [pass 198](journal/259_2026-12-13_pass-198.md) for integrity checks, endpoint regressions and the guided Earth comparison.
+Mantle Timing Sweep, −40 to 0 Myr, six development worlds. Areas in million km². See [pass 206](journal/267_2026-12-13_pass-206.md) for checks and endpoints. Terrain gains unconfirmed.
 
-| Measure | Raw, previous → reserve | Earth | Marine, previous → reserve | Earth |
+| Measure | Raw, ease → arc | Earth | Marine, ease → arc | Earth |
 |---|---:|---:|---:|---:|
-| Land, % | 27.05 → 27.04 | 28.09 | 27.48 → 27.35 | 28.35 |
-| One-cell holes | 41 → 41 | 13 | 1 → 2 | 0 |
-| One-cell islands | 173 → 179 | 29 | 171 → 177 | 28 |
-| Coast crossings per million km² | 25.21 → 26.04 | 19.14 | 23.29 → 24.13 | 17.87 |
-| Median shore step, m | 119 → 120 | 132 | 125 → 126 | 142 |
-| Land on islands under 100,000 km², % | 1.41 → 1.36 | 1.15 | 1.39 → 1.34 | 1.14 |
-| Low flat interior, % of land | 8.91 → 6.30 | 14.24 | 10.90 → 7.57 | 15.73 |
-| Land ≥ 300 km inland, % | 56.43 → 54.97 | 62.11 | 61.67 → 60.14 | 66.08 |
-| Inland below 200 m, % of inland | 10.62 → 7.74 | 19.39 | 15.91 → 12.28 | 22.51 |
-| Land below 200 m, % of land | 28.73 → 26.09 | 29.71 | 29.74 → 26.85 | 30.32 |
-| Largest 0–200 m lowland, million km² | 8.15 → 5.33 | 11.00 | 9.23 → 5.76 | 12.10 |
-| Land median, m | 469 → 518 | 379 | 458 → 510 | 374 |
-| Land p99, m | 2,913 → 2,907 | 4,680 | 2,905 → 2,900 | 4,675 |
-| Land ≥ 2 km, % | 4.46 → 4.56 | 5.51 | 4.39 → 4.51 | 5.46 |
-| Land ≥ 4 km, % | 0.13 → 0.15 | 1.90 | 0.13 → 0.15 | 1.89 |
-| Largest area ≥ 4 km, million km² | 0.056 → 0.079 | 2.10 | 0.06 → 0.08 | 2.10 |
+| Land, % | 27.04 → 26.72 | 28.09 | 27.35 → 27.27 | 28.35 |
+| One-cell holes | 41 → 44 | 13 | 1.56 → 1.46 | 0 |
+| One-cell islands | 179 → 179 | 29 | 177 → 176 | 28 |
+| Coast crossings per million km² | 26.04 → 25.97 | 19.14 | 24.13 → 23.56 | 17.87 |
+| Median shore step, m | 120 → 124 | 132 | 126 → 133 | 142 |
+| Land on islands under 100,000 km², % | 1.36 → 1.53 | 1.15 | 1.34 → 1.49 | 1.14 |
+| Low flat interior, % of land | 6.30 → 8.76 | 14.24 | 7.57 → 11.66 | 15.73 |
+| Land ≥ 300 km inland, % | 54.97 → 54.36 | 62.11 | 60.14 → 61.24 | 66.08 |
+| Inland below 200 m, % of inland | 7.74 → 11.97 | 19.39 | 12.28 → 18.89 | 22.51 |
+| Land below 200 m, % of land | 26.09 → 29.87 | 29.71 | 26.85 → 31.09 | 30.32 |
+| Largest 0–200 m lowland, million km² | 5.33 → 8.15 | 11.00 | 5.76 → 9.34 | 12.10 |
+| Land median, m | 518 → 460 | 379 | 510 → 447 | 374 |
+| Land p99, m | 2,907 → 2,887 | 4,680 | 2,900 → 2,876 | 4,675 |
+| Land ≥ 2 km, % | 4.56 → 4.25 | 5.51 | 4.51 → 4.18 | 5.46 |
+| Land ≥ 4 km, % | 0.15 → 0.12 | 1.90 | 0.15 → 0.12 | 1.89 |
+| Largest area ≥ 4 km, million km² | 0.079 → 0.034 | 2.10 | 0.079 → 0.034 | 2.10 |
 
 The lists below retain their 9 Dec measurements and ordering. Use the table above for current results.
 

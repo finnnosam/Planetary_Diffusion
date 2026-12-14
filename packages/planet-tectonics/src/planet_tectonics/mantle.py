@@ -24,6 +24,8 @@ correlation of Earth's measured residual topography (VD2020's posterior mean) wi
 history through D's record and kernels, journal 70; EARTH_SLAB_CORR below). The rest of the power, (1 - share), is a
 plate-blind field like dyn_rule 'measured''s, drawn from the same stream after the start's field and blended between
 knots at constant variance. Earth's slabs account for l 1-2 (r 1.00, 0.88), little of l 3 (0.32) and nothing above.
+residual_time 'arc' changes only the interpolation of that plate-blind remainder. It keeps the same random maps,
+but avoids making every degree of the residual come to rest at the same time (pass 206).
 
 With dyn_rule 'measured' (fifty-eighth pass, journal 80) the knots are random fields with Earth's measured residual-
 topography spectrum per degree (VD2020_POWER_KM2: Valentine & Davies 2020), drawn from their own stream (field_rng)
@@ -86,8 +88,37 @@ PARAMS = {
     'lip_volume_km3': (5e5, 4e6), 'lip_radius_km': 600., 'lip_duration_myr': 2.,
     'dyn_rule': 'random', 'rho_mantle': 3300., 'rho_water': 1030., 'threads': None,
     'slab_dip_deg': 58., 'lm_sink_mm_yr': 12., 'flow_z_cut_km': 300., 'flow_lmax': 31, 'viscosity_file': None,
-    'slab_alpha': 'thermo', 'flow_power': 'flow', 'flow_placed': 'all',
+    'slab_alpha': 'thermo', 'flow_power': 'flow', 'flow_placed': 'all', 'residual_time': 'arc',
 }
+
+
+def _hermite_weights(f):
+    """Unit vector in the basis of four independent maps, from the second to the third.
+
+    The tangent at a map points from its predecessor to its successor.
+    Set its length to the great-circle distance between consecutive axes.
+    """
+    q = f*f*(3.-2.*f)
+    a = (np.pi/(2.*np.sqrt(2.)))*f*(1.-f)
+    left, right = a*(1.-f), -a*f
+    w = np.array([-left, 1.-q-right, q+left, right])
+    return w/np.linalg.norm(w, axis=0)
+
+
+def _arc_table():
+    # The curve is the same for every seed, degree, interval and timestep.
+    f = np.linspace(0., 1., 4097)
+    chord = np.linalg.norm(np.diff(_hermite_weights(f)), axis=0)
+    length = np.r_[0., np.cumsum(chord)]
+    return length/length[-1], f
+
+
+_ARC = _arc_table()
+
+
+def _arc_weights(f):
+    """Equal times traverse equal distances, hence equal expected RMS rates."""
+    return _hermite_weights(np.interp(f, *_ARC))
 
 
 class Mantle:
@@ -95,6 +126,8 @@ class Mantle:
         self.g, self.rng = graph, rng
         self.p = {**PARAMS, **(params or {})}
         p = self.p
+        if p['residual_time'] not in ('ease', 'arc'):
+            raise ValueError("residual_time must be 'ease' or 'arc'")
         self.t0 = float(t0)
         self.knots_t = np.arange(t0-p['dt_knot_myr'], t_end+2*p['dt_knot_myr'], p['dt_knot_myr'])
         self.knots = [p['dyn_std_m']*fields.random_field(graph.xyz, p['dyn_lmax'], p['dyn_slope'], rng)
@@ -218,6 +251,13 @@ class Mantle:
     def _knots_at(self, knots, t):
         k = np.clip(np.searchsorted(self.knots_t, t)-1, 0, len(self.knots_t)-2)
         f = np.clip((t-self.knots_t[k])/(self.knots_t[k+1]-self.knots_t[k]), 0, 1)
+        if knots is self.unplaced and self.p['residual_time'] == 'arc':
+            # The two padding maps supply tangents throughout the simulated interval.
+            if f == 0. or f == 1.:
+                return knots[k+int(f)].copy()
+            if 0 < k < len(knots)-2:
+                a, b, c, d = _arc_weights(f)
+                return a*knots[k-1]+b*knots[k]+c*knots[k+1]+d*knots[k+2]
         a = .5*np.pi*f*f*(3-2*f)                          # constant variance: cos^2 + sin^2 = 1, smooth at the knots
         return np.cos(a)*knots[k]+np.sin(a)*knots[k+1]
 
