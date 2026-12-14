@@ -19,7 +19,7 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 - Modern ocean residuals worsen inferred crust. Mapped thermal thickness recovers the sign of a highland contrast, with uncertain overall benefit.
 - The collision return stays unchanged. See the [atlas guide](journal/265_2026-12-13_pass-204.md#planet-maps) for six worlds and guided Earth.
 - [Prescribed diagnoses](prescribed-earth-diagnoses.md) replayed at 1 Myr in `outputs/earth-events-205a`. The 200 Ma retirement artefact has an opt-in driver correction. Changing mantle support dominates the later Australian and Paraná losses. The Amazon sill opens at 39 Ma.
-- Adopted `residual_time=arc` for the unplaced mantle component. All six worlds lose the synchronized pulse. The 198 pair still uses `ease`. The prescribed 40 Ma replay improves Amazon flooding but worsens Australia.
+- Adopted `residual_time=arc` to remove synchronized mantle pauses. Before interpreting geography gains, see [Earth Start sensitivity to 1% velocity changes and the full pass 206 comparison](gotchas.md#earth-start-sensitivity).
 - Next [trace the 14 m continental datum fall](follow-up-206.md). Keep the [pass 205 checks](follow-up-205.md) and [other pass 204 follow-ups](follow-up-204.md) open.
 - `Branch Preview.cmd` has a verified 40 Ma cache `preview-20261213-215415-061529`. Verify identity before borrowing.
 - Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.

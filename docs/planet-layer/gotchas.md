@@ -89,6 +89,30 @@ item when the code no longer allows the trap.
 - **`stats.json`'s `present.erosion_totals_km3` are km³ totals, though the keys end in `_m3`** (pass 115, journal 160). Dividing them by 10⁹ again turned −485 km³ into "−0.0" and hid the cause of pass 114's thin basement.
 - **A veto's premise must hold for every process it counts** (pass 115). `ocean_thin.py` reads any oceanic node below 7 km as the return's unbooked thinning, but `ocean_crust_erosion` also cuts new ridge crust that stands above sea, and books it. Read the deficit against `ocean_crust_eroded_subaerial_normal_m3` and the return's shortfall, clamp and unplaced terms before calling it unbooked.
 
+## Earth Start sensitivity
+
+[Pass 170](journal/231_2026-12-12_pass-170.md) varied only the initial plate velocity vectors by 1% in
+three opposite pairs. All seven free runs shared the starting surface and random streams. See the local
+[results](../../outputs/plate-origins-170/results.md#sensitivity), [chart](../../outputs/plate-origins-170/sensitivity.png)
+and [atlas](../../outputs/plate-origins-170/index.html). These outputs are outside Git.
+
+Each entry is the percentage of the globe that switches between land and water across two runs at the same
+date, weighted by native grid area (raw / marine). The first column of results gives the median of six
+comparisons with the unperturbed run. The others compare the full 250 Myr histories with the old and new
+[mantle timing](journal/267_2026-12-13_pass-206.md), using the [pass 198 atlas](../../outputs/earth-motion-198-conserved/comparison/index.html)
+and [pass 206 atlas](../../outputs/earth-start-206-arc/comparison/index.html).
+
+| Elapsed Myr | Pass 170 perturbations | Timing change, free | Timing change, prescribed |
+|---:|---:|---:|---:|
+| 10 | 0.50 / 0.30 | 0.53 / 0.41 | 0.50 / 0.46 |
+| 50 | 3.47 / 3.47 | 2.14 / 2.80 | 1.74 / 2.02 |
+| 100 | 12.74 / 12.66 | 6.21 / 6.24 | 1.95 / 1.97 |
+| 250 | 25.75 / 25.73 | 23.33 / 23.45 | 3.02 / 2.72 |
+
+Map divergence alone cannot establish improved accuracy. Pass 170 used older physics and predates the
+historical relief inversion. Its spread gives context for free motion. Estimating the noise floor for
+prescribed Earth would require a matched ensemble under prescribed motion.
+
 ## Watch-points and known defects (STATE §6 as of pass 110, unchanged)
 
 - **Reading the state used to move the sea level; since pass 136 it does not** (journal 193). `state()`,
