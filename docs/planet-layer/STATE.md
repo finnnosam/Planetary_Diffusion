@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**14 Dec 2026, pass 207.** [Prescribed Earth replays](journal/268_2026-12-14_pass-207.md) · [Next steps](follow-up-207.md).
+**14 Dec 2026, pass 207.** [Prescribed Earth replays](journal/268_2026-12-14_pass-207.md) · [Repair plan and European data](prescribed-earth-repair-plan.md) · [Next steps](follow-up-207.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target

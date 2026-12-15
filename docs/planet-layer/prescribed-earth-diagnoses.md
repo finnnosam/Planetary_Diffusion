@@ -2,6 +2,7 @@
 
 ## Where pass 207 stopped
 
+See the [repair plan](prescribed-earth-repair-plan.md) for why the three problems persisted, which model changes to test and what European basin records could resolve.
 Use [the next steps](follow-up-207.md) and [pass 207 evidence](journal/268_2026-12-14_pass-207.md).
 Open the [regional replays](../../outputs/earth-windows-207/index.html) locally.
 The [full parent-grid comparison](../../outputs/earth-start-206-arc/comparison-keep-parent-207/index.html)
