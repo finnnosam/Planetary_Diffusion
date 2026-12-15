@@ -117,6 +117,7 @@ working scripts: they live on the user's disk only and are not published (`.giti
 | `RiverATLAS_Data_v10_shp/` | drainage validation (not used yet) |
 | `Terrain Ruggedness Index/` | 1 km ruggedness (possible meso detail target; low priority) |
 | `Scotese_Wright_2018_.../` | paleo-DEMs (earlier work) |
+| `ScoteseAtlas208/` | PALEOMAP rotations and static outlines for [Earth Start relief registration](#earth-start-relief-registration). |
 | `mantle/` | `vd2020_sph_coeff_high_accuracy_spot.dat` (pass 58: Valentine & Davies 2020's residual-topography coefficients, the source of `dyn_rule` 'measured'). D's Earth inputs (pass 45): SMEAN2 and S40RTS tomography (dlnVs %, degree 31, Becker & Boschi format) and the `sh08` radial viscosity, from SEATREE on GitHub; EGM2008's non-hydrostatic geoid to degree 31 with the Chambat and Nakiboglu hydrostatic corrections (pass 50; profiles judged on Earth in `outputs/planet-calibration/precheck-p50-geoid/`; the slab's mass judged on Earth in `precheck-p51-mass/`); source and md5 in `SOURCE.txt` |
 | `residual_topography/` | Holdt et al. 2022 residual depth / topography (Mendeley 10.17632/f79bw527cg.1, the user's download, 31 Oct): oceanic and continental 1° measurements, the authors' spherical-harmonic fits, an age grid; for D's E3 test where the observation is measured (pass 52: `outputs/planet-calibration/precheck-p52-points/`); source, contents and md5 in `SOURCE.txt` |
 | `Muller2019/` | Müller et al. 2019 plate model (v3.0 = v2.02, used; v2.0 Updated, kept) and its 251 paleo-age grids (0–250 Ma, 0.1°): E3, Earth's subduction history through D (pass 49; scripts in `outputs/planet-calibration/precheck-p49-e3/`); source and md5 in `SOURCE.txt` |
@@ -491,6 +492,25 @@ pass 170 initialization without ancient heights. Each new experiment stores the 
 crust and convergence diagnostics in `relief.npz`. The same crust is used for all velocity
 variants. `scripts/earth_relief.py` solves with baseline physics even when an Earth Start
 `--arm` changes the surface response. Score predictions after initialization.
+
+### Earth Start relief registration
+
+Pass 208 adds two optional methods for aligning the initial relief to the plate model
+([evidence](planet-layer/journal/270_2026-12-14_pass-208.md)). For `Earth Start.cmd` and
+`Earth Motion.cmd`, use `--relief-frame africa` for one rigid rotation or
+`--relief-frame smooth` for bounded local corrections from continental plate matches.
+Use the original crust mask. The flags affect rank locations during the first inversion
+only. They leave the water inventory, motion, sediment and mantle histories unchanged
+at setup. Omit them to reproduce the ordinary start. Saved crust can be replayed
+without the registration files. The regular reports keep Earth in its original frame.
+
+For a new installation, extract `PALEOMAP_PlateModel.rot` and `PALEOMAP_PlatePolygons.gpml`
+from the global plate model folder of [EarthByte's Scotese PaleoAtlas v3 archive](https://www.earthbyte.org/paleodem-resource-scotese-and-wright-2018/)
+directly into `data/ScoteseAtlas208/`. Only the first file is needed for the Africa method.
+The smoothed method also uses the Müller 2019 v2.0 static polygons.
+Run `Earth Start.cmd --initial-only --relief-frame smooth` for the initial check.
+`scripts/earth_frame.py` computes the sampling directions. The method, hashes and
+diagnostics are recorded under `relief.frame` in `initial.json` and in the saved fit.
 
 `Earth Start.cmd --replay` runs a paired 250 to 240 Ma test with free and prescribed rotations.
 `scripts/earth_replay.py` checks topology and motion, saves the maps and writes `replay.png`

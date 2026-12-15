@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**14 Dec 2026, pass 207.** [Prescribed Earth replays](journal/268_2026-12-14_pass-207.md) · [Repair plan and European data](prescribed-earth-repair-plan.md) · [Next steps](follow-up-207.md).
+**14 Dec 2026, pass 208.** [Initial relief registration](journal/270_2026-12-14_pass-208.md) · [Timeline](../../outputs/earth-frame-208/index.html) · [Repair plan and European data](prescribed-earth-repair-plan.md) · [Next steps](follow-up-208.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
@@ -14,6 +14,7 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 ## Right now
 
 - No active sweep. Reference `sweep-20261213-212058/residual_time-arc`. Use fresh confirmation controls.
+- Keep the ordinary Earth start. Both [registration options](../project-map.md#earth-start-relief-registration) help the Amazon but deepen Paraná. Smooth improves the initial fit in all six repeats, retains the support uncertainty and hits 11,148 m at 50 Ma.
 - Start with [the lowland timeline](prescribed-earth-diagnoses.md) and [pass 207 tasks](follow-up-207.md). Next resolve the Amazon 165–130 Ma and Australian 115–90 Ma falls. Count closed depressions too. Keep water fixed.
 - Prescribed control `outputs/earth-start-206-arc/forced`. [Regional maps](../../outputs/earth-windows-207/index.html) and verified departures in `outputs/earth-windows-207/cache`. Reuse them. See [atlas guide](journal/265_2026-12-13_pass-204.md#planet-maps) for six worlds.
 - The parent frame prevents the 199 Ma Australian transfer shock. It cannot prevent the final inundation. The late Australian and Paraná floors fall by hundreds of metres as the imposed support changes. Sea rises 17 m.

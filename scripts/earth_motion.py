@@ -15,6 +15,7 @@ from planet_grid.paths import OUTPUTS
 from planet_grid.sphere_graph import CubeSphere
 from planet_reviews.atlas_terrain import readings, reduce_grid
 from scripts.earth_drift import AGES, snapshot
+from scripts.earth_frame import add_frame_flag
 from scripts.earth_history import COLORS, LINK, code, encode, model_maps, projection, read_earth, statistics
 from scripts.earth_mantle import add_prior_flags
 from scripts.earth_relief import add_coast_flag
@@ -149,6 +150,7 @@ def compare(root, forced_folder='forced'):
         fractions.append(pct)
     terrain, scores = terrain_scores(maps, score)
     result = dict(labels=LABELS, forced_folder=forced_folder, changes=info['changes'],
+                  relief_frame=info['relief'].get('frame'),
                   params_effective=info.get('params_effective'),
                   inherited_slabs=info.get('inherited_slabs', False), slabs_only=info.get('slabs_only', False),
                   mean_start=info.get('mean_start', False),
@@ -178,7 +180,7 @@ def write_report(out, result, maps, highlights, *, support=False):
                 highlights=highlights, fractions=fractions, inherited=result['inherited_slabs'],
                 coverage=result['coverage'], score=scores[1]['raw'], support=support,
                 slabs_only=result.get('slabs_only', False), mean_start=result.get('mean_start', False),
-                coast_fit=result.get('coast_fit'), changes=result.get('changes', {}))
+                coast_fit=result.get('coast_fit'), relief_frame=result.get('relief_frame'), changes=result.get('changes', {}))
     page = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
     payload = json.dumps(data, allow_nan=False).replace('<', '\\u003c')
     (out/'index.html').write_text(page.replace('@@SOURCE@@', LINK).replace('@@DATA@@', payload),
@@ -243,17 +245,20 @@ def main():
                         help='Save optional prescribed restarts at these ages (240 to 1 Ma)')
     parser.add_argument('--workers', type=int, default=5, help='Parallel reconstruction workers')
     add_coast_flag(parser)
+    add_frame_flag(parser)
     parser.add_argument('--separate-grids', action='store_true',
                         help='Experimental. Keep extra material grids on retirement in the prescribed run')
     args = parser.parse_args()
     if args.report:
         if (args.slabs or args.slabs_only or args.slabs_mean_start or args.checkpoints
-                or args.separate_grids or args.reconcile_coasts or args.arm is not None):
+                or args.separate_grids or args.reconcile_coasts or args.relief_frame or args.arm is not None):
             parser.error('Cannot change simulation options or save checkpoints in an existing report')
         compare(args.report, args.forced_folder or 'forced')
         return
     if args.forced_folder is not None:
         parser.error('--forced-folder requires --report')
+    if args.relief_frame and args.reconcile_coasts:
+        parser.error('Relief registration needs the original crust mask')
     root = args.out or OUTPUTS/datetime.now().strftime('earth-motion-%Y%m%d-%H%M%S-%f')
     if root.exists() or args.workers < 1:
         parser.error('Use a new output directory and at least one worker')
@@ -270,6 +275,8 @@ def main():
         options = ['--slabs-mean-start', args.slabs_mean_start]
     if args.reconcile_coasts:
         options.extend(['--reconcile-coasts', args.reconcile_coasts])
+    if args.relief_frame:
+        options.extend(['--relief-frame', args.relief_frame])
     if args.arm is not None:
         from scripts.earth_start import parameters
         try:

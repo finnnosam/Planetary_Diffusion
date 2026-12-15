@@ -14,6 +14,12 @@ from planet_grid.paths import DATA
 CHECKSUMS = Path(__file__).with_name('data_checksums.json')
 
 DATASETS = [
+    {'key': 'paleoatlas', 'name': 'Scotese PaleoAtlas v3, PALEOMAP Global Plate Model (CC BY 4.0)',
+     'files': ['ScoteseAtlas208/PALEOMAP_PlateModel.rot', 'ScoteseAtlas208/PALEOMAP_PlatePolygons.gpml'],
+     'source': 'https://www.earthbyte.org/webdav/ftp/earthbyte/Scotese_PaleoAtlas_v3.zip',
+     'note': 'Extract the two files from the PALEOMAP Global Plate Model folder. '
+             'Only the smooth registration uses the polygons.',
+     'used_by': 'Optional Earth Start and Earth Motion relief registration at 250 Ma (pass 208)'},
     {'key': 'blue_habitats', 'name': 'Harris et al. (2014), Geomorphology of the oceans, CC BY 4.0',
      'files': [f'BlueHabitats/{layer}.{ext}' for layer in ('Plateaus', 'Ridges')
                for ext in ('shp', 'shx', 'prj', 'dbf')],

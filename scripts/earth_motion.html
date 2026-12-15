@@ -167,6 +167,7 @@ Object.values(d.checks).forEach((check,i)=>{
   ' m ('+e.age_ma+' Ma). That location ended the step at '+Math.round(e.committed_m).toLocaleString('en-US')+' m.';
 });
 $('prior').textContent=d.inherited?'Initial slabs from Müller et al. (2022). ':'The initial mantle contains no inherited slabs. ';
+if(d.relief_frame)$('prior').textContent+='Initial ranks use '+d.relief_frame.method+' registration. Earth maps retain their original coordinates. ';
 if(d.slabs_only)$('prior').textContent+='Both runs omit the random mantle background and have reduced power. ';
 if(d.mean_start)$('prior').textContent+='Both runs omit only the starting random mantle field. Background power recovers by the next draw. ';
 if(d.coast_fit){

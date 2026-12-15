@@ -1,7 +1,8 @@
 """Infer an initial crystalline crust from one historical height distribution.
 
 PALEOMAP and Müller are in different frames. Use relative ranks within
-continental material and the global area quantiles. The optional coastline
+continental material and the global area quantiles. Optional reference_xyz
+maps the sampling directions into the relief frame. The optional coastline
 experiment runs before inversion and changes the initial material mask.
 No reconstructed elevation is added to an evolving surface.
 """
@@ -176,7 +177,7 @@ def _reference_columns(sim):
     return w['cont'], g.area[w['cont']]
 
 
-def infer(sim, reference, *, drainage=False, spatial=False):
+def infer(sim, reference, *, drainage=False, spatial=False, reference_xyz=None):
     """Solve the reference physics on untouched initial columns. Return material and diagnostics."""
     g, w = sim.g, sim.world
     c, a = _reference_columns(sim)
@@ -185,8 +186,14 @@ def infer(sim, reference, *, drainage=False, spatial=False):
     if drainage:
         spill = priority_flood(bare, ~c, c, g.nbr, 0.)
         rank = np.argsort(np.lexsort((rank, spill[c])))
+    if reference_xyz is not None:
+        reference_xyz = np.asarray(reference_xyz)
+        if (not spatial or reference_xyz.shape != g.xyz.shape
+                or not np.allclose(np.linalg.norm(reference_xyz, axis=1), 1., rtol=0., atol=1e-8)):
+            raise ValueError('Expected a unit sampling direction per grid node for spatial inversion')
     if spatial:
-        rank = np.argsort(np.lexsort((rank, sample(reference, g.xyz[c]))))
+        xyz = g.xyz if reference_xyz is None else reference_xyz
+        rank = np.argsort(np.lexsort((rank, sample(reference, xyz[c]))))
     goal = continental_heights(rank, a, g.area.sum(), reference)
     return _solve(sim, c, a, goal)
 

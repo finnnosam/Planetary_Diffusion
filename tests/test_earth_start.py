@@ -234,6 +234,19 @@ def test_inferred_crust_is_installed_in_material_without_surface_override(tmp_pa
     with pytest.raises(ValueError, match='finite'):
         infer_aligned(sim, np.full(g.size, np.nan))
     thick, fit = infer(sim, ref, spatial=True)
+    with pytest.raises(ValueError, match='unit sampling'):
+        infer(sim, ref, spatial=True, reference_xyz=2*g.xyz)
+    with pytest.raises(ValueError, match='unit sampling'):
+        infer(sim, ref, reference_xyz=g.xyz)
+    # A half turn in the sampling coordinates is equivalent to moving
+    # the original map by half its width. Use distinct heights here as
+    # sub-ulp interpolation noise can break ties in a constant strip.
+    xyz = g.xyz*np.array([-1., -1., 1.])
+    varied = ref+np.random.default_rng(208).uniform(-10., 10., ref.shape)
+    shifted, _ = infer(sim, varied, spatial=True, reference_xyz=xyz)
+    rolled, _ = infer(sim, np.roll(varied, 4, axis=1), spatial=True)
+    np.testing.assert_allclose(shifted, rolled, atol=1e-6)
+    assert not np.array_equal(thick, shifted)
     c = before['continental']
     bare = sim.surface(sed=np.where(c, 0., sim.world['sed']))[0]
     rank = np.argsort(np.lexsort((bare[c], sample(ref, g.xyz[c]))))
