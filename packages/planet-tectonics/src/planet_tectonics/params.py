@@ -383,13 +383,13 @@ PARAMS = {
     # flow gap, Hoggard et al. 2016, parked). 'measured': the flow's pattern, each degree rescaled to Earth's measured
     # residual-topography power (Valentine & Davies 2020, l 1-30, air-loaded): the
     # measured field placed by the planet's own slab history. No number fitted. Default 'measured' since 21 Nov
-    # (the hundredth pass, journal 134)
+    # (the hundredth pass, journal 134). 'bounded' (pass 210) only attenuates power above the same targets.
     'flow_power': 'measured',
-    # which share of each degree's measured power the slab record places (with flow_power 'measured'; pass 101,
+    # which share of each degree's measured power the slab record places (with 'measured' or 'bounded'; pass 101,
     # journal 136): 'all': the whole of it. 'earth_corr': max(r_l, 0)^2, r_l the measured degree correlation of Earth's
     # residual topography (Valentine & Davies 2020) with the same flow on Earth's own subduction history (E3, Muller et
     # al. 2019; mantle.EARTH_SLAB_CORR: l 1-2 r 1.00 / 0.88, l 3 0.32, l 4-30 ~0). Default 'earth_corr'
-    # since 21 Nov (pass 102, journal 137; moot unless using flow_power 'measured')
+    # since 21 Nov (pass 102, journal 137; moot for flow_power 'flow')
     'flow_placed': 'earth_corr',
     # No independent mantle relief is added at startup or later (pass 209).
     # basal traction (with force_law 'torque' and mantle enabled): basal drag acts on the plate's velocity relative
@@ -437,8 +437,8 @@ PARAMS = {
     # the forces the split rule reads (pass 103, journal 139). False (as built): rift_line 'force' ranks and tests its
     # cuts by the boundary forces and drags alone, so a plate ringed by trenches it overrides (slab suction fitted to 0)
     # has no opening force and sheds only the cheapest corners ('chord'). True: the torque adds the basal traction of
-    # the planet's own mantle flow on the plate (D's free-slip surface velocity, with flow_power 'measured' each degree
-    # scaled with its topography to Earth's measured power and flow_placed's share; MantleFlow.placed_velocity) through
+    # the planet's own mantle flow on the plate (D's free-slip surface velocity, with 'measured' or 'bounded' each
+    # degree scaled with its topography by MantleFlow.placed_velocity) through
     # the existing basal and keel drag, C_b (1 + (keel - 1) c) v_flow, as basal_traction books it: a plate over the
     # divergent return flow of a slab girdle is pulled apart (Gurnis 1988, Nature 332, 695; Zhong et al. 2007, EPSL
     # 261, 551). Plate motion (force_law 'lengths') and the split rate are unchanged. Needs mantle flow; no number

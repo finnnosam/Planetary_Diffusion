@@ -12,11 +12,13 @@ from scripts.earth_motion import METRICS, compare_errors, integrity, score, subm
 from scripts.historical_start import Driven
 
 
-def fixture():
+def fixture(*, changes=None, slabs=None):
     g = CubeSphere(32)
     ages = np.where(g.xyz[:, 0] > .3, np.nan, 70.)
     data = dict(owner=(g.xyz[:, 1] < 0.).astype(int), ages=ages, velocity=[[1., 0., 0.], [-1., 0., 0.]])
-    return Driven(g, data, 0)
+    if slabs is not None:
+        data['slabs'] = slabs
+    return Driven(g, data, 0, changes)
 
 
 def test_transfer_carries_extensive_and_intensive_properties_once():
@@ -404,6 +406,16 @@ def test_mantle_history_preserves_unrelated_fields_and_checks_age(tmp_path):
     np.testing.assert_array_equal(a.swells(-250.), b.swells(-250.))
     match = similarity(a.flow.h_air, b.flow.h_air, a.g.area)
     assert match['correlation'] == pytest.approx(1.) and match['relative_rms'] < 1e-9
+    measured = fixture(slabs=path)
+    bounded = fixture(slabs=path, changes={'flow_power': 'bounded'})
+    for field in ('thick', 'sed', 'rock', 'therm'):
+        np.testing.assert_array_equal(measured.world[field], bounded.world[field])
+    np.testing.assert_array_equal(measured.mantle.flow.raw_power, bounded.mantle.flow.raw_power)
+    assert np.linalg.norm(bounded.mantle.flow.h_air) < np.linalg.norm(measured.mantle.flow.h_air)
+    np.testing.assert_array_equal(bounded.dyn, bounded.mantle.topography(-250.))
+    np.savez(path, **dict(data, h_air=data['h_air']+1.))
+    with pytest.raises(AssertionError):
+        fixture(slabs=path, changes={'flow_power': 'bounded'})
 
 
 @pytest.mark.parametrize('params', [None, {'dyn_rule': 'slabs'}, {'residual_time': 'arc'}])

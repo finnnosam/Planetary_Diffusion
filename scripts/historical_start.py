@@ -133,9 +133,12 @@ class HistoricalSim(PlateSim):
 
     def _init_supercontinent(self, *_):
         g, p, rng = self.g, self.p, self.rng
+        cover_support = self.dyn
         if 'slabs' in self.initial:
             from scripts.earth_mantle import inherit
-            inherit(self.mantle, self.initial['slabs'])
+            reference = inherit(self.mantle, self.initial['slabs'])
+            # Paired responses share the reference sediment ranks as well as the inferred crust.
+            cover_support = reference+self.mantle.swells(self.t)
             self.dyn = self.mantle.topography(self.t)
         owner, age = self.initial['owner'], self.initial['ages']
         c = np.isnan(age)
@@ -152,7 +155,7 @@ class HistoricalSim(PlateSim):
         born[c] = self.t-(1500.+2000.*quantiles)
         thermal = start_ages_crust(coast[c], thick[c], g.area[c], quantiles)
         bare = (p['cont_ref_elev_m']+(stable-p['cont_ref_thick_m'])*(1.-p['rho_crust']/p['rho_mantle'])
-                +self.dyn[c]+elevation_term(thermal, p))
+                +cover_support[c]+elevation_term(thermal, p))
         sediment = p['pelagic_m_myr']*age
         sediment[c] = start_sediment(stable, g.area[c], g.xyz, c, np.random.default_rng([self.seed, 9]), p,
                                      bare=bare)

@@ -75,6 +75,52 @@ def test_an_empty_record_gives_no_field_and_bad_values_raise():
         mf.MantleFlow(g, {**FLOW_P, 'flow_power': 'scaled'})
 
 
+@pytest.mark.parametrize('share', ['all', 'earth_corr'])
+def test_bounded_response_is_linear_for_weak_loads_and_never_boosts_power(share):
+    g = CubeSphere(24)
+    fl = mf.MantleFlow(g, dict(FLOW_P, flow_power='bounded', flow_placed=share))
+    fl.update()
+    assert not np.any(fl.h_air) and not np.any(fl.placed_velocity())
+    _fill(fl, g)
+    mass = fl.record.mass.copy()
+    degrees = mf.alm_l(fl.lmax)
+    for factor in (1.e-6, 2.e-6, 1.e6, 1.e-6):
+        fl.record.mass = mass*factor
+        fl.update()
+        power = mf.spectrum(fl.H, fl.lmax)*4*np.pi
+        np.testing.assert_allclose(power, np.minimum(fl.raw_power, fl.target_power), rtol=1e-12)
+        assert np.all((fl.scale >= 0.) & (fl.scale <= 1.))
+        assert not np.any(fl.scale[fl.target_power == 0.])
+        v = fl.placed_velocity()
+        np.testing.assert_array_equal(v, mf.gradient(fl.V*fl.scale[degrees], fl.lmax, g.xyz))
+        if factor == 1.e-6:
+            assert np.all(fl.scale[fl.target_power > 0.] == 1.)
+            assert np.any(fl.h_air) and np.any(v)
+            weak_h, weak_v = fl.h_air.copy(), v.copy()
+        elif factor == 2.e-6:
+            np.testing.assert_allclose(fl.h_air, 2*weak_h, rtol=1.e-10)
+            np.testing.assert_allclose(v, 2*weak_v, rtol=1.e-10)
+        else:
+            np.testing.assert_allclose(power, fl.target_power, rtol=1.e-12)
+
+
+def test_bounded_keeps_raw_solve_and_matches_measured_on_strong_degrees():
+    g = CubeSphere(24)
+    p = dict(FLOW_P, flow_placed='earth_corr')
+    a, b = (mf.MantleFlow(g, dict(p, flow_power=k)) for k in ('measured', 'bounded'))
+    _fill(a, g)
+    b.record = a.record
+    a.record.mass *= 100
+    a.update()
+    b.update()
+    np.testing.assert_array_equal(a.raw_power, b.raw_power)
+    np.testing.assert_array_equal(a.V, b.V)
+    np.testing.assert_array_equal(b.scale, np.minimum(a.scale, 1.))
+    assert np.any(b.scale == 1.) and np.any((b.scale > 0.) & (b.scale < 1.))
+    strong = a.scale[mf.alm_l(a.lmax)] < 1.
+    np.testing.assert_array_equal(a.H[strong], b.H[strong])
+
+
 def test_default_is_the_placed_field_and_a_measured_run_saves_the_raw_power():
     # adopted 21 Nov (the hundredth pass, journal 134: the Placed Field Sweep)
     assert P.PARAMS['flow_power'] == 'measured'

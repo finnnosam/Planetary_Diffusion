@@ -528,6 +528,13 @@ the stable Earth regression. Rebuild the initial crust and checkpoints for
 new runs. Reports can still display saved historical maps. To replay pass
 208 or run its old mantle experiments use revision `1b0d94a`.
 
+Try `Earth Start.cmd --replay --arm flow_power=bounded` to limit each
+degree to its raw power or calibrated power, whichever is lower.
+The [pass 210 timeline](../outputs/earth-response-210/index.html) compares
+this trial with the existing measured response on prescribed Earth.
+[Reproduction and results](planet-layer/journal/272_2026-12-14_pass-210.md)
+include the inherited-record checks and generated starts.
+
 `Earth Motion.cmd --out outputs/earth-motion-example` starts a new paired
 250 Myr diagnostic. Use `--workers 3` to reduce concurrent reconstruction
 workers. `Earth Motion.cmd --report outputs/earth-motion-example` rebuilds

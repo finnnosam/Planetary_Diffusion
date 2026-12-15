@@ -391,7 +391,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
                         'slab_mass_young_kg': near,
                         'slab_mass_by_layer_kg': rec.mass_by_layer(fl.z_cut, len(fl.radii)),
                         'slab_record_kg': np.array([rec.deposited_kg, rec.total_mass(), rec.exited_kg])})
-            if fl.target_power is not None:          # flow_power 'measured': the flow's own power before the rescale
+            if fl.target_power is not None:          # the flow's own power before applying the spectral rule
                 out['flow_power_raw_m2'] = fl.raw_power.copy()
         return out
 

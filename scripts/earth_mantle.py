@@ -117,7 +117,8 @@ def build(root):
         deposits[t], row = trenches(model, features, t, rot)
         stages.append(row)
         print(t, round(row['used_km']/row['closing_km'], 3), flush=True)
-    flow = MantleFlow(g, dict(PARAMS, threads=2))
+    # The archive always carries the measured reference map alongside the parcels.
+    flow = MantleFlow(g, dict(PARAMS, threads=2, flow_power='measured', flow_placed='earth_corr'))
     cases = {}
     for span in (250, 200, 150, 100, 50, 25):
         r = flow.record = SlabRecord(PARAMS['slab_dip_deg'], PARAMS['lm_sink_mm_yr'])
@@ -143,9 +144,9 @@ def build(root):
 
 
 def inherit(mantle, path):
-    """Use prior slabs immediately, including during initial sediment inference."""
+    """Solve the prior with the selected response. Return the reference field for the shared cover fit."""
     flow = mantle.flow
-    if (flow is None or mantle.t0 != -250 or flow.record.size or mantle.p['flow_power'] != 'measured'
+    if (flow is None or mantle.t0 != -250 or flow.record.size or mantle.p['flow_power'] not in ('measured', 'bounded')
             or mantle.p['flow_placed'] != 'earth_corr'):
         raise ValueError('Expected a fresh Earth Start mantle')
     r = flow.record
@@ -160,7 +161,13 @@ def inherit(mantle, path):
             raise ValueError('Invalid slab history')
         np.testing.assert_allclose(r.total_mass()+r.exited_kg, r.deposited_kg, rtol=1.e-11)
         flow.update()
-        np.testing.assert_allclose(flow.h_air, data['h_air'], atol=1e-6)
+        reference = flow
+        if flow.bounded:
+            reference = MantleFlow(mantle.g, dict(mantle.p, flow_power='measured'))
+            reference.record = r
+            reference.update()
+        np.testing.assert_allclose(reference.h_air, data['h_air'], atol=1e-6)
+        return reference.h_air
 
 
 def add_prior_flags(parser):

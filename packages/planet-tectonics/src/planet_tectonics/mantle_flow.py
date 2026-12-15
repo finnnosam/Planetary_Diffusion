@@ -34,7 +34,8 @@ observed signal, journal 68). 'measured' keeps the flow's pattern and takes each
 residual-topography spectrum (mantle.measured_power_air_m2: Valentine & Davies 2020, air-loaded, l 1-30): every
 coefficient of degree l is multiplied by sqrt(P_target(l) / P_flow(l)), so the shape within a degree (where the lows
 lie) is the slab record's and the power per degree is the selected share of Earth's. Degrees beyond the measurement (l > 30) and a degree
-the record does not yet load (P_flow 0, before the first parcel passes the cut) are zero. The surface velocity V is
+the record does not yet load (P_flow 0, before the first parcel passes the cut) are zero. 'bounded' uses
+the same targets as ceilings, so a weak slab signal is never amplified. The surface velocity V is
 the flow's own (basal traction only); placed_velocity() gives the velocity scaled with the topography (rift_traction,
 pass 103). No number fitted.
 """
@@ -435,7 +436,8 @@ class MantleFlow:
     """The record, the kernels and the current flow on a graph. p: rho_mantle, flow_lmax, flow_z_cut_km, slab_dip_deg,
     lm_sink_mm_yr, viscosity_file (path), threads, slab_alpha ('constant': the surface expansivity at all depths;
     'depth': alpha_ratio; 'thermo': thermo_ratio), flow_power ('flow': the flow's own amplitude; 'measured': its
-    pattern at Earth's measured power per degree), flow_placed ('all': the whole measured power; 'earth_corr': the share
+    pattern at Earth's measured power per degree, 'bounded': that power as a ceiling),
+    flow_placed ('all': the whole measured power; 'earth_corr': the share
     Earth's own slab flow accounts for, mantle.placed_share)."""
 
     def __init__(self, graph, p):
@@ -460,7 +462,8 @@ class MantleFlow:
             raise ValueError(f"slab_alpha {sa!r}: 'thermo', 'depth' or 'constant'")
         self.record = SlabRecord(p['slab_dip_deg'], p['lm_sink_mm_yr'])
         fp = p.get('flow_power', 'flow')
-        if fp == 'measured':                              # Earth's power per degree, air-loaded (m^2, sum over m)
+        self.bounded = fp == 'bounded'
+        if fp in ('measured', 'bounded'):                 # Earth's power per degree, air-loaded (m^2, sum over m)
             from planet_tectonics.mantle import measured_power_air_m2
             pw = measured_power_air_m2()
             self.target_power = np.zeros(self.lmax+1)
@@ -473,14 +476,14 @@ class MantleFlow:
         elif fp == 'flow':
             self.target_power = None
         else:
-            raise ValueError(f"flow_power {fp!r}: 'flow' or 'measured'")
+            raise ValueError(f"flow_power {fp!r}: 'flow', 'measured' or 'bounded'")
         self.raw_power = np.zeros(self.lmax+1)            # the flow's own air-loaded power per degree (m^2, sum over m)
         nalm = (self.lmax+1)*(self.lmax+2)//2
         self.H = np.zeros(nalm, np.complex128)            # air-loaded dynamic topography (m)
         self.V = np.zeros(nalm, np.complex128)            # surface-velocity potential (m/yr on the unit sphere)
         self.h_air = np.zeros(graph.size)
         self.v_xyz = np.zeros((graph.size, 3))            # free-slip surface velocity, m/yr
-        self.scale = np.zeros(self.lmax+1)                # flow_power 'measured': each degree's factor (last update)
+        self.scale = np.zeros(self.lmax+1)                # each degree's factor at the last update
         self._loc = fields.node_loc(graph.xyz)
         self._basis = _tangent_basis(self._loc)
 
@@ -495,10 +498,12 @@ class MantleFlow:
         H, V = self.kernels.surface(loads)
         H = H/self.rho_m
         self.raw_power = spectrum(H, self.lmax)*4*np.pi
-        if self.target_power is not None:                 # the record's pattern at Earth's power per degree
+        if self.target_power is not None:
             ok = self.raw_power > 0.
             s = np.zeros(self.lmax+1)
-            s[ok] = np.sqrt(self.target_power[ok]/self.raw_power[ok])
+            # Bound the numerator before dividing, even on the first tiny load or after cancellation.
+            power = np.minimum(self.target_power, self.raw_power) if self.bounded else self.target_power
+            s[ok] = np.sqrt(power[ok]/self.raw_power[ok])
             H = H*s[alm_l(self.lmax)]
             self.scale = s
         self.H = H
@@ -508,8 +513,8 @@ class MantleFlow:
 
     def placed_velocity(self):
         """rift_traction (pass 103, journal 139): the free-slip surface velocity (m/yr, xyz at the nodes) of the flow whose
-        topography the model uses. With flow_power 'measured' each degree's velocity takes the factor its topography
-        took (sqrt(P_target / P_flow), flow_placed's share included): that is the flow of the same record with the loads
+        topography the model uses. With 'measured' or 'bounded' each degree's velocity takes the factor its topography
+        took (including the power ceiling when selected): that is the flow of the same record with the loads
         of degree l scaled by it, so topography and velocity stay one flow. With 'flow', the flow's own (v_xyz)."""
         if self.target_power is None:
             return self.v_xyz

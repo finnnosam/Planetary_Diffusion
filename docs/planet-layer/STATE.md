@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**14 Dec 2026, pass 209.** [Removing random mantle relief](journal/271_2026-12-14_pass-209.md) · [Previous timeline](../../outputs/earth-frame-208/index.html) · [Repair plan and European data](prescribed-earth-repair-plan.md) · [Next steps](follow-up-209.md) · [Registration follow-up](follow-up-208.md).
+**14 Dec 2026, pass 210.** [First slab response](journal/272_2026-12-14_pass-210.md) · [Paired replay](../../outputs/earth-response-210/index.html) · [Repair plan and European data](prescribed-earth-repair-plan.md) · [Next steps](follow-up-210.md) · [Initial cover](follow-up-209.md) · [Registration](follow-up-208.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
@@ -21,7 +21,7 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 - Keep `collision_lithosphere=thicken`. Experimental `material` corrects a timing and allocation defect across six mature worlds. Prescribed lowlands still flood. [Seed 1058](journal/268_2026-12-14_pass-207.md#collision-precheck-on-seed-1058) and free Earth lost lowlands. Full development sweep pending.
 - Keep the [mantle-process study](journal/269_2026-12-14_mantle-process.md) separate. The fixed response exceeds the observed power. Check how subduction is counted before interpreting it.
 - See [Earth Start sensitivity to 1% velocity changes and the full comparison](gotchas.md#earth-start-sensitivity). Keep the [14 m datum fall](follow-up-206.md), [205 checks](follow-up-205.md) and [204 follow-ups](follow-up-204.md) open.
-- Without inherited slabs the first deep load immediately takes the calibrated power. At 246 Ma this raises median land elevation by 116 m in a fixed-column check. Investigate startup amplitude and slab supply together. Initial cover uses the stable Earth regression to avoid spurious high peaks.
+- Keep `flow_power=measured` pending a paired development sweep. The `bounded` trial reduces the 246 Ma slab effect on median land height from +116.02 to −0.59 m. All six generated starts avoid the jump. The prior record changes little. The excess slab supply is still open.
 - Next unused pre-check seed 1059. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 
 ## Earlier plan and review checklist (9 Dec)

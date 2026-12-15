@@ -216,6 +216,10 @@ prescribed Earth would require a matched ensemble under prescribed motion.
   Negative correlations clip to zero and the estimates above degree three are noisy.
   With `flow_power=measured` an empty record gives zero. Even a tiny first load below the
   depth cutoff can immediately receive full calibrated power. See [the 246 Ma check](journal/271_2026-12-14_pass-209.md).
+  [Pass 210](journal/272_2026-12-14_pass-210.md) tests `flow_power=bounded` to prevent amplification.
+  It still suppresses unsupported degrees and caps strong loads. The inherited record's archived
+  map checks the measured solver and supplies shared sediment ranks in both arms. Recompute
+  the selected live field from the stored parcels before solving the surface.
   Use `flow_power=flow` for the unscaled response. Keep old snapshots for reporting and use
   the original revision to restart them. Reconstruct new crust after changing the mantle.
 - **`marine_diffusion` 'none'** (default since pass 98): the plate layer only (the landscape stage keeps `Kd_marine`);
