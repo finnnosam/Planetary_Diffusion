@@ -4,6 +4,7 @@ import numpy as np
 
 from planet_grid import fields
 
+from planet_tectonics import slab_supply
 from planet_tectonics.crust_kernels import collision_kernel
 from planet_tectonics.graphops import fill_label_gaps, nearest_label, plate_holes, spread_columns
 from planet_tectonics.lithosphere import compressed_therm, thickened_therm
@@ -672,6 +673,8 @@ class CompositionMixin:
                 ok = nb >= 0
                 stay = pl.mask & ~gone
                 gone = gone & ~np.where(ok, stay[np.where(ok, nb, 0)], True).all(1)
+            if self.mantle is not None and p['flow_power'] == 'physical':
+                slab_supply.collect(self, pl, wn, hidden, gone)
             cc = gone & pl.cont & w['cont'][wn]
             np.add.at(dVc, wn[cc], pl.thick[cc].astype(np.float64)*a[cc])
             collided[wn[cc]] = True

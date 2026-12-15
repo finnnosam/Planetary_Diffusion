@@ -408,11 +408,14 @@ def test_mantle_history_preserves_unrelated_fields_and_checks_age(tmp_path):
     assert match['correlation'] == pytest.approx(1.) and match['relative_rms'] < 1e-9
     measured = fixture(slabs=path)
     bounded = fixture(slabs=path, changes={'flow_power': 'bounded'})
-    for field in ('thick', 'sed', 'rock', 'therm'):
-        np.testing.assert_array_equal(measured.world[field], bounded.world[field])
-    np.testing.assert_array_equal(measured.mantle.flow.raw_power, bounded.mantle.flow.raw_power)
+    physical = fixture(slabs=path, changes={'flow_power': 'physical'})
+    for trial in (bounded, physical):
+        for field in ('thick', 'sed', 'rock', 'therm'):
+            np.testing.assert_array_equal(measured.world[field], trial.world[field])
+        np.testing.assert_array_equal(measured.mantle.flow.raw_power, trial.mantle.flow.raw_power)
+        np.testing.assert_array_equal(trial.dyn, trial.mantle.topography(-250.))
+    assert physical.mantle.flow.target_power is None
     assert np.linalg.norm(bounded.mantle.flow.h_air) < np.linalg.norm(measured.mantle.flow.h_air)
-    np.testing.assert_array_equal(bounded.dyn, bounded.mantle.topography(-250.))
     np.savez(path, **dict(data, h_air=data['h_air']+1.))
     with pytest.raises(AssertionError):
         fixture(slabs=path, changes={'flow_power': 'bounded'})

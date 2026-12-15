@@ -1,5 +1,14 @@
 # Prescribed Earth diagnoses after pass 204
 
+## Fresh comparison after removing random relief
+
+[Pass 211](journal/273_2026-12-14_pass-211.md) reran prescribed Earth from
+250 Ma with the current measured response, the power ceiling and the
+unscaled slab trial. See the [synchronized maps](../../outputs/earth-response-211/index.html)
+and [regional data](../../outputs/earth-response-211/endpoint.csv).
+Use the measured history for the new baseline. These are modern
+geographic footprints. The material histories below use older runs.
+
 ## Where pass 207 stopped
 
 See the [repair plan](prescribed-earth-repair-plan.md) for why the three problems persisted, which model changes to test and what European basin records could resolve.

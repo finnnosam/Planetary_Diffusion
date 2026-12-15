@@ -329,10 +329,13 @@ prescribed Earth would require a matched ensemble under prescribed motion.
   the 65 km foundering depth, but moving the depth to 72 km made no 70 km crust: flow and erosion cap thickening
   first. Before an arm moves a bound, check that the bound is reached (book the column's terms at the thick nodes).
   Likewise, standing thick crust higher (uniform density) made less of it: it wears and flows away faster.
-- **Vary only the dynamic field's random remainder before attributing a basin** (journal 222, G4). 80.7% of the field's
-  target power is random, and zeroing the field switches land and water over ~10% of the globe. Before reading a
-  lowland or basin's history as tectonic, redraw only that remainder (slabs, hotspots and the start held fixed) and
-  check whether the basin survives.
+- **Use the right mantle history.** The random remainder (journal 222, G4) accounted for 80.7% of target power
+  before pass 209. Redraw it only on those historical revisions. For current histories hold the columns and
+  loading sea fixed, remove only the slab term, then solve again with the same water volume. This measures
+  immediate support, including sea displacement. It cannot recover the history of the columns.
+- **Keep the source with the checkpoint.** Pass 211's `physical` trial records provisional crossings and uses
+  actual irreversible oceanic losses. `flow` is also unscaled but uses estimated boundary flux. Starting
+  `physical` on an old slab inventory conflates those sources. Count unmatched mass in the coverage denominator.
 - **Thick crust at a step's read is not thick crust at the snapshot** (pass 162, journal 223). The collision volume
   enters the plate rasters at the end of a step, and the next step's flow removes most of it within that step (time
   constant ~1 Myr above 65 km). So crust ≥ 65 km at the read (0.44 Mkm²) is more than twice the snapshot's (0.18).

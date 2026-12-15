@@ -73,7 +73,7 @@ random fields that were absent from the flow coefficients.
 | `slab_mass_young_kg` | f4 | kg | slab-record mass below the flow cut from parcels younger than 100 Myr, summed onto the node under each parcel |
 | `slab_mass_by_layer_kg` | f8 | kg | slab-record mass below the cut per 50 km layer (from `flow_z_cut_km` down to 2,850 km) |
 | `slab_record_kg` | f8 (3) | kg | the record's ledger: deposited, held, passed 2,850 km |
-| `flow_power_raw_m2` | f8 (flow_lmax + 1) | m² | with `flow_power=measured` or `bounded`, the flow's own air-loaded power per degree before scaling or limiting to the selected share of measured power (sum over m of the squared orthonormal coefficients) |
+| `flow_power_raw_m2` | f8 (flow_lmax + 1) | m² | with `flow_power=measured` or `bounded`, the flow's own air-loaded power per degree before scaling or limiting to the selected share of measured power (sum over m of the squared orthonormal coefficients). Absent in both unscaled modes, `flow` and `physical` |
 
 The fields themselves are coefficients rather than node vectors (a node vector of the velocity would add ~3 MB per
 snapshot); `planet_tectonics.mantle_flow.synthesis` and `.gradient` evaluate them anywhere.

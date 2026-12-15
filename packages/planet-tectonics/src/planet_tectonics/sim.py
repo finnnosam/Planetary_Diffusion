@@ -32,7 +32,7 @@ from planet_grid.sphere_flexure import SphereFlexure
 from planet_landscape import graph_landscape as gl
 
 from planet_tectonics.crust_kernels import eclogite_loss, edge_spread
-from planet_tectonics import crust_flow
+from planet_tectonics import crust_flow, slab_supply
 from planet_tectonics.isostasy import loose_cap
 from planet_tectonics.lithosphere import stretched_age, thickened_therm
 from planet_tectonics.mantle import Mantle, check_mantle_params
@@ -59,6 +59,8 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         self.g = graph
         self.p = {**PARAMS, **(params or {})}
         check_mantle_params(self.p)
+        if self.p['mantle'] and self.p['flow_power'] == 'physical' and self.p['boundary_normal'] != 'ring':
+            raise ValueError("Physical slab supply needs the same ring normal for pair, speed and direction")
         if self.p['arc_load_rule'] not in ('reset', 'carry'):
             raise ValueError("arc_load_rule must be 'reset' or 'carry'")
         if self.p['arc_load_rule'] == 'carry':
@@ -177,6 +179,9 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         g, p = self.g, self.p
         dt = p['dt_myr']
         self._forward_cache = {}                         # the forward maps of last step's rotations (_forward_nodes)
+        physical = self.mantle is not None and p['flow_power'] == 'physical'
+        if physical:
+            slab_supply.begin(self)
         for pl in self.plates:
             pl.Q = fields.rotation(pl.axis, pl.speed*1e-2*dt*1e6/g.radius)@pl.Q
         self.t += dt
@@ -305,6 +310,8 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         elif p['piece_rule'] != 'shared':
             raise ValueError(f"piece_rule {p['piece_rule']!r}: 'shared' or 'plates'")
         self._classify()
+        if physical:
+            slab_supply.finish(self)
         self._update_motion()
         self._merge_events()
         self._split_events()
@@ -323,12 +330,17 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
 
 
     def _feed_slab_record(self, dt):
-        """This step's parcels from the last classification's oceanic trench nodes (downgoing side):
-        area closing rate x dt x BOUNDARY_NODE_H h, times the floor's thermal mass excess; they descend toward the
-        overriding plate (the boundary normal at the node)."""
+        """Advance confirmed parcels or estimate supply from closing speed and boundary length."""
         from planet_tectonics.mantle_flow import thermal_mass_excess
         from planet_tectonics.motion import BOUNDARY_NODE_H
         g, p, w = self.g, self.p, self.world
+        if p['flow_power'] == 'physical':
+            # New arrivals are deposited after the material ledger closes at the end of a step.
+            flow = self.mantle.flow
+            flow.record.advance(dt, g.radius, arrival=self.t)
+            flow.record.merge(g, flow.z_cut)
+            flow.update()
+            return
         if hasattr(self, 'trench') and hasattr(self, 'b_normal'):
             rate = np.maximum(self.conv_rate, 0.)
             I = np.flatnonzero(self.trench & ~w['cont'] & (rate > 0) & (np.abs(self.b_normal).sum(1) > 0))

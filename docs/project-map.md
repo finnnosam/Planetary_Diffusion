@@ -535,6 +535,14 @@ this trial with the existing measured response on prescribed Earth.
 [Reproduction and results](planet-layer/journal/272_2026-12-14_pass-210.md)
 include the inherited-record checks and generated starts.
 
+For the [pass 211 physical trial](planet-layer/journal/273_2026-12-14_pass-211.md)
+use `--arm flow_power=physical` with a fresh start. This pairs confirmed
+oceanic losses with local converging trenches and uses unscaled Stokes
+stress and velocity. The earlier `flow` option keeps the boundary flux
+estimate. Do not switch sources on a populated record. The
+[full prescribed timeline](../outputs/earth-response-211/index.html)
+compares the physical trial with both controls.
+
 `Earth Motion.cmd --out outputs/earth-motion-example` starts a new paired
 250 Myr diagnostic. Use `--workers 3` to reduce concurrent reconstruction
 workers. `Earth Motion.cmd --report outputs/earth-motion-example` rebuilds

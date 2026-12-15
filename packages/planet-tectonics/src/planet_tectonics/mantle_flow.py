@@ -27,7 +27,8 @@ Three parts:
    truncation).
 
 Nothing here is fitted: the viscosity and the slab kinematics are Earth measurements, the mass is the planet's own
-age-depth curve.
+age-depth curve. With flow_power 'physical', slab_supply replaces the rate-times-length source with confirmed
+oceanic area lost on the downgoing plate. Both its surface stress and velocity come directly from the kernels.
 
 flow_power (ninety-ninth pass, journal 132): 'flow' keeps the flow's own amplitude (as built; 3.3x Earth's whole
 observed signal, journal 68). 'measured' keeps the flow's pattern and takes each degree's power from Earth's measured
@@ -329,28 +330,32 @@ class SlabRecord:
         return float(self.mass.sum())
 
     def deposit(self, xyz, dirn, mass, speed_m_yr, t):
-        """New parcels at the surface (z = 0) above the trench."""
+        """New parcels at the surface above the trench. Entry time can be shared or per parcel."""
         keep = mass > 0
         if not keep.any():
             return
         self.pos = np.concatenate([self.pos, xyz[keep]]); self.dirn = np.concatenate([self.dirn, dirn[keep]])
         self.z = np.concatenate([self.z, np.zeros(keep.sum())]); self.mass = np.concatenate([self.mass, mass[keep]])
-        self.born = np.concatenate([self.born, np.full(keep.sum(), float(t))])
+        self.born = np.concatenate([self.born, np.broadcast_to(np.asarray(t, float), mass.shape)[keep]])
         self.speed = np.concatenate([self.speed, speed_m_yr[keep]])
         self.deposited_kg += float(mass[keep].sum())
 
-    def advance(self, dt_myr, radius):
-        """Move every parcel over dt: along the dip in the upper mantle (the part of the step left after crossing
-        660 km is spent sinking vertically), vertically below; parcels past Z_EXIT_M leave the record."""
+    def advance(self, dt_myr, radius, *, arrival=None):
+        """Move along dip to 660 km and vertically below. Parcels past Z_EXIT_M leave the record.
+        With arrival supplied, use elapsed time since burial for newly confirmed, still surface parcels."""
         if self.size == 0:
             return
         T = dt_myr*1e6
+        if arrival is not None:
+            # A new, confirmed loss may have spent several steps below the overriding plate.
+            # Count that travel once, on its first advance from the trench.
+            T = np.where(self.z == 0., (arrival-self.born)*1e6, T)
         um = self.z < Z_660_M
         tu = np.zeros(self.size)
         if um.any():
             vz = self.speed[um]*self.sd
             t_cross = np.where(vz > 0, (Z_660_M-self.z[um])/np.maximum(vz, 1e-30), np.inf)
-            tu[um] = np.minimum(T, t_cross)
+            tu[um] = np.minimum(T if arrival is None else T[um], t_cross)
             dz = vz*tu[um]
             dh = self.speed[um]*self.cd*tu[um]
             th = dh/radius
@@ -435,7 +440,7 @@ def thermal_mass_excess(age_myr, rho_mantle, rho_water):
 class MantleFlow:
     """The record, the kernels and the current flow on a graph. p: rho_mantle, flow_lmax, flow_z_cut_km, slab_dip_deg,
     lm_sink_mm_yr, viscosity_file (path), threads, slab_alpha ('constant': the surface expansivity at all depths;
-    'depth': alpha_ratio; 'thermo': thermo_ratio), flow_power ('flow': the flow's own amplitude; 'measured': its
+    'depth': alpha_ratio; 'thermo': thermo_ratio), flow_power ('flow' and 'physical': unscaled; 'measured': its
     pattern at Earth's measured power per degree, 'bounded': that power as a ceiling),
     flow_placed ('all': the whole measured power; 'earth_corr': the share
     Earth's own slab flow accounts for, mantle.placed_share)."""
@@ -473,10 +478,10 @@ class MantleFlow:
             if p.get('flow_placed', 'all') == 'earth_corr':   # pass 101: Earth's slab share of each degree's power
                 from planet_tectonics.mantle import placed_share
                 self.target_power = self.target_power*placed_share(self.lmax)
-        elif fp == 'flow':
+        elif fp in ('flow', 'physical'):
             self.target_power = None
         else:
-            raise ValueError(f"flow_power {fp!r}: 'flow', 'measured' or 'bounded'")
+            raise ValueError(f"flow_power {fp!r}: 'flow', 'physical', 'measured' or 'bounded'")
         self.raw_power = np.zeros(self.lmax+1)            # the flow's own air-loaded power per degree (m^2, sum over m)
         nalm = (self.lmax+1)*(self.lmax+2)//2
         self.H = np.zeros(nalm, np.complex128)            # air-loaded dynamic topography (m)
@@ -515,7 +520,7 @@ class MantleFlow:
         """rift_traction (pass 103, journal 139): the free-slip surface velocity (m/yr, xyz at the nodes) of the flow whose
         topography the model uses. With 'measured' or 'bounded' each degree's velocity takes the factor its topography
         took (including the power ceiling when selected): that is the flow of the same record with the loads
-        of degree l scaled by it, so topography and velocity stay one flow. With 'flow', the flow's own (v_xyz)."""
+        of degree l scaled by it, so topography and velocity stay one flow. With 'flow' or 'physical', the flow's own (v_xyz)."""
         if self.target_power is None:
             return self.v_xyz
         return _gradient(self.V*self.scale[alm_l(self.lmax)], self.lmax, self._loc, self.nthreads, self._basis)

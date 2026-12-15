@@ -1,0 +1,158 @@
+"""The physical slab input follows confirmed material losses. No target spectrum is involved."""
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from planet_grid.paths import DATA
+from planet_grid.sphere_graph import CubeSphere
+from planet_tectonics import slab_supply as supply
+from planet_tectonics.mantle_flow import MantleFlow, SlabRecord, thermal_mass_excess
+from planet_tectonics.plates import PARAMS, PlateSim
+
+
+def test_nearest_requires_the_same_ordered_pair_and_local_crossing():
+    g = CubeSphere(16)
+    x = 0
+    y = g.nbr[x, 0]
+    far = np.argmin(g.xyz@g.xyz[x])
+    cells = np.array([x, y, far])
+    down, over = np.array([2, 1, 3]), np.array([1, 2, 2])
+    hit, dist, reach = supply.match_trenches(
+        g, np.array([x, x, -1, x]), np.array([1, 3, 1, 4]), np.array([2]*4),
+        cells, down, over, np.full(3, .05), 1.)
+    np.testing.assert_array_equal(hit, [1, 2, -1, -1])
+    np.testing.assert_array_equal(dist <= reach, [True, False, False, False])
+
+
+def _case():
+    g = CubeSphere(12)
+    plate = SimpleNamespace(id=1, Q=np.eye(3), cont=np.zeros(g.size, bool),
+                            born=np.full(g.size, -100.), under=np.zeros(g.size, int))
+    sim = SimpleNamespace(g=g, p=PARAMS, t=0., plates=[plate], world={'cont': plate.cont.copy()},
+                          owner=np.full(g.size, 2), b_other=np.full(g.size, 2),
+                          b_normal=np.zeros_like(g.xyz), trench=np.zeros(g.size, bool),
+                          conv_rate=np.zeros(g.size), mantle=SimpleNamespace(flow=SimpleNamespace(record=SlabRecord())))
+    n = g.nbr[0, 0]
+    sim.owner[n] = 1
+    sim.trench[n] = True
+    sim.b_normal[n] = np.cross(g.xyz[n], [1., 0., 0.])
+    sim.b_normal[n] /= np.linalg.norm(sim.b_normal[n])
+    sim.conv_rate[n] = .08
+    return sim, plate, n
+
+
+def _step(sim, plate, hidden, gone):
+    mask = np.arange(sim.g.size) == 0
+    supply.begin(sim)
+    sim.t += 1
+    plate.under[0] = plate.under[0]+1 if hidden else 0
+    supply.collect(sim, plate, np.arange(sim.g.size), mask & hidden, mask & gone)
+    supply.finish(sim)
+
+
+def test_wait_for_confirmation_charge_entry_age_and_travel_only_once():
+    sim, plate, n = _case()
+    r = sim.mantle.flow.record
+    _step(sim, plate, True, False)
+    sim.trench[n] = False
+    _step(sim, plate, True, False)
+    _step(sim, plate, True, False)
+    assert r.size == 0
+    _step(sim, plate, True, True)
+    assert sim.slab_supply['first_hidden'] == 1
+    assert r.size == 1 and r.born[0] == 1.
+    mass = sim.g.area[0]*thermal_mass_excess(101., PARAMS['rho_mantle'], PARAMS['rho_water'])
+    assert r.total_mass() == pytest.approx(mass)
+    np.testing.assert_array_equal(r.pos[0], sim.g.xyz[n])
+    r.advance(1., sim.g.radius, arrival=5.)
+    assert r.z[0] == pytest.approx(.08*4.e6*r.sd)
+    r.advance(1., sim.g.radius, arrival=6.)
+    assert r.z[0] == pytest.approx(.08*5.e6*r.sd)
+    _step(sim, plate, False, False)
+    assert r.size == 1
+
+
+@pytest.mark.parametrize('change', ['exposed', 'younger', 'opposite', 'opening', 'continental'])
+def test_unconfirmed_or_ineligible_material_cannot_supply_a_slab(change):
+    sim, plate, n = _case()
+    if change == 'opposite':
+        sim.b_other[n] = 3
+    if change == 'opening':
+        sim.conv_rate[n] *= -1
+    if change == 'continental':
+        plate.cont[0] = True
+    _step(sim, plate, True, False)
+    sim.trench[n] = False
+    if change == 'exposed':
+        _step(sim, plate, False, False)
+    if change == 'younger':
+        plate.born[0] = -20.
+    _step(sim, plate, True, True)
+    assert sim.mantle.flow.record.size == 0
+    assert sim.slab_supply['removed'] == int(change != 'continental')
+    assert sim.slab_supply['matched'] == 0
+
+
+def test_last_free_match_and_removal_fallback():
+    for key in ('last_free', 'at_removal'):
+        sim, plate, n = _case()
+        if key == 'last_free':
+            _step(sim, plate, False, False)
+        sim.trench[n] = False
+        _step(sim, plate, True, False)
+        sim.trench[n] = key == 'at_removal'
+        _step(sim, plate, True, True)
+        assert sim.slab_supply[key] == 1
+        assert sim.slab_supply['matched'] == 1
+
+
+def test_variable_burial_times_cross_660_and_exit_without_mass_loss():
+    g = CubeSphere(12)
+    r = SlabRecord()
+    r.deposit(np.eye(3), np.roll(np.eye(3), 1, axis=1), np.array([1., 2., 3.]), np.full(3, .1),
+              np.array([-1., -9., -230.]))
+    r.advance(1., g.radius, arrival=0.)
+    assert r.size == 2 and r.exited_kg == 3.
+    assert r.z[1] == pytest.approx(660e3+(9.e6-660e3/(.1*r.sd))*.012)
+    assert r.total_mass()+r.exited_kg == r.deposited_kg
+
+
+@pytest.mark.skipif(not (DATA/'mantle/visc.sh08').exists(), reason='viscosity profile missing')
+def test_physical_flow_uses_raw_stress_and_velocity_at_every_amplitude():
+    g = CubeSphere(24)
+    f = MantleFlow(g, dict(PARAMS, flow_power='physical', threads=1))
+    assert f.target_power is None
+    f.record.deposit(np.eye(3), np.roll(np.eye(3), 1, axis=1), np.full(3, 1.e18), np.full(3, .1), -10.)
+    f.record.advance(10., g.radius)
+    f.update()
+    h, v = f.h_air.copy(), f.placed_velocity().copy()
+    assert np.any(h) and np.any(v) and f.placed_velocity() is f.v_xyz
+    for factor in (1.e-6, 2., 1.e5):
+        f.record.mass[:] = 1.e18*factor
+        f.update()
+        np.testing.assert_allclose(f.h_air/factor, h, atol=1.e-10)
+        np.testing.assert_allclose(f.placed_velocity()/factor, v, atol=1.e-14)
+
+
+@pytest.mark.skipif(not (DATA/'mantle/visc.sh08').exists(), reason='viscosity profile missing')
+def test_generated_physical_restart_keeps_pending_entries_and_mass(tmp_path):
+    from scripts import plate_checkpoint
+    g = CubeSphere(32)
+    params = dict(threads=1, flow_power='physical')
+    a = PlateSim(g, seed=3, params=params)
+    a.run(3)
+    assert a._slab_pending is not None
+    path = tmp_path/'physical.npz'
+    plate_checkpoint._write(a, path, 'physical')
+    b = plate_checkpoint._read(path, g.n, 3, 1, 'physical', PlateSim(g, seed=3, params=params))
+    for _ in range(8):
+        before = a.mantle.flow.record.deposited_kg
+        a.step()
+        b.step()
+        assert a.slab_supply == b.slab_supply
+        np.testing.assert_allclose(a.mantle.flow.record.deposited_kg, before+a.slab_supply['supplied_kg'])
+        assert a.slab_supply['matched_kg'] <= a.slab_supply['removed_kg']
+        np.testing.assert_array_equal(a.mantle.flow.h_air, b.mantle.flow.h_air)
+        np.testing.assert_array_equal(a.state()['elevation_m'], b.state()['elevation_m'])
+    assert np.any(a.mantle.flow.h_air)

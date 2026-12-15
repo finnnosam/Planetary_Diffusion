@@ -146,7 +146,8 @@ def build(root):
 def inherit(mantle, path):
     """Solve the prior with the selected response. Return the reference field for the shared cover fit."""
     flow = mantle.flow
-    if (flow is None or mantle.t0 != -250 or flow.record.size or mantle.p['flow_power'] not in ('measured', 'bounded')
+    if (flow is None or mantle.t0 != -250 or flow.record.size
+            or mantle.p['flow_power'] not in ('measured', 'bounded', 'physical')
             or mantle.p['flow_placed'] != 'earth_corr'):
         raise ValueError('Expected a fresh Earth Start mantle')
     r = flow.record
@@ -162,7 +163,7 @@ def inherit(mantle, path):
         np.testing.assert_allclose(r.total_mass()+r.exited_kg, r.deposited_kg, rtol=1.e-11)
         flow.update()
         reference = flow
-        if flow.bounded:
+        if mantle.p['flow_power'] != 'measured':
             reference = MantleFlow(mantle.g, dict(mantle.p, flow_power='measured'))
             reference.record = r
             reference.update()
