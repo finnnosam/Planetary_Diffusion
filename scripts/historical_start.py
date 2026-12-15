@@ -188,26 +188,14 @@ class Driven(HistoricalSim):
         pass
 
 
-def historical(path, member, changes=None, *, sim_class=HistoricalSim, slabs=None, slabs_only=False,
-               mean_start=False):
-    if (slabs_only or mean_start) and slabs is None:
-        raise ValueError('Background diagnostic requires inherited slabs')
-    if slabs_only and mean_start:
-        raise ValueError('Choose one background diagnostic')
+def historical(path, member, changes=None, *, sim_class=HistoricalSim, slabs=None):
     with np.load(path, allow_pickle=False) as data:
         arrays = dict(data)
     if slabs is not None:
         arrays['slabs'] = slabs
     sim = sim_class(CubeSphere(int(arrays['n'])), arrays, member, changes)
-    if slabs_only or mean_start:
-        # Preserve the inherited start's sediment, thermal state, hotspot
-        # realization and flow calibration. Remove only the unrelated field
-        # before inverting relief or installing a prior inversion.
-        from scripts.earth_mantle import omit_background
-        omit_background(sim, initial_only=mean_start)
     return sim, dict(initial_ids=arrays['ids'].tolist(), coverage=float(arrays['coverage']),
-                     rng_seed=SEED, perturbation=member, inherited_slabs=slabs is not None,
-                     slabs_only=slabs_only, mean_start=mean_start)
+                     rng_seed=SEED, perturbation=member, inherited_slabs=slabs is not None)
 
 
 if __name__ == '__main__':

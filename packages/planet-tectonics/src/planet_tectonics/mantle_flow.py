@@ -32,8 +32,8 @@ age-depth curve.
 flow_power (ninety-ninth pass, journal 132): 'flow' keeps the flow's own amplitude (as built; 3.3x Earth's whole
 observed signal, journal 68). 'measured' keeps the flow's pattern and takes each degree's power from Earth's measured
 residual-topography spectrum (mantle.measured_power_air_m2: Valentine & Davies 2020, air-loaded, l 1-30): every
-coefficient of degree l is multiplied by sqrt(P_measured(l) / P_flow(l)), so the shape within a degree (where the lows
-lie) is the slab record's and the power per degree is Earth's. Degrees beyond the measurement (l > 30) and a degree
+coefficient of degree l is multiplied by sqrt(P_target(l) / P_flow(l)), so the shape within a degree (where the lows
+lie) is the slab record's and the power per degree is the selected share of Earth's. Degrees beyond the measurement (l > 30) and a degree
 the record does not yet load (P_flow 0, before the first parcel passes the cut) are zero. The surface velocity V is
 the flow's own (basal traction only); placed_velocity() gives the velocity scaled with the topography (rift_traction,
 pass 103). No number fitted.
@@ -436,7 +436,7 @@ class MantleFlow:
     lm_sink_mm_yr, viscosity_file (path), threads, slab_alpha ('constant': the surface expansivity at all depths;
     'depth': alpha_ratio; 'thermo': thermo_ratio), flow_power ('flow': the flow's own amplitude; 'measured': its
     pattern at Earth's measured power per degree), flow_placed ('all': the whole measured power; 'earth_corr': the share
-    Earth's own slab flow accounts for, mantle.placed_share, the rest left to mantle.Mantle's plate-blind field)."""
+    Earth's own slab flow accounts for, mantle.placed_share)."""
 
     def __init__(self, graph, p):
         from planet_grid.paths import DATA

@@ -97,7 +97,7 @@ def test_mantle_fields():
     g = CubeSphere(32)
     m = Mantle(g, np.random.default_rng(0), -100., params={'hotspots_initial': 3})
     d = m.topography(-50.)
-    assert 250 < np.sqrt(np.average((d-np.average(d, weights=g.area))**2, weights=g.area)) < 900
+    np.testing.assert_array_equal(d, m.swells(-50.))
     v = m.volcanic(-50., 1.)
     live = [h for h in m.hotspots if h['start'] < -50 < h['end']]
     expected = sum(h['flux_m3_yr']*1e6 for h in live)

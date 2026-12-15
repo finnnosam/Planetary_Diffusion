@@ -77,7 +77,7 @@ def surfaces(g, d):
     return z, spill
 
 
-def readings(g, d, m, t):
+def readings(g, d):
     z, spill = surfaces(g, d)
     sea = float(d['sea_level_m'])
     thick = d['crust_thickness_m'].astype(float)
@@ -88,14 +88,9 @@ def readings(g, d, m, t):
     base = 300.+np.minimum(thick-38000., 0.)*470./3300.
     base += np.minimum(base-load, 0.)*1030./2270.
     top = np.maximum(thick-38000., 0.)+d['sediment_bulk_m']
-    random = m._knots_at(m.unplaced, -t)
-    if t > 210:
-        a = (250-t)/40
-        a = .5*np.pi*a*a*(3-2*a)
-        random = np.cos(a)*m._measured_at(-t)+np.sin(a)*random
     fields = dict(z=z, bed=z+sea, sill=spill, crust=thick, solid=d['sediment_m'], bulk=d['sediment_bulk_m'],
                   base=base, excess=np.maximum(thick-38000., 0.), bend=z+sea-thermal-dyn-base-top,
-                  thermal=thermal, mantle=dyn, air=d['dynamic_topography_air_m'], random=random,
+                  thermal=thermal, mantle=dyn, air=d['dynamic_topography_air_m'],
                   raw=z <= 0, marine=spill <= 0, main=main_water(z, g), low=low(z), continent=d['continental'],
                   highland=z > 500, new=d['new_crust'])
     if 'before' in d:
@@ -118,7 +113,7 @@ def timeline(sim, limit):
     rows = []
     for t in range(limit+1):
         with np.load(history(t)) as d:
-            f = readings(g, d, sim.mantle, t)
+            f = readings(g, d)
             sea = float(d['sea_level_m'])
             presea = float(d['before_sea']) if t < 250 else np.nan
         w = p['world'][t]

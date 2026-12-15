@@ -180,6 +180,7 @@ def write_report(out, result, maps, highlights, *, support=False):
                 highlights=highlights, fractions=fractions, inherited=result['inherited_slabs'],
                 coverage=result['coverage'], score=scores[1]['raw'], support=support,
                 slabs_only=result.get('slabs_only', False), mean_start=result.get('mean_start', False),
+                slab_flow_only=bool(result.get('params_effective')) and 'dyn_rule' not in result['params_effective'],
                 coast_fit=result.get('coast_fit'), relief_frame=result.get('relief_frame'), changes=result.get('changes', {}))
     page = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
     payload = json.dumps(data, allow_nan=False).replace('<', '\\u003c')
@@ -250,8 +251,8 @@ def main():
                         help='Experimental. Keep extra material grids on retirement in the prescribed run')
     args = parser.parse_args()
     if args.report:
-        if (args.slabs or args.slabs_only or args.slabs_mean_start or args.checkpoints
-                or args.separate_grids or args.reconcile_coasts or args.relief_frame or args.arm is not None):
+        if (args.slabs or args.checkpoints or args.separate_grids or args.reconcile_coasts
+                or args.relief_frame or args.arm is not None):
             parser.error('Cannot change simulation options or save checkpoints in an existing report')
         compare(args.report, args.forced_folder or 'forced')
         return
@@ -269,10 +270,6 @@ def main():
     except ValueError as exc:
         parser.error(str(exc))
     options = ['--slabs', args.slabs] if args.slabs else []
-    if args.slabs_only:
-        options = ['--slabs-only', args.slabs_only]
-    if args.slabs_mean_start:
-        options = ['--slabs-mean-start', args.slabs_mean_start]
     if args.reconcile_coasts:
         options.extend(['--reconcile-coasts', args.reconcile_coasts])
     if args.relief_frame:

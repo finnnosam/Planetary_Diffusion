@@ -8,8 +8,9 @@ from planet_tectonics.crust_kernels import quantile_map
 from planet_tectonics.lithosphere import elevation_term, start_ages, start_ages_crust
 from planet_tectonics.graphops import components, nearest_label
 from planet_tectonics.isostasy import _solid_thickness, loose_cap
-from planet_tectonics.params import (EARTH_STABLE_CRUST_KM, EARTH_STABLE_CRUST_Q, EARTH_STABLE_SED_BULK_M,
-                                     EARTH_STABLE_SED_BARE, EARTH_STABLE_SED_FIELD, EARTH_STABLE_SED_RHO, RIDGE)
+from planet_tectonics.params import (EARTH_STABLE_CRUST_BARE, EARTH_STABLE_CRUST_KM, EARTH_STABLE_CRUST_Q,
+                                     EARTH_STABLE_SED_BULK_M, EARTH_STABLE_SED_BARE, EARTH_STABLE_SED_FIELD,
+                                     EARTH_STABLE_SED_RHO, RIDGE)
 from planet_tectonics.plate import Plate
 
 
@@ -22,17 +23,13 @@ def _nscore(x, w):
     return np.array([inv(v) for v in np.clip(u, 1e-6, 1-1e-6)])
 
 
-def _wcorr(x, y, w):
-    return float(np.sum(w*x*y)/np.sqrt(np.sum(w*x*x)*np.sum(w*y*y)))
-
-
 def start_sediment(crust, area, xyz, cont, rng, p, bare=None):
     """start_sediment: solid sediment thickness (m) on the start's continental nodes (crust, area: theirs; xyz, cont:
     the whole graph's). Earth's stable cover (EARTH_STABLE_SED_BULK_M) by area-weighted rank of a Gaussian copula,
     rho z(crust) + sqrt(1 - rho^2) z(field), with Earth's rho and Earth's spatial correlation (PARAMS text).
     With bare (start_cover 'accommodation': the bare level of the same nodes), b1 z(crust) + b2 z(bare) +
-    sqrt(1 - R^2) z(field): the regression weights that give the score Earth's correlations with the crust and the
-    bare level (EARTH_STABLE_SED_BARE) under the start's own correlation between them; R^2 = b . r (capped at 0.99)."""
+    sqrt(1 - R^2) z(field). Transfer the conditional fit from stable Earth. Refitting to the start's
+    predictor correlation can reverse the crust effect or become singular when the mantle is empty."""
     lmax, slope = EARTH_STABLE_SED_FIELD
     f = fields.random_field(xyz, lmax, slope, rng)[cont]
     if bare is None:
@@ -40,12 +37,10 @@ def start_sediment(crust, area, xyz, cont, rng, p, bare=None):
         z = rho*_nscore(crust, area)+np.sqrt(1.-rho**2)*_nscore(f, area)
     else:
         x1, x2 = _nscore(crust, area), _nscore(bare, area)
-        r12 = _wcorr(x1, x2, area)
+        r12 = EARTH_STABLE_CRUST_BARE
         s1, s2 = EARTH_STABLE_SED_BARE
         b1, b2 = (s1-r12*s2)/(1.-r12**2), (s2-r12*s1)/(1.-r12**2)
         R2 = b1*s1+b2*s2
-        if R2 > .99:
-            b1, b2, R2 = b1*np.sqrt(.99/R2), b2*np.sqrt(.99/R2), .99
         z = b1*x1+b2*x2+np.sqrt(1.-R2)*_nscore(f, area)
     bulk = quantile_map(z, area, q=EARTH_STABLE_CRUST_Q, target=EARTH_STABLE_SED_BULK_M)
     if not p['sediment_compaction']:

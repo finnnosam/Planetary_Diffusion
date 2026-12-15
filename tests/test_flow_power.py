@@ -77,33 +77,15 @@ def test_an_empty_record_gives_no_field_and_bad_values_raise():
 
 def test_default_is_the_placed_field_and_a_measured_run_saves_the_raw_power():
     # adopted 21 Nov (the hundredth pass, journal 134: the Placed Field Sweep)
-    assert P.PARAMS['flow_power'] == 'measured' and P.PARAMS['dyn_rule'] == 'slabs'
+    assert P.PARAMS['flow_power'] == 'measured'
     g = CubeSphere(24)
-    s = P.PlateSim(g, seed=3, params={'water_volume_km3': None, 'erosion': False, 'threads': 1, 'dyn_rule': 'slabs',
+    s = P.PlateSim(g, seed=3, params={'water_volume_km3': None, 'erosion': False, 'threads': 1,
                                       'flow_power': 'measured'})
     for _ in range(3):
         s.step()
     st = s.state()
     assert st['flow_power_raw_m2'].shape == (s.mantle.flow.lmax+1,)
-    d = P.PlateSim(g, seed=3, params={'water_volume_km3': None, 'erosion': False, 'threads': 1, 'dyn_rule': 'slabs',
+    d = P.PlateSim(g, seed=3, params={'water_volume_km3': None, 'erosion': False, 'threads': 1,
                                       'flow_power': 'flow'})
     d.step()
     assert 'flow_power_raw_m2' not in d.state()
-
-
-def test_the_start_is_the_controls_and_hands_over_to_the_placed_field():
-    """The record starts empty: the start's mantle is dyn_rule 'measured''s field (the same stream), so the start is the
-    control's; it hands over to the placed flow at constant variance within one knot interval (dt_knot_myr)."""
-    g = CubeSphere(24)
-    kw = {'water_volume_km3': None, 'threads': 1}
-    a = P.PlateSim(g, seed=3, params={**kw, 'dyn_rule': 'measured'})
-    b = P.PlateSim(g, seed=3, params={**kw, 'dyn_rule': 'slabs', 'flow_power': 'measured', 'flow_placed': 'all'})
-    sa, sb = a.state(), b.state()                      # flow_placed pinned 'all': the hand-over as built (pass 102)
-    for k in ('elevation_m', 'sediment_m', 'crust_thickness_m', 'dynamic_topography_m', 'dynamic_topography_air_m'):
-        assert np.array_equal(sa[k], sb[k]), k
-    m = b.mantle
-    t1 = m.t0+P.PARAMS['dt_knot_myr']
-    assert np.array_equal(m.air(t1), m.flow.h_air) and np.array_equal(m.air(m.t0), m._measured_at(m.t0))
-    with pytest.raises(ValueError):
-        from planet_tectonics.mantle import Mantle
-        Mantle(g, np.random.default_rng(1), -100., params={'dyn_rule': 'slabs', 'flow_power': 'measured'})

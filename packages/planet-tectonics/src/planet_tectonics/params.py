@@ -355,13 +355,7 @@ PARAMS = {
                              (400., -4412.), (600., -4633.), (850., -4761.)),
     'margin_wedge_max_km': 1000., 'margin_wedge_boundary_km': 300., 'margin_wedge_edge_m': 20e3,
     'mantle': True,                # dynamic topography and hotspots (planet_tectonics.mantle)
-    # dynamic topography (planet_tectonics.mantle): std 800 m to spherical-harmonic degree 30 with a flat (slope 1) spectrum,
-    # chosen by the step 8 sweep (sweep-20261017-223508: texture 0.23 vs 0.77 for the old 400 m / degree 12 / slope 2.5;
-    # residual topography on Earth is +-~1 km with power to degree ~30, Hoggard et al. 2016, the high end of estimates)
-    # (sweep-20261018-144253, scored with arrangement and budget too, then preferred 500 m)
-    'dyn_std_m': 500., 'dyn_lmax': 30, 'dyn_slope': 1., 'dt_knot_myr': 40.,
-    # D (journal 66; built in the forty-sixth pass): the dynamic topography's source. 'random' (as above: plate-blind
-    # knot fields, fitted). 'slabs': the instantaneous free-slip mantle flow driven by the planet's own slab record
+    # Instantaneous free-slip flow from the planet’s own slab record
     # (planet_tectonics.mantle_flow): radial viscosity from data/mantle/visc.sh08 (Earth profile 'sh08'), parcels with
     # the lithosphere's thermal mass excess (the planet's GDH1 subsidence) along the mean deep slab dip (Lallemand et al.
     # 2005: 58 +- 14 deg below 125 km) at the closing rate to 660 km, then sinking at 12 mm/yr (van der Meer et al.
@@ -369,16 +363,6 @@ PARAMS = {
     # (below cratonic keels; Steinberger et al. 2019 cut at 220-350 km); degrees 1..flow_lmax (the Earth models'
     # truncation). Applied x rho_m / (rho_m - rho_w) where the node was under the sea last step (GDH1's water
     # loading). Hotspot swells and volcanism are unchanged. No fitted number.
-    # 'measured' (fifty-eighth pass, journal 80): plate-blind knot fields like 'random', but with Earth's measured
-    # residual-topography spectrum per degree to l 30 as published (mantle.VD2020_POWER_KM2: Valentine & Davies 2020,
-    # expected posterior power of their model of the high-accuracy oceanic data; rms 0.58 km water-loaded, 0.29 of it
-    # at l 1-3), held air-loaded and water-loaded under the sea as 'slabs' is, blended between knots at constant
-    # variance (no pulse). dyn_std_m, dyn_lmax and dyn_slope do not apply. No fitted number. Default 'measured' since
-    # 6 Nov (combo-05 of sweep-20261105-211423, journal 88; it replaces the fitted 'random' field) to 21 Nov.
-    # Default 'slabs' with flow_power 'measured' since 21 Nov (the hundredth pass, journal 134: arm
-    # dyn_rule-slabs_flow_power-measured of sweep-20261121-133838 passed every veto; the measured field's power per
-    # degree, placed by the planet's own slab record instead of random phases)
-    'dyn_rule': 'slabs',
     # Mantle water loading (journal 228). 'lagged' uses the last erosion mask.
     # 'continuous' applies the air field at the current surface, including hotspot swells.
     'mantle_water_rule': 'lagged',
@@ -394,24 +378,21 @@ PARAMS = {
     # SLB2011 (mantle_flow.thermo_ratio): its entropy deficit is kept, so its temperature deficit grows along the
     # adiabat; 1.09x 'depth' at 825 km, 1.6x at 2,825 km; Earth's record (E3) 645 m against 'depth' 516 m
     'slab_alpha': 'thermo',
-    # the slab flow's amplitude (dyn_rule 'slabs' only; ninety-ninth pass, journal 132): 'flow' keeps the flow's own
+    # the slab flow's amplitude (ninety-ninth pass, journal 132): 'flow' keeps the flow's own
     # (as built: 727 m rms air-loaded on six seeds, 3.3x Earth's whole observed signal, journal 68; the instantaneous-
     # flow gap, Hoggard et al. 2016, parked). 'measured': the flow's pattern, each degree rescaled to Earth's measured
-    # residual-topography power (Valentine & Davies 2020, as dyn_rule 'measured' reads it, l 1-30, air-loaded): the
+    # residual-topography power (Valentine & Davies 2020, l 1-30, air-loaded): the
     # measured field placed by the planet's own slab history. No number fitted. Default 'measured' since 21 Nov
-    # (the hundredth pass, journal 134; with dyn_rule 'slabs')
+    # (the hundredth pass, journal 134)
     'flow_power': 'measured',
     # which share of each degree's measured power the slab record places (with flow_power 'measured'; pass 101,
     # journal 136): 'all': the whole of it. 'earth_corr': max(r_l, 0)^2, r_l the measured degree correlation of Earth's
     # residual topography (Valentine & Davies 2020) with the same flow on Earth's own subduction history (E3, Muller et
-    # al. 2019; mantle.EARTH_SLAB_CORR: l 1-2 r 1.00 / 0.88, l 3 0.32, l 4-30 ~0); the rest of the power is a plate-
-    # blind field like dyn_rule 'measured''s. The total power stays Earth's. No number fitted. Default 'earth_corr'
-    # since 21 Nov (pass 102, journal 137; moot unless dyn_rule 'slabs' with flow_power 'measured')
+    # al. 2019; mantle.EARTH_SLAB_CORR: l 1-2 r 1.00 / 0.88, l 3 0.32, l 4-30 ~0). Default 'earth_corr'
+    # since 21 Nov (pass 102, journal 137; moot unless using flow_power 'measured')
     'flow_placed': 'earth_corr',
-    # Time interpolation of the plate-blind residual only. 'ease' stops at each map.
-    # 'arc' follows a unit-variance cubic at constant expected RMS speed (pass 206).
-    'residual_time': 'arc',
-    # basal traction (with force_law 'torque' and dyn_rule 'slabs'): basal drag acts on the plate's velocity relative
+    # No independent mantle relief is added at startup or later (pass 209).
+    # basal traction (with force_law 'torque' and mantle enabled): basal drag acts on the plate's velocity relative
     # to the free-slip flow, C_b (1 + (keel - 1) c)(v_flow - v_plate), so it uses the existing drag coefficients and
     # adds none (journal 66, section 2). Swept only after its paired probe passes (P-h)
     'basal_traction': False,
@@ -460,7 +441,7 @@ PARAMS = {
     # scaled with its topography to Earth's measured power and flow_placed's share; MantleFlow.placed_velocity) through
     # the existing basal and keel drag, C_b (1 + (keel - 1) c) v_flow, as basal_traction books it: a plate over the
     # divergent return flow of a slab girdle is pulled apart (Gurnis 1988, Nature 332, 695; Zhong et al. 2007, EPSL
-    # 261, 551). Plate motion (force_law 'lengths') and the split rate are unchanged. Needs dyn_rule 'slabs'; no number
+    # 261, 551). Plate motion (force_law 'lengths') and the split rate are unchanged. Needs mantle flow; no number
     # added. Default True since 22 Nov (pass 104, journal 140: the Rift Traction Sweep)
     'rift_traction': True,
     # K (sixty-fifth pass, journal 87): split_rule 'poisson' (above; split_rate_per_myr assumed) or 'earth': a plate's
@@ -642,8 +623,8 @@ PARAMS = {
     # the crust, +0.20 at -250 Myr against Earth's -0.76; precheck-p96-spread/cover_accommodation.py). 'accommodation':
     # the copula of the crust and the start's bare level (the column without its cover: Airy line of the crust before
     # the rim is thinned, C's term of its lithosphere age, the air-loaded dynamic topography at the start), with
-    # Earth's correlations of the cover with both on its stable domain (EARTH_STABLE_SED_BARE) and the start's own
-    # correlation between them; the rest is the same random field. Sediment lies where its column has room for it. The
+    # the conditional regression of stable Earth cover on both (EARTH_STABLE_SED_BARE, EARTH_STABLE_CRUST_BARE).
+    # The remaining variance comes from the same sediment field. Sediment lies where its column has room for it. The
     # distribution, the volume and every other draw of the start are unchanged. No fitted number. With start_sediment
     # 'none' there is no cover and the rule is moot. 'accommodation' adopted 20 Nov (ninety-seventh pass, journal 130: the Start Cover Sweep,
     # sweep-20261120-212152; every veto passes; the continents under the datum 0.245 -> 0.197, the drowned band
@@ -904,6 +885,7 @@ EARTH_STABLE_SED_RHO = -0.309
 # normal scores with the crystalline crust's and with the bare level's, b = ETOPO z - S (1 - rho_sediment /
 # rho_mantle) (bulk S; b keeps Earth's C, dynamic topography and residual): (r(S, Tc), r(S, b)); r(Tc, b) is +0.405
 EARTH_STABLE_SED_BARE = (-0.333, -0.787)
+EARTH_STABLE_CRUST_BARE = 0.405
 EARTH_STABLE_SED_FIELD = (100, 1.5)
 # Earth's back-arc band (backarc_extension; ninety-second pass, journal 119): the excess of Earth's thin continental
 # crust (CRUST1.0 total 20-30 km, non-oceanic, ice-free) over its share beyond 1,500 km of subduction, by distance to

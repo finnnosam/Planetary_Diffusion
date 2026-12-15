@@ -34,7 +34,7 @@ class SurfaceMixin:
         rule = self.p.get('mantle_water_rule', 'lagged')
         if rule not in ('lagged', 'continuous'):
             raise ValueError(f"mantle_water_rule {rule!r}: 'lagged' or 'continuous'")
-        return rule == 'continuous' and self.p['mantle'] and self.p['dyn_rule'] in ('measured', 'slabs')
+        return rule == 'continuous' and self.p['mantle']
 
     def _mantle_displacement(self, elevation, sea, loading):
         """Recover the final mantle increment on the solved surface, without another flexure solve."""
@@ -59,7 +59,7 @@ class SurfaceMixin:
         if p['kernel_units'] != 'surface':
             raise ValueError(f"kernel_units {p['kernel_units']!r}: 'surface' or 'column'")
         z0 = self._elevation_with_sediment(thick, w['sed'])[0]   # a solve of the step: stores its sea level
-        self.z_last = z0                                 # dyn_rule 'slabs' water-loads the flow where this is < 0
+        self.z_last = z0                                 # water-load the flow where this is < 0
         lp = {**gl.DEFAULTS, 'K': gl.DEFAULTS['K']*p['erosion_K_factor'], 'Sc': p['erosion_Sc'],
               'Kd': gl.DEFAULTS['Kd']*p['erosion_Kd_factor'], 'open_edges': False, 'theta': p['erosion_theta']}
         if p['marine_diffusion'] == 'none':          # the kernel's uniform marine diffusion off (journal 130)

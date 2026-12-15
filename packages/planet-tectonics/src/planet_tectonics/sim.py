@@ -35,7 +35,7 @@ from planet_tectonics.crust_kernels import eclogite_loss, edge_spread
 from planet_tectonics import crust_flow
 from planet_tectonics.isostasy import loose_cap
 from planet_tectonics.lithosphere import stretched_age, thickened_therm
-from planet_tectonics.mantle import Mantle
+from planet_tectonics.mantle import Mantle, check_mantle_params
 from planet_tectonics.params import PARAMS
 from planet_tectonics.start import StartMixin
 from planet_tectonics.composition import CompositionMixin
@@ -58,6 +58,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
                  params=None):
         self.g = graph
         self.p = {**PARAMS, **(params or {})}
+        check_mantle_params(self.p)
         if self.p['arc_load_rule'] not in ('reset', 'carry'):
             raise ValueError("arc_load_rule must be 'reset' or 'carry'")
         if self.p['arc_load_rule'] == 'carry':
@@ -81,16 +82,15 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         self.flex_dry = SphereFlexure.for_graph(graph, self.p['te_m'], rho_mantle=self.p['rho_mantle'], **flex)
         self.flex_wet = SphereFlexure.for_graph(graph, self.p['te_m'],
                                                 rho_mantle=self.p['rho_mantle']-self.p['rho_water'], **flex)
-        mp = {k: self.p[k] for k in ('dyn_std_m', 'dyn_lmax', 'dyn_slope', 'dt_knot_myr')}
-        if self.p['dyn_rule'] != 'random':           # D: the slab flow (planet_tectonics.mantle_flow); or 'measured'
-            mp.update({k: self.p[k] for k in ('dyn_rule', 'rho_mantle', 'rho_water', 'threads', 'slab_dip_deg',
-                                              'lm_sink_mm_yr', 'flow_z_cut_km', 'flow_lmax', 'viscosity_file',
-                                              'slab_alpha', 'flow_power', 'flow_placed', 'residual_time')})
-        # 'measured' draws its fields from their own stream, so the hotspots take the same numbers in every rule
-        # (flow_power 'measured' starts from that same field and hands it over to the placed flow; journal 132)
-        frng = (np.random.default_rng([seed, 8]) if self.p['dyn_rule'] == 'measured' or
-                (self.p['dyn_rule'] == 'slabs' and self.p['flow_power'] == 'measured') else None)
-        self.mantle = Mantle(graph, np.random.default_rng([seed, 7]), t0, params=mp, field_rng=frng) if self.p['mantle'] else None
+        self.mantle = None
+        if self.p['mantle']:
+            mp = {k: self.p[k] for k in ('rho_mantle', 'rho_water', 'threads', 'slab_dip_deg',
+                                         'lm_sink_mm_yr', 'flow_z_cut_km', 'flow_lmax', 'viscosity_file',
+                                         'slab_alpha', 'flow_power', 'flow_placed')}
+            plumes = np.random.default_rng([seed, 7])
+            # Keep the hotspot stream at its historical 250 Ma offset (ten sets of 960 normal draws).
+            plumes.standard_normal(9600)
+            self.mantle = Mantle(graph, plumes, t0, params=mp)
         self.dyn = self.mantle.topography(t0) if self.mantle else np.zeros(graph.size)
         self.next_id = 0
         self.plates = []
@@ -182,13 +182,9 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         self.t += dt
         if self.mantle is not None:
             self.mantle.advance(self.t, dt)
-            if self.mantle.wet_loaded:                # the slab flow or the measured field: water-loaded under the sea
-                if self.mantle.flow is not None:
-                    self._feed_slab_record(dt)
-                wet = self.z_last < 0 if hasattr(self, 'z_last') and not self._continuous_mantle() else None
-                self.dyn = self.mantle.topography(self.t, wet)
-            else:
-                self.dyn = self.mantle.topography(self.t)
+            self._feed_slab_record(dt)
+            wet = self.z_last < 0 if hasattr(self, 'z_last') and not self._continuous_mantle() else None
+            self.dyn = self.mantle.topography(self.t, wet)
         idx, claimed = self._claims()
         self._claim_idx = idx                            # backarc_extension: plate raster node of each world node
         self._world_from(idx, claimed, record=True)
@@ -327,7 +323,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
 
 
     def _feed_slab_record(self, dt):
-        """dyn_rule 'slabs': this step's parcels from the last classification's oceanic trench nodes (downgoing side):
+        """This step's parcels from the last classification's oceanic trench nodes (downgoing side):
         area closing rate x dt x BOUNDARY_NODE_H h, times the floor's thermal mass excess; they descend toward the
         overriding plate (the boundary normal at the node)."""
         from planet_tectonics.mantle_flow import thermal_mass_excess
@@ -383,8 +379,6 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         if self.p['flow_geotherm'] == 'transient':      # the thickening not yet warmed, at the step's end
             out['cold_m'] = w['cold'].astype(np.float32)
         fl = self.mantle.flow if self.mantle is not None else None
-        if fl is None and self.mantle is not None and self.mantle.wet_loaded:     # 'measured'
-            out['dynamic_topography_air_m'] = self.mantle.topography(self.t).astype(np.float32)   # no water factor
         if fl is not None:                           # D: the flow's coefficients and the record's profile
             rec = fl.record
             young = (rec.z >= fl.z_cut) & (self.t-rec.born < 100.)

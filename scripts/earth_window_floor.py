@@ -75,7 +75,7 @@ def dry_budget(sim, st):
     after = h-f['thermal']
     before = after-f['dynamic']
     thermal = np.where(f['cont'], elevation_term(sim.t-sim.world['therm'], p), 0.)
-    air = f['placed']+f['random']+f['swell']
+    air = f['placed']+f['swell']
     columns = dry(before)+load
     flag = dry(h)-dry(before)-thermal-air
     wet = h-dry(h)
@@ -85,31 +85,28 @@ def dry_budget(sim, st):
         np.testing.assert_allclose(flag, 0., atol=1.e-7)
     np.testing.assert_allclose(columns+thermal+air+flag+wet-sim.sea_level, f['z'], atol=1.e-7)
     return dict(column=columns, cooling=thermal, air=air, flag=flag, immersed=wet,
-                rest=f['random'], placed=f['placed'], swell=f['swell'], solid=f['solid'],
+                placed=f['placed'], swell=f['swell'], solid=f['solid'],
                 crust=f['crust'], bulk=f['bulk'], cont=f['cont'], z=f['z'])
 
 
 def surface_cases(sim, budget):
-    """Separate wet amplification from the actual draw. Keep the previous loading sea."""
+    """Separate wet amplification from the mantle displacement. Keep the previous loading sea."""
     f = copy.copy(sim)
     f.sea_level = sim.loading_sea_level
     f.p = sim.p.copy()
     air = budget['air']
-    rest = budget['rest']
     k = f.p['rho_mantle']/(f.p['rho_mantle']-f.p['rho_water'])
     factor = np.where(np.abs(sim.dyn-air) < 1.e-8, 1., k)
     if not sim._continuous_mantle():
         np.testing.assert_allclose(sim.dyn, (air-budget['swell'])*factor+budget['swell'], atol=1.e-6)
-    for name in ('actual', 'no_unplaced', 'no_mantle', 'continuous', 'continuous_placed'):
+    for name in ('actual', 'no_mantle', 'continuous'):
         if name == 'actual':
             f.dyn = sim.dyn
-        elif name == 'no_unplaced':
-            f.dyn = sim.dyn-factor*rest
         elif name == 'no_mantle':
             f.dyn = np.zeros_like(sim.dyn)
         else:
             f.p['mantle_water_rule'] = 'continuous'
-            f.dyn = air if name == 'continuous' else air-rest
+            f.dyn = air
         z, _, sea = f.surface()
         if name == 'actual':
             np.testing.assert_array_equal(z, sim._surface[1])

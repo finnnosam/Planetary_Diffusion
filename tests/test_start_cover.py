@@ -1,5 +1,5 @@
 """start_cover (ninety-sixth pass, journal 129): the start's cover lies where its column has room for it
-('accommodation'), with Earth's correlations of the stable cover with the crust and the bare level."""
+('accommodation'), with Earth's conditional fit of cover to the crust and the bare level."""
 from pathlib import Path
 
 import numpy as np
@@ -60,7 +60,7 @@ def test_accommodation_moves_only_the_cover():
     assert abs((ha*area).sum()-(hb*area).sum()) < .05*(ha*area).sum()
 
 
-def test_accommodation_takes_earths_correlations():
+def test_accommodation_prefers_low_bare_ground_even_with_collinear_crust():
     g = CubeSphere(96)
     res = {}
     for rule in ('copula', 'accommodation'):
@@ -69,9 +69,32 @@ def test_accommodation_takes_earths_correlations():
         r_st, r_sb, r_tb = _corr(a, zs, zt), _corr(a, zs, zb), _corr(a, zt, zb)
         res[rule] = (r_st, r_sb, (r_sb-r_st*r_tb)/np.sqrt((1-r_st**2)*(1-r_tb**2)))
     r_st, r_sb, part = res['accommodation']
-    assert -.5 < r_st < -.15                             # Earth's -0.333 (the rim's thinning off: inner nodes)
-    assert -.9 < r_sb < -.6                              # Earth's -0.787
-    assert part < -.5 and part < res['copula'][2]-.4     # Earth's partial -0.76; the copula's is near zero
+    # Crust and bare height are much more correlated here than on stable Earth.
+    # They cannot independently match both marginal targets.
+    assert r_tb > .9
+    assert -.9 < r_sb < -.6
+    assert r_sb < r_st < 0.
+    assert part < 0. and part < res['copula'][2]
+
+
+def test_accommodation_transfers_the_stable_earth_fit():
+    from planet_tectonics.start import start_sediment
+
+    g = CubeSphere(48)
+    rng = np.random.default_rng(17)
+    crust, noise = rng.normal(size=(2, g.size))
+    r = P.EARTH_STABLE_CRUST_BARE
+    bare = r*crust+np.sqrt(1.-r*r)*noise
+    mask = np.ones(g.size, dtype=bool)
+    for level in (bare, crust):
+        bulk = start_sediment(crust, g.area, g.xyz, mask, rng, dict(P.PARAMS, sediment_compaction=False), bare=level)
+        assert np.isfinite(bulk).all()
+        zs = _nscore(bulk, g.area)
+        r_sb = _corr(g.area, zs, _nscore(level, g.area))
+        assert abs(r_sb-P.EARTH_STABLE_SED_BARE[1]) < .05
+        if level is bare:
+            r_st = _corr(g.area, zs, _nscore(crust, g.area))
+            assert abs(r_st-P.EARTH_STABLE_SED_BARE[0]) < .05
 
 
 def test_accommodation_keeps_the_ledgers():
@@ -109,3 +132,4 @@ def test_earth_stable_bare_correlations_match_crust1():
     zs, zt, zb = _nscore(S[m], a[m]), _nscore((T-S)[m], a[m]), _nscore(b[m], a[m])
     assert abs(_corr(a[m], zs, zt)-P.EARTH_STABLE_SED_BARE[0]) < 1e-3
     assert abs(_corr(a[m], zs, zb)-P.EARTH_STABLE_SED_BARE[1]) < 1e-3
+    assert abs(_corr(a[m], zt, zb)-P.EARTH_STABLE_CRUST_BARE) < 1e-3

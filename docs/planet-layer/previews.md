@@ -46,10 +46,12 @@ fixed mantle forcing can reverse direction under moving plates, as in
 & '.\Branch Preview.cmd' --years 10 --arm flow_slope=column
 ```
 
-These use the latest verified development cache. On this machine it is already
-built. To rebuild it with the [pass 206 reference](journal/267_2026-12-13_pass-206.md)
-present (`sweep-20261213-212058/residual_time-arc`), run
-`& '.\Branch Preview.cmd' build` once. The build takes about 27 minutes and
+These require a verified development cache for the current defaults.
+Pass 209 retired the random residual. The earlier arc cache cannot serve
+as a control. After a full six-world development run, use
+`& '.\Branch Preview.cmd' build PATH_TO_CONTROL_ARM`. Without a path the
+build selects the latest `defaults` sweep arm and verifies its
+settings. The build takes about 27 minutes and
 stores about 288 MB for six worlds. For another reference or a specific cache
 use `.venv\Scripts\python.exe -m scripts.preview_branch --help`.
 

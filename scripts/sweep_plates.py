@@ -1,6 +1,6 @@
 """Plate-layer parameter sweep judged on texture and hypsometry together (docs/planet-layer-plan.md, step 8).
 
-  python -m scripts.sweep_plates --grid dyn_std_m=400,600,800 --grid dyn_lmax,dyn_slope=12:2.5,30:1
+  python -m scripts.sweep_plates --grid flow_placed=all,earth_corr
   python -m scripts.sweep_plates --grid erosion_theta=8,12 --seeds 1001,1002
 
 --grid KEY=V1,V2 sweeps one parameter; --grid K1,K2=A1:A2,B1:B2 sweeps several together (one combination per

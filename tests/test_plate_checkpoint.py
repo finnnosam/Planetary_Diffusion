@@ -22,6 +22,25 @@ def test_branch_guards():
         check(saved, {}, 1001)
 
 
+def test_latest_build_skips_old_residual_arm(tmp_path, monkeypatch):
+    from scripts import preview_branch
+    monkeypatch.setattr(preview_branch, 'OUTPUTS', tmp_path)
+    root = tmp_path/'planet-calibration'
+    (root/'sweep-2'/'residual_time-arc').mkdir(parents=True)
+    with pytest.raises(SystemExit):
+        main(['--build', 'latest'])
+    expected = root/'sweep-1'/'defaults'
+    expected.mkdir(parents=True)
+
+    def stop(folder, seed):
+        assert folder == expected.resolve()
+        raise RuntimeError('Selected the defaults arm')
+
+    monkeypatch.setattr(preview_branch, 'reference', stop)
+    with pytest.raises(RuntimeError, match='defaults'):
+        main(['--build', 'latest'])
+
+
 def test_experiment_checkpoint_isolated_from_default(tmp_path):
     path = tmp_path/'experiment.npz'
     sim = PlateSim(CubeSphere(32), seed=17, params={'threads': 1, 'start_poles': 'random'})

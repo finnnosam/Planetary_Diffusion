@@ -1,5 +1,4 @@
-"""dyn_rule 'measured' (fifty-eighth pass, journal 80): the dynamic topography from Earth's measured spectrum
-(planet_tectonics.mantle.VD2020_POWER_KM2, Valentine & Davies 2020) and fields.spectrum_field."""
+"""Measured slab power, generic spectrum synthesis and mantle water loading."""
 import numpy as np
 import pytest
 
@@ -41,40 +40,13 @@ def test_m2_spectrum_field_has_the_requested_power():
     assert abs((w*f).sum()) < 1e-3*np.sqrt(want)   # no degree 0 (to the cube cells' quadrature)
 
 
-def test_m3_constant_variance_blend_and_water_loading():
+def test_slab_water_loading_excludes_swells():
     g = CubeSphere(24)
-    rng, frng = np.random.default_rng([3, 7]), np.random.default_rng([3, 8])
-    m = M.Mantle(g, rng, -100., params={'dyn_rule': 'measured', 'rho_mantle': 3300., 'rho_water': 1030.}, field_rng=frng)
-    k0, k1 = m.knots_t[1], m.knots_t[2]
-    assert np.allclose(m.air(k0), m.measured[1]) and np.allclose(m.air(k1), m.measured[2])
-    assert np.allclose(m.air(.5*(k0+k1)), (m.measured[1]+m.measured[2])/np.sqrt(2))
-    wet = np.zeros(g.size, bool); wet[::2] = True
-    t = k0+7.
-    h = m.topography(t, wet)-m.swells(t)
-    assert np.allclose(h[wet], m.air(t)[wet]*3300/2270) and np.allclose(h[~wet], m.air(t)[~wet])
-    # the measured fields come from their own stream: the hotspots are those of the random rule
-    r = M.Mantle(g, np.random.default_rng([3, 7]), -100.)
-    assert [h['pos'].tolist() for h in r.hotspots] == [h['pos'].tolist() for h in m.hotspots]
-    with pytest.raises(ValueError):
-        M.Mantle(g, np.random.default_rng(1), -100., params={'dyn_rule': 'measured'})
-
-
-def test_m4_plate_sim_runs_with_the_measured_field():
-    assert P.PARAMS['dyn_rule'] == 'slabs'              # 'measured' adopted 6 Nov (journal 88); 'slabs' with flow_power 'measured' 21 Nov (journal 134)
-    g = CubeSphere(24)
-    a = P.PlateSim(g, seed=3, params={'water_volume_km3': None, 'erosion': False, 'threads': 1, 'dyn_rule': 'random'})
-    b = P.PlateSim(g, seed=3, params={'water_volume_km3': None, 'threads': 1, 'dyn_rule': 'measured'})
-    assert a.mantle.measured is None and b.mantle.measured is not None and b.mantle.flow is None
-    assert [h['pos'].tolist() for h in a.mantle.hotspots] == [h['pos'].tolist() for h in b.mantle.hotspots]
-    for _ in range(3):
-        a.step(); b.step()
-    sa, sb = a.state(), b.state()
-    assert 'dynamic_topography_air_m' in sb and 'dynamic_topography_air_m' not in sa
-    # with erosion on, the last step's surface sets the water factor (z_last < 0: x 3300 / 2270, swells unloaded)
-    sw = b.mantle.swells(b.t)
-    r = (sb['dynamic_topography_m']-sw)/(sb['dynamic_topography_air_m']-sw)
-    ok = np.abs(sb['dynamic_topography_air_m']-sw) > 1.
-    assert np.allclose(np.unique(np.round(r[ok], 3)), [1., round(3300/2270, 3)], atol=2e-3)
+    m = M.Mantle(g, np.random.default_rng(3), -100., params={'threads': 1})
+    wet = g.xyz[:, 0] > 0
+    m.flow.h_air = 100.*g.xyz[:, 1]
+    np.testing.assert_allclose(m.topography(-100., wet)-m.swells(-100.),
+                               m.flow.h_air*np.where(wet, 3300./2270., 1.), atol=1.e-10)
 
 
 def test_continuous_mantle_crosses_the_sea_reversibly():
@@ -92,10 +64,9 @@ def test_continuous_mantle_crosses_the_sea_reversibly():
                                z+submerged_increment(z, air+other, p), atol=1e-10)
 
 
-@pytest.mark.parametrize('rule', ['slabs', 'measured'])
-def test_continuous_mantle_reports_the_increment_and_ignores_last_mask(rule):
+def test_continuous_mantle_reports_the_increment_and_ignores_last_mask():
     from scripts.preview_surface import FrozenSurface
-    p = dict(threads=1, dyn_rule=rule, mantle_water_rule='continuous')
+    p = dict(threads=1, mantle_water_rule='continuous')
     sim = P.PlateSim(CubeSphere(48), seed=3, params=p)
     sim.step()
     sim.z_last[:] = -1000.

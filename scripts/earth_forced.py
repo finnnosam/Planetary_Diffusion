@@ -265,9 +265,6 @@ def _restore_driver(root):
     if 'params_effective' in info:
         # Tuples in the physical parameters are lists on disk.
         expected = json.loads(json.dumps(sim.p, allow_nan=False))
-        if ('residual_time' not in info['params_effective'] and 'residual_time' not in changes
-                and expected.get('residual_time') == 'ease'):
-            del expected['residual_time']
         if ('backarc_strip' not in info['params_effective'] and 'backarc_strip' not in changes
                 and expected.get('backarc_strip') == 'any'):
             del expected['backarc_strip']

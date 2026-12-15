@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**14 Dec 2026, pass 208.** [Initial relief registration](journal/270_2026-12-14_pass-208.md) · [Timeline](../../outputs/earth-frame-208/index.html) · [Repair plan and European data](prescribed-earth-repair-plan.md) · [Next steps](follow-up-208.md).
+**14 Dec 2026, pass 209.** [Removing random mantle relief](journal/271_2026-12-14_pass-209.md) · [Previous timeline](../../outputs/earth-frame-208/index.html) · [Repair plan and European data](prescribed-earth-repair-plan.md) · [Next steps](follow-up-209.md) · [Registration follow-up](follow-up-208.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
@@ -13,15 +13,15 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 
 ## Right now
 
-- No active sweep. Reference `sweep-20261213-212058/residual_time-arc`. Use fresh confirmation controls.
+- No active sweep. Pass 209 removes all random mantle relief. Run fresh development controls before using branch previews. Use the original revision for older checkpoints.
 - Keep the ordinary Earth start. Both [registration options](../project-map.md#earth-start-relief-registration) help the Amazon but deepen Paraná. Smooth improves the initial fit in all six repeats, retains the support uncertainty and hits 11,148 m at 50 Ma.
 - Start with [the lowland timeline](prescribed-earth-diagnoses.md) and [pass 207 tasks](follow-up-207.md). Next resolve the Amazon 165–130 Ma and Australian 115–90 Ma falls. Count closed depressions too. Keep water fixed.
-- Prescribed control `outputs/earth-start-206-arc/forced`. [Regional maps](../../outputs/earth-windows-207/index.html) and verified departures in `outputs/earth-windows-207/cache`. Reuse them. See [atlas guide](journal/265_2026-12-13_pass-204.md#planet-maps) for six worlds.
+- [New Earth Start](../../outputs/earth-start-209/replay.png) covers 250–240 Ma. The pass 207 [regional maps](../../outputs/earth-windows-207/index.html) and handover test retain a random start. Recheck the regional diagnoses on a fresh full history before claiming improvement.
 - The parent frame prevents the 199 Ma Australian transfer shock. It cannot prevent the final inundation. The late Australian and Paraná floors fall by hundreds of metres as the imposed support changes. Sea rises 17 m.
 - Keep `collision_lithosphere=thicken`. Experimental `material` corrects a timing and allocation defect across six mature worlds. Prescribed lowlands still flood. [Seed 1058](journal/268_2026-12-14_pass-207.md#collision-precheck-on-seed-1058) and free Earth lost lowlands. Full development sweep pending.
 - Keep the [mantle-process study](journal/269_2026-12-14_mantle-process.md) separate. The fixed response exceeds the observed power. Check how subduction is counted before interpreting it.
-- Pass 206 adopted `residual_time=arc`. See [Earth Start sensitivity to 1% velocity changes and the full comparison](gotchas.md#earth-start-sensitivity). Keep the [14 m datum fall](follow-up-206.md), [205 checks](follow-up-205.md) and [204 follow-ups](follow-up-204.md) open.
-- `Branch Preview.cmd` has a verified 40 Ma cache `preview-20261213-215415-061529`. Verify identity before borrowing.
+- See [Earth Start sensitivity to 1% velocity changes and the full comparison](gotchas.md#earth-start-sensitivity). Keep the [14 m datum fall](follow-up-206.md), [205 checks](follow-up-205.md) and [204 follow-ups](follow-up-204.md) open.
+- Without inherited slabs the first deep load immediately takes the calibrated power. At 246 Ma this raises median land elevation by 116 m in a fixed-column check. Investigate startup amplitude and slab supply together. Initial cover uses the stable Earth regression to avoid spurious high peaks.
 - Next unused pre-check seed 1059. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 
 ## Earlier plan and review checklist (9 Dec)
@@ -58,7 +58,7 @@ processes carry solid volume; each node's surface follows its column (pass 132).
 least its own area (pass 139). Continental splits at Earth's rifted margin counted once (pass 149). The speed law reads boundary lengths as contours (pass 154).
 Merges retain unread islands. The thermal term is water-loaded only below the sea (156). Flow respects competing rifts (193). Exact lake storage (192) and the 10 km back-arc donor and site checks (198) are on. Old runs use `crust_review.PREDATING`.
 
-## Scorecard against Earth (headline)
+## Historical scorecard against Earth (before pass 209)
 
 Mantle Timing Sweep, −40 to 0 Myr, six development worlds. Areas in million km². See [pass 206](journal/267_2026-12-13_pass-206.md) for checks and endpoints. Terrain gains unconfirmed.
 

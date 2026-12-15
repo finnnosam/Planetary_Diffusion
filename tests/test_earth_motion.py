@@ -7,7 +7,7 @@ from planet_grid.sphere_graph import CubeSphere
 from planet_tectonics.plate import Plate
 from scripts.earth_drift import AGES
 from scripts.earth_forced import COLUMNS, STATE, change_host, drive, load_stage
-from scripts.earth_mantle import PARCEL, inherit, omit_background, similarity
+from scripts.earth_mantle import PARCEL, inherit, similarity
 from scripts.earth_motion import METRICS, compare_errors, integrity, score, submerged
 from scripts.historical_start import Driven
 
@@ -360,29 +360,11 @@ def test_motion_launcher_passes_collision_check_only_to_fresh_starts(tmp_path, m
     assert captured[-2:] == ['--reconcile-coasts', method]
 
 
-def test_slab_only_requires_fresh_inherited_start():
-    from scripts.earth_start import main
-    from scripts.historical_start import historical
-
-    with pytest.raises(ValueError, match='requires inherited'):
-        historical(None, 0, slabs_only=True)
-    for other in (['--independent'], ['--slabs', 'other'], ['--from-run', 'other']):
-        with pytest.raises(SystemExit):
-            main(['--slabs-only', 'prior', *other])
-    with pytest.raises(ValueError, match='active inherited'):
-        omit_background(fixture())
-
-
-def test_mean_start_requires_fresh_slab_record_and_reaches_motion_launcher(tmp_path, monkeypatch):
+def test_inherited_slabs_require_fresh_start_and_reach_motion_launcher(tmp_path, monkeypatch):
     import sys
     from scripts import earth_motion, earth_start
-    from scripts.historical_start import historical
-    with pytest.raises(ValueError, match='requires inherited'):
-        historical(None, 0, mean_start=True)
-    with pytest.raises(ValueError, match='Choose one'):
-        historical(None, 0, slabs='record', mean_start=True, slabs_only=True)
-    option = ['--slabs-mean-start', 'prior']
-    for other in (['--independent'], ['--slabs', 'other'], ['--slabs-only', 'other'], ['--from-run', 'other']):
+    option = ['--slabs', 'prior']
+    for other in (['--independent'], ['--from-run', 'other']):
         with pytest.raises(SystemExit):
             earth_start.main([*option, *other])
     monkeypatch.setattr(sys, 'argv', ['earth_motion', '--report', 'previous', *option])
@@ -417,27 +399,21 @@ def test_mantle_history_preserves_unrelated_fields_and_checks_age(tmp_path):
         inherit(fixture().mantle, path)
     np.savez(path, **data)
     inherit(b, path)
-    mean = fixture()
-    inherit(mean.mantle, path)
-    before = mean.world['thick'].copy()
-    omit_background(mean, initial_only=True)
-    np.testing.assert_array_equal(mean.world['thick'], before)
-    np.testing.assert_allclose(mean.dyn, b.flow.h_air+b.swells(-250.), atol=1e-9)
-    for t, x, y in zip(b.knots_t, b.unplaced, mean.mantle.unplaced, strict=True):
-        np.testing.assert_array_equal(y, np.zeros_like(x) if t == -250 else x)
-    np.testing.assert_allclose(mean.mantle.air(-210.), b.air(-210.), atol=1e-9)
-    assert not np.array_equal(mean.mantle.air(-230.), b.air(-230.))
-    np.testing.assert_array_equal(a.knots_t, b.knots_t)
-    np.testing.assert_allclose(b.air(-250.), a.flow.h_air+a._knots_at(a.unplaced, -250.))
+    assert np.any(a.flow.h_air)
+    np.testing.assert_array_equal(b.topography(-250.), a.flow.h_air+b.swells(-250.))
+    np.testing.assert_array_equal(a.swells(-250.), b.swells(-250.))
     match = similarity(a.flow.h_air, b.flow.h_air, a.g.area)
     assert match['correlation'] == pytest.approx(1.) and match['relative_rms'] < 1e-9
-    sediment = sim.world['sed'].copy()
-    omit_background(sim)
-    np.testing.assert_array_equal(b.air(-250.), a.flow.h_air)
-    np.testing.assert_array_equal(sim.dyn, a.flow.h_air+b.swells(-250.))
-    np.testing.assert_array_equal(sediment, sim.world['sed'])
-    sim.step()
-    np.testing.assert_array_equal(b.air(sim.t), b.flow.h_air)
+
+
+@pytest.mark.parametrize('params', [None, {'dyn_rule': 'slabs'}, {'residual_time': 'arc'}])
+def test_earth_restore_rejects_legacy_mantle(tmp_path, params):
+    import json
+    from scripts import earth_replay
+    info = dict(changes={}, params_effective=params)
+    (tmp_path/'initial.json').write_text(json.dumps(info))
+    with pytest.raises(ValueError, match='Legacy Earth Start'):
+        earth_replay.restored(tmp_path, None, True)
 
 
 def test_prescribed_checkpoint_replays_topology_change_and_checks_inputs(tmp_path, monkeypatch):
@@ -561,8 +537,7 @@ def test_prior_prescribed_restart_uses_recorded_lakes_only(tmp_path, monkeypatch
         driver.resume(tmp_path, 230)
 
 
-@pytest.mark.parametrize('recorded', [False, True])
-def test_prescribed_restart_from_before_strip_rule(tmp_path, monkeypatch, recorded):
+def test_prescribed_restart_missing_strip_rule(tmp_path, monkeypatch):
     import json
     from scripts import earth_forced as driver, earth_replay
 
@@ -572,10 +547,7 @@ def test_prescribed_restart_from_before_strip_rule(tmp_path, monkeypatch, record
     out.mkdir()
     sim = fixture()
     del sim.p['backarc_strip']
-    del sim.p['residual_time']
-    info = {'changes': {}}
-    if recorded:
-        info['params_effective'] = sim.p
+    info = {'changes': {}, 'params_effective': sim.p}
     (tmp_path/'initial.json').write_text(json.dumps(info))
     sim.t = -240.
     driver.save_checkpoint(tmp_path, out, sim, {})
@@ -584,16 +556,14 @@ def test_prescribed_restart_from_before_strip_rule(tmp_path, monkeypatch, record
     driver.save_checkpoint(tmp_path, out, sim, {})
 
     def fresh(path, member, changes, **kwargs):
-        assert changes == {'residual_time': 'ease'}
+        assert changes is None
         new = fixture()
         new.p['backarc_strip'] = 'breakup'
-        new.p['residual_time'] = new.mantle.p['residual_time'] = changes['residual_time']
         return new, {}
 
     monkeypatch.setattr(earth_replay, 'historical', fresh)
     monkeypatch.setattr(earth_replay, 'restore', lambda *a: None)
     old, _ = driver.resume(tmp_path, 240)
     assert old.p['backarc_strip'] == 'any'
-    assert old.p['residual_time'] == old.mantle.p['residual_time'] == 'ease'
     with pytest.raises(ValueError, match='defaults'):
         driver.resume(tmp_path, 230)

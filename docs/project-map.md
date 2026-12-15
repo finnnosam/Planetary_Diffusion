@@ -521,6 +521,13 @@ ten free steps and historical motion coverage. Run them from the root with `PYTH
 
 ### Historical motion and mantle history
 
+From [pass 209](planet-layer/journal/271_2026-12-14_pass-209.md) onward, only
+slab flow and hotspot swells supply dynamic topography. A fresh start has
+an empty slab record unless given `--slabs RECORD`. The starting cover uses
+the stable Earth regression. Rebuild the initial crust and checkpoints for
+new runs. Reports can still display saved historical maps. To replay pass
+208 or run its old mantle experiments use revision `1b0d94a`.
+
 `Earth Motion.cmd --out outputs/earth-motion-example` starts a new paired
 250 Myr diagnostic. Use `--workers 3` to reduce concurrent reconstruction
 workers. `Earth Motion.cmd --report outputs/earth-motion-example` rebuilds
@@ -552,10 +559,7 @@ reads later terrain or seafloor ages during evolution.
   Crust is inferred again in the presence of this mantle. The old slab
   record is experimental. A rotated control improved early median height
   as much as the aligned case. See [pass 173](planet-layer/journal/234_2026-12-12_pass-173.md).
-- Pass 174 adds `--slabs-only outputs/earth-motion-example/prehistory/slabs.npz`
-  to Earth Start and Earth Motion as an alternative to `--slabs`.
-  It reduces dynamic relief variance and infers new starting crust.
-  `scripts/earth_replay.py` preserves the choice. The two prescribed
+- The pass 174 background switch was retired in pass 209. The two historical
   paths in the [experiment](planet-layer/journal/235_2026-12-12_pass-174.md)
   use `residual.py`, `long.py` and `report.py` in
   `outputs/planet-calibration/precheck-p174-drowning/`. The journal
@@ -640,11 +644,8 @@ dry path. See `outputs/planet-calibration/precheck-p182-ridge/` for transfer tra
 controlled experiments and the two maps.
 
 Pass 183 (12 Dec, [journal 244](planet-layer/journal/244_2026-12-12_pass-183.md)).
-`Earth Start.cmd --replay --slabs-mean-start outputs/earth-history-173/prehistory/slabs.npz`
-uses inherited slabs and the ensemble mean of the unknown random background at 250 Ma.
-`Earth Motion.cmd` accepts the same option. Both support adding `--reconcile-coasts attached`.
-The saved `mean_start` flag distinguishes this from `--slabs-only`, which omits all future
-background. Run `read.py attached 210` under `outputs/planet-calibration/precheck-p183-relief/`
+The mean-start background diagnostic was retired in pass 209.
+Run `read.py attached 210` under `outputs/planet-calibration/precheck-p183-relief/`
 after its `history.py` to repeat surface comparisons on one saved state.
 
 Pass 184 (12 Dec, [journal 245](planet-layer/journal/245_2026-12-12_pass-184.md)).

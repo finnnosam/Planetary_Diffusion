@@ -108,7 +108,7 @@ def simulate(seed, cache, source, years, changes):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument('--build', type=Path, help='Saved control arm (development 1001–1006)')
+    mode.add_argument('--build', type=Path, help='Saved control arm (development 1001–1006) or latest defaults arm')
     mode.add_argument('--cache', type=Path, help='Verified preview folder from --build, or latest')
     parser.add_argument('--arm', action='append', default=[])
     parser.add_argument('--workers', type=int, choices=range(1, 7), default=6)
@@ -136,6 +136,12 @@ def main(argv=None):
             args.cache = latest.parent
         print('Using', args.cache, flush=True)
         source = Path(json.loads((args.cache/'verified.json').read_text())['source'])
+    elif args.build == Path('latest'):
+        tag = 'defaults'
+        source = max((OUTPUTS/'planet-calibration').glob('sweep-*/'+tag), default=None)
+        if source is None:
+            parser.error(f'No {tag} development arm yet. Supply a matching control path to --build.')
+        source = source.resolve()
     else:
         source = args.build.resolve()
     for seed in DEVELOPMENT:

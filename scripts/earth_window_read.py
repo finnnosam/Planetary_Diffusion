@@ -73,10 +73,7 @@ def field_terms(sim, state):
         base_z = base_z-dyn
     thermal = -submerged_increment(base_z,-dl,p)
     swells = m.swells(sim.t)
-    f = np.clip((sim.t-m.t0)/p['dt_knot_myr'],0.,1.)
-    angle = .5*np.pi*f*f*(3.-2.*f)
-    placed = np.sin(angle)*m.flow.h_air
-    random = m.air(sim.t)-placed
+    placed = m.flow.h_air
     thick = sim.world['thick']
     d = thick-p['cont_ref_thick_m']
     rm = p['rho_mantle']
@@ -86,8 +83,8 @@ def field_terms(sim, state):
     bulk = sim._surface[2]
     residual = bed-thermal-dyn-base-load-bulk
     # This split of basement and flexure applies only to continental columns.
-    return dict(z=z, bed=bed, thermal=thermal, dynamic=dyn, random=random, placed=placed,
-                swell=swells, wet_gain=dyn-placed-random-swells, crust=thick,
+    return dict(z=z, bed=bed, thermal=thermal, dynamic=dyn, placed=placed,
+                swell=swells, wet_gain=dyn-placed-swells, crust=thick,
                 solid=sim.world['sed'], bulk=bulk, cont=c, new=state['new_crust'],
                 base=np.where(c,base,0.), load=np.where(c,load,0.),
                 bend=np.where(c,residual,0.), ocean=np.where(c,0.,residual+base+load))

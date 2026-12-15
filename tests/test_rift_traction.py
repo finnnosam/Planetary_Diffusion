@@ -123,8 +123,8 @@ def test_divergent_flow_opens_the_overriding_supercontinent():
 
 
 def test_without_a_flow_traction_is_moot():
-    sim = _sim({'rift_line': 'force', 'lithosphere': 'thermal_age', 'dyn_rule': 'measured'})
-    assert sim.mantle.flow is None                                  # no slab flow: nothing to add
+    sim = _sim({'rift_line': 'force', 'lithosphere': 'thermal_age', 'mantle': False})
+    assert sim.mantle is None                                  # no slab flow: nothing to add
     t0 = sim._cut_forces()[0].copy()
     sim.p['rift_traction'] = True; sim._cut_forces_t = None
     assert np.array_equal(sim._cut_forces()[0], t0)

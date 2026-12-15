@@ -203,37 +203,28 @@ prescribed Earth would require a matched ensemble under prescribed motion.
   reading a field's share of a band.
 - **`rift_traction`** (default since pass 104): the flow's traction enters `_cut_forces` only (the ranking, the
   tension test, the cut chosen), not the split rate (Earth's production / L) or the plate motions (`force_law`
-  'lengths'); the velocity is D's scaled per degree like its topography (`MantleFlow.placed_velocity`; the plate-blind
-  part of the field has no flow); moot without `dyn_rule` 'slabs'. `PREDATING` False for older runs.
+  'lengths'); the velocity is D's scaled per degree like its topography (`MantleFlow.placed_velocity`).
+  This has no effect with the mantle disabled. `PREDATING` False for older runs.
 - **Repeatability at `threads` 2** (pass 104): ducc0's threaded adjoint did not repeat run to run (the slab record's
   coefficients from step 7), so no borrowed control had ever borrowed; the adjoint now runs on one thread (`point_alm`,
   `SphereFlexure.deflection`). Check a change on the default path, and a run against itself, at `threads` 1 and 2 in
   the device shell (`precheck-p104-repeat/rep.py`); `Repeatable Control.cmd` tests it on Windows. A new call of a
   ducc0 adjoint (`adjoint_synthesis_general`) takes `nthreads=1`.
-- **`flow_placed` 'earth_corr'** (default since pass 102; moot unless `dyn_rule` 'slabs' with `flow_power` 'measured'):
-  the plate-blind rest (0.81 of the power, nearly all of l ≥ 3) is selected by the continents like any field (journal
-  137 §3). Tests that exercise the hand-over as built pin 'all'. The snapshot's `flow_topography_alm_m` is
-  the placed part only; the reviews read `dynamic_topography_air_m` (the whole field with swells) for the spectrum and
-  P-b. `EARTH_SLAB_CORR` is noisy at l ≥ 4 (inside the band of unrelated fields; r² ≤ 0.16 there); negatives clip to 0.
-  The rest's knots come from the measured field's stream after the start's knots, so any change to the start's draws
-  changes the rest too.
-- **`flow_power` 'measured'** (default since pass 100, with `dyn_rule` 'slabs'): the record starts empty, so the start's
-  field is 'measured' (same stream) and hands over in one `dt_knot_myr`; the review's D bands P-a / P-e do not apply
-  (its share is Earth's by construction, its velocity the unscaled flow's); P-c reads nan at the sweeps' save cadence.
-  The rescale amplifies the flow's weak high degrees (its P30/P2 ~10⁻³ against Earth's 0.035): the slab pattern stands
-  at l ≳ 15, where Earth's signal is mostly lithosphere and upper mantle (Davies et al. 2019). The field puts the
-  ridges on highs (+229 m on floor 0–10 Myr; the floor law is Earth's normal floor, which already holds Earth's mean
-  residual there) and the continents' interiors on highs (pass 100). Tests that exercise D as built name
-  `flow_power` 'flow'.
-- **`start_cover` 'accommodation' needs a field at the start**: with a bare level nearly collinear with the crust (no
-  dynamic field) its regression weights grow large and Earth's thickest cover lands on thick crust (pass 99's first
-  build: a 9.5 km start node). Any rule that changes the start's field must keep one.
+- **Slab power since pass 209.** The default `flow_placed=earth_corr` gives the slab flow only
+  its calibrated share (about 19% of measured power). No random field fills the difference.
+  The snapshot's `flow_topography_alm_m` excludes hotspot swells. The air map includes them.
+  Negative correlations clip to zero and the estimates above degree three are noisy.
+  With `flow_power=measured` an empty record gives zero. Even a tiny first load below the
+  depth cutoff can immediately receive full calibrated power. See [the 246 Ma check](journal/271_2026-12-14_pass-209.md).
+  Use `flow_power=flow` for the unscaled response. Keep old snapshots for reporting and use
+  the original revision to restart them. Reconstruct new crust after changing the mantle.
 - **`marine_diffusion` 'none'** (default since pass 98): the plate layer only (the landscape stage keeps `Kd_marine`);
   deep submerged nodes away from the shelf law and the gravity paths change only by deposits; the gravity paths
   deposit only, so steep submarine slopes are not relaxed (the margins band failed on the means, 201 km / 13%).
-- **`start_cover`** (default since pass 97): the bare level is the model's local terms (Airy line before the rim, C, the
-  air-loaded field at the start), not the start's isostatic solve with flexure (ranks only); the regression weights
-  use the start's own r(crust, bare) (Earth's is +0.405, the start's ~+0.6–0.7); R² capped at 0.99; moot on a bare start.
+- **Initial cover.** Use the conditional fit on the stable Earth domain (pass 209). Recomputing its
+  coefficients with each world's crust and bare height correlation can put 8.85 km of sediment
+  on 48.79 km of crystalline crust. This is most acute with no inherited slabs. The marginal
+  correlation between cover and crust now depends on the world and is stronger on the six starts.
 - **`sediment_rock`** (default since pass 96): the loose cover goes to the kernel in solid metres (the 'cover' law's
   approximation); rock lost per substep by cuts below the loose cover; merges and piece transfers stack rock with the
   sediment; the world's rock is clipped to its sediment. Needs `sediment_entrainment` 'cover' (tests that pin

@@ -101,16 +101,21 @@ def test_u4_layer_loads_sum_to_the_mass():
 
 
 def test_u5_slabs_is_the_default_and_keeps_the_hotspots():
-    # dyn_rule 'slabs' with flow_power 'measured' the default since 21 Nov (the hundredth pass, journal 134)
-    assert P.PARAMS['dyn_rule'] == 'slabs' and P.PARAMS['flow_power'] == 'measured' and P.PARAMS['basal_traction'] is False and P.PARAMS['slab_alpha'] == 'thermo'
+    assert P.PARAMS['flow_power'] == 'measured' and P.PARAMS['basal_traction'] is False and P.PARAMS['slab_alpha'] == 'thermo'
     if not (DATA/'mantle'/'visc.sh08').exists():
         pytest.skip('data/mantle/visc.sh08 missing')
     g = CubeSphere(24)
-    a = P.PlateSim(g, seed=3, params={'water_volume_km3': None, 'erosion': False, 'threads': 1, 'dyn_rule': 'random'})
-    b = P.PlateSim(g, seed=3, params={'water_volume_km3': None, 'erosion': False, 'threads': 1, 'dyn_rule': 'slabs',
+    a = P.PlateSim(g, seed=3, params={'water_volume_km3': None, 'erosion': False, 'threads': 1, 'mantle': False})
+    b = P.PlateSim(g, seed=3, params={'water_volume_km3': None, 'erosion': False, 'threads': 1,
                                       'flow_power': 'flow'})
-    assert a.mantle.flow is None and b.mantle.flow is not None
-    assert [h['pos'].tolist() for h in a.mantle.hotspots] == [h['pos'].tolist() for h in b.mantle.hotspots]
+    assert a.mantle is None and b.mantle.flow is not None
+    # Same plume positions as the original 250 Ma run, independent of power mode.
+    rng = np.random.default_rng([3, 7])
+    for _ in range(10):
+        rng.normal(size=31**2-1)
+    from planet_tectonics.mantle import Mantle
+    expected = Mantle(g, rng, -250., params={'threads': 1})
+    np.testing.assert_array_equal([h['pos'] for h in expected.hotspots], [h['pos'] for h in b.mantle.hotspots])
     for _ in range(3):
         a.step(); b.step()
     rec = b.mantle.flow.record
@@ -126,7 +131,7 @@ def test_basal_traction_with_a_rigid_flow_moves_the_plates_with_it():
     if not (DATA/'mantle'/'visc.sh08').exists():
         pytest.skip('data/mantle/visc.sh08 missing')
     g = CubeSphere(24)
-    sim = P.PlateSim(g, seed=3, params={'water_volume_km3': None, 'erosion': False, 'threads': 1, 'dyn_rule': 'slabs',
+    sim = P.PlateSim(g, seed=3, params={'water_volume_km3': None, 'erosion': False, 'threads': 1,
                                         'force_law': 'torque', 'basal_traction': True, 'slab_pull_n_m': 0.,
                                         'ridge_push_n_m': 0.})
     sim.step()
