@@ -771,3 +771,23 @@ and `timing.py arc` from the project root with `PYTHONPATH=.` and two Numba
 threads. These use the pass 198 development cache and the pass 205
 40 Ma prescribed checkpoint. `report.py` reads scalar summaries in
 `outputs/mantle-timing-206/`. No per-step rasters are written.
+
+Pass 207 (14 Dec, [regional timeline](planet-layer/prescribed-earth-diagnoses.md),
+[journal 268](planet-layer/journal/268_2026-12-14_pass-207.md),
+[next steps](planet-layer/follow-up-207.md)). The control is
+`outputs/earth-start-206-arc/forced`. Use `scripts.earth_windows` for
+verified restarts, `earth_window_read` for material paths and
+`earth_window_belt` for Indian profiles. `earth_window_branch` runs paired
+replays and `earth_window_floor` records elevations. `python -m scripts.earth_window_view`
+builds the [local viewer](../outputs/earth-windows-207/index.html) and
+matching CSV from completed files. The experiment scripts live in
+`outputs/planet-calibration/precheck-p207-windows/`. See journal 268 for
+the command order. `Collision Material Sweep.cmd` tests the optional
+thermal timing change. Its `precheck` mode ran on 1058, separately from
+the pending development sweep.
+
+The [mantle study](planet-layer/journal/269_2026-12-14_mantle-process.md)
+uses `outputs/planet-calibration/precheck-p207-mantle/`. The input,
+initialization and accounting tables are in `outputs/earth-mantle-207/`.
+Both probe directories expect the project root on `PYTHONPATH` and
+two Numba threads. Large outputs are local.

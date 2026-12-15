@@ -6,7 +6,28 @@ from planet_grid import fields
 
 from planet_tectonics.crust_kernels import collision_kernel
 from planet_tectonics.graphops import fill_label_gaps, nearest_label, plate_holes, spread_columns
-from planet_tectonics.lithosphere import thickened_therm
+from planet_tectonics.lithosphere import compressed_therm, thickened_therm
+
+
+def _collision_roots(pl, gain, cleared, t, p):
+    """Apply collision strain once per receiving plate column.
+
+    The area-corrected collision credit is already in pl.thick. It is
+    *not* in the world used for this step's surface. Apply its thermal
+    response here so the two reach the world together on composition.
+    There is no substrate to strain where a credit merely funds a cut.
+    """
+    j = np.flatnonzero(pl.mask & pl.cont & (gain > 0.))
+    if not j.size:
+        return
+    before = pl.thick[j].astype(np.float64)-gain[j]
+    keep = (before > 0.) & np.isfinite(pl.therm[j])
+    changed = j[keep]
+    ratio = pl.thick[changed]/before[keep]
+    pl.therm[changed] = compressed_therm(pl.therm[changed].astype(np.float64), ratio, t, p)
+    # Multiple world readers can share this site. A real thermal reset
+    # takes precedence regardless of the order of those readers.
+    pl.therm[cleared[gain[cleared] > 0.]] = t
 
 
 def _strain_debit(available, loss, area, target):
@@ -716,8 +737,8 @@ class CompositionMixin:
             # C, pure shear (journal 101): the mantle lithosphere thickens with the crust that collision thickens,
             # L -> L (T + dT) / T, the mirror of the stretching rule; no reset at collision contacts
             w['therm'], thick_l = thickened_therm(w['therm'], w['thick'], np.where(w['cont'], dVc/a, 0.), self.t, p)
-        elif p['collision_lithosphere'] not in ('reset', 'thicken'):
-            raise ValueError(f"collision_lithosphere {p['collision_lithosphere']!r}: 'reset' or 'thicken'")
+        elif p['collision_lithosphere'] not in ('reset', 'thicken', 'material'):
+            raise ValueError(f"collision_lithosphere {p['collision_lithosphere']!r}: 'reset', 'thicken' or 'material'")
         reset = self._thermal_resets(collided)           # C: collision contacts ('reset') and continental arcs
         w['therm'][reset] = self.t
         tchg = self.therm_changed | reset | thick_l
@@ -846,6 +867,10 @@ class CompositionMixin:
                 pl.orog[hit] = self.t
                 sel = tchg[ws]                           # C: thermal ages changed at world nodes this plate feeds
                 pl.therm[js[sel]] = w['therm'][ws[sel]]
+            if p['collision_lithosphere'] == 'material' and p['lithosphere'] == 'thermal_age':
+                targets, cells = (J, wJ) if cons else (js, ws)
+                cleared = targets[sel & (w['therm'][cells] == self.t)]
+                _collision_roots(pl, d_vol, cleared, self.t, p)
             pl.cont[new] = w['cont'][wn[new]]
             pl.thick[new] = w['thick'][wn[new]]
             pl.born[new] = w['born'][wn[new]]

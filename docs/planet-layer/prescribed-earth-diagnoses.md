@@ -1,6 +1,51 @@
 # Prescribed Earth diagnoses after pass 204
 
-These are the next investigations requested on 13 Dec 2026.
+## Where pass 207 stopped
+
+Use [the next steps](follow-up-207.md) and [pass 207 evidence](journal/268_2026-12-14_pass-207.md).
+Open the [regional replays](../../outputs/earth-windows-207/index.html) locally.
+The [full parent-grid comparison](../../outputs/earth-start-206-arc/comparison-keep-parent-207/index.html)
+shows the surrounding continents. The current reference is
+`outputs/earth-start-206-arc/forced`. The earlier pass 198 pair below
+uses different physics. See also the [pass 170 sensitivity files](gotchas.md#earth-start-sensitivity).
+
+### When the lowlands go below sea level
+
+These are events in the prescribed simulation. Follow the sites of the
+modern reference lowlands back through the moving plates. Percentages
+give the share of that region's traced area at or below solved sea level,
+including enclosed depressions. The simulation keeps the same water volume.
+
+- **Australia.** At 200 → 199 Ma a plate grid replacement thins the
+  sampled crust by about 2.7 km in one step. The submerged share jumps
+  from 1% to 48%, then recovers to 6% by 130 Ma. Between 130 and 114 Ma
+  the ground falls about 114 m and the sea rises 96 m. More than half
+  the area is now below sea level. It reaches 86% by 90 Ma, recovers
+  to 37% by 40 Ma, then sinks again. It ends at 93%.
+- **Amazon.** About half the lowlands are below sea level at 230 Ma,
+  falling to 8% at 180 Ma. A second, much deeper decline takes the
+  submerged share from 13% at 165 Ma to 90% at 140 Ma. At 102 Ma a
+  hot spot stops lifting part of the basin. This accounts for 125 m
+  of a 127 m drop that step. The basin was already low. It partly
+  fills and rises, with further reversals, and ends at 49%.
+- **Paraná–Chaco.** The early flood covers 48% at 230 Ma. The lowlands
+  are back above sea level by 200 Ma and stay mostly dry until late.
+  The submerged share rises from 18% at 30 Ma to 76% at 20 Ma,
+  peaks above 90% and ends at 80%.
+
+In the final 30 Myr, Australia and Paraná lose 709 and 683 m of
+height relative to the sea. Sea level rises only 17 m. The changing
+support beneath the plates and Australia's motion across it explain
+much of the fall in these replays. Keeping the old grid fixes the first
+Australian shock without preventing the later flooding. No change
+tested here reliably restores all three lowlands.
+
+For the broader question about prescribed relief versus a physical
+mantle calculation, see [the separate study](journal/269_2026-12-14_mantle-process.md).
+
+## Original investigation brief
+
+These are the investigations requested on 13 Dec 2026.
 Keep the [generated-world questions](follow-up-204.md) open separately.
 The goal is to identify when and where the simulated history goes wrong
 and reproduce the mechanism. Each case needs new simulations from

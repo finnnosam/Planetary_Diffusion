@@ -458,3 +458,17 @@ The 8,850 m limit and control exception are unchanged. Measure it on the committ
 
 Keep the existing collision return. Overlap and surviving-only overlap both conserve the input but increase the worst assignment. No new parameter. Maps share one height scale, preserve solved sea level and include both landscape readings.
 [Results](planet-layer/journal/265_2026-12-13_pass-204.md).
+
+### Pass 207 · When collision thickens the thermal root
+
+`collision_lithosphere='thicken'` remains the default. The experimental
+`'material'` uses the same pure-shear law and maximum thermal thickness
+once per receiving continental plate site. It uses the accepted collision
+volume divided by that site's area. Apply the thickness ratio to the
+surviving positive substrate, honour thermal resets, and expose the
+thermal correction and rock together on the next composition. A deposit
+spent entirely replacing a cut has no earlier substrate to strain.
+No new fitted constants. The replay-only erosion callback and alternative
+initial sediment assumptions leave the normal runs unchanged.
+[Collision and lowland tests](planet-layer/journal/268_2026-12-14_pass-207.md)
+and [separate mantle study](planet-layer/journal/269_2026-12-14_mantle-process.md).

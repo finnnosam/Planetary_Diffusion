@@ -331,6 +331,13 @@ def stretched_age(age_myr, ratio, p):
     return age_of_thickness(thickness_km(age_myr, p)*ratio, p)
 
 
+def compressed_therm(therm, ratio, t, p):
+    """Thermal epoch following a known pure-shear thickness ratio."""
+    L0 = thickness_km(t-therm, p)
+    L1 = np.minimum(L0*ratio, np.maximum(L0, frame(p)[2]))
+    return t-age_of_thickness(L1, p)
+
+
 def thickened_therm(therm, thick, gain, t, p):
     """collision_lithosphere 'thicken' (journal 101): continental nodes whose crust gains `gain` (m) on `thick` (m)
     by collision take the thermal age whose L is L (thick + gain) / thick (pure shear, the mirror of stretched_age).
@@ -344,7 +351,5 @@ def thickened_therm(therm, thick, gain, t, p):
     m = (np.asarray(gain) > 0) & np.isfinite(therm)
     if m.any():
         ratio = (thick[m]+gain[m])/np.maximum(thick[m], 1e3)
-        L0 = thickness_km(t-therm[m], p)
-        L1 = np.minimum(L0*ratio, np.maximum(L0, frame(p)[2]))
-        therm[m] = t-age_of_thickness(L1, p)
+        therm[m] = compressed_therm(therm[m], ratio, t, p)
     return therm, m

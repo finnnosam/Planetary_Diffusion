@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**13 Dec 2026, pass 206.** [Mantle timing and continental stability](journal/267_2026-12-13_pass-206.md).
+**14 Dec 2026, pass 207.** [Prescribed Earth replays](journal/268_2026-12-14_pass-207.md) · [Next steps](follow-up-207.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
@@ -14,15 +14,14 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 ## Right now
 
 - No active sweep. Reference `sweep-20261213-212058/residual_time-arc`. Use fresh confirmation controls.
-- Earth Motion checks every transfer rank (194) and accepts `--checkpoints 130 51`. Corrected pair in `outputs/earth-motion-198-conserved/comparison/`.
-- Keep water fixed. Connected coasts avoid the 221 Ma ridge. Fitting the random mantle field leaves a crustal imprint. `--slabs-mean-start` loses lowlands.
-- Modern ocean residuals worsen inferred crust. Mapped thermal thickness recovers the sign of a highland contrast, with uncertain overall benefit.
-- The collision return stays unchanged. See the [atlas guide](journal/265_2026-12-13_pass-204.md#planet-maps) for six worlds and guided Earth.
-- [Prescribed diagnoses](prescribed-earth-diagnoses.md) replayed at 1 Myr in `outputs/earth-events-205a`. The 200 Ma retirement artefact has an opt-in driver correction. Changing mantle support dominates the later Australian and Paraná losses. The Amazon sill opens at 39 Ma.
-- Adopted `residual_time=arc` to remove synchronized mantle pauses. Before interpreting geography gains, see [Earth Start sensitivity to 1% velocity changes and the full pass 206 comparison](gotchas.md#earth-start-sensitivity).
-- Next [trace the 14 m continental datum fall](follow-up-206.md). Keep the [pass 205 checks](follow-up-205.md) and [other pass 204 follow-ups](follow-up-204.md) open.
+- Start with [the lowland timeline](prescribed-earth-diagnoses.md) and [pass 207 tasks](follow-up-207.md). Next resolve the Amazon 165–130 Ma and Australian 115–90 Ma falls. Count closed depressions too. Keep water fixed.
+- Prescribed control `outputs/earth-start-206-arc/forced`. [Regional maps](../../outputs/earth-windows-207/index.html) and verified departures in `outputs/earth-windows-207/cache`. Reuse them. See [atlas guide](journal/265_2026-12-13_pass-204.md#planet-maps) for six worlds.
+- The parent frame prevents the 199 Ma Australian transfer shock. It cannot prevent the final inundation. The late Australian and Paraná floors fall by hundreds of metres as the imposed support changes. Sea rises 17 m.
+- Keep `collision_lithosphere=thicken`. Experimental `material` corrects a timing and allocation defect across six mature worlds. Prescribed lowlands still flood. [Seed 1058](journal/268_2026-12-14_pass-207.md#collision-precheck-on-seed-1058) and free Earth lost lowlands. Full development sweep pending.
+- Keep the [mantle-process study](journal/269_2026-12-14_mantle-process.md) separate. The fixed response exceeds the observed power. Check how subduction is counted before interpreting it.
+- Pass 206 adopted `residual_time=arc`. See [Earth Start sensitivity to 1% velocity changes and the full comparison](gotchas.md#earth-start-sensitivity). Keep the [14 m datum fall](follow-up-206.md), [205 checks](follow-up-205.md) and [204 follow-ups](follow-up-204.md) open.
 - `Branch Preview.cmd` has a verified 40 Ma cache `preview-20261213-215415-061529`. Verify identity before borrowing.
-- Next unused pre-check seed 1058. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
+- Next unused pre-check seed 1059. G3 sediment attribution open. A7 fixed. User waived independent review on 12 Dec.
 
 ## Earlier plan and review checklist (9 Dec)
 

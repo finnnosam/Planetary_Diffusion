@@ -832,6 +832,8 @@ PARAMS = {
     # regions 80-92 km, thick-crust interiors 170-192 km (Eurasia, with Tibet, 188)
     # Default 'thicken' since the Collision Lithosphere Sweep (sweep-20261109-204334, seventy-ninth pass, journal 103:
     # every veto passes; land p50 -61 m, C1 -202 -> -337 m, in Earth's band; dL/dT 0.24 -> 1.21 km per km)
+    # 'material': apply pure shear once on the receiving plate with its actual collision credit. Its thermal and
+    # crystalline increments appear in the same composition. 'thicken' applies the thermal increment a step earlier.
     'collision_lithosphere': 'thicken',
     # 'thicken' holds L at lith_max_km (convective removal of lithosphere thickened past the thickest stable root,
     # Houseman et al. 1981; C's own law at the oldest crust, 3.6 Ga: 93.6 + 0.04 * 3600) and resets it where

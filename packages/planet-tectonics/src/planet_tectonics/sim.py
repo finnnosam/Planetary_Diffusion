@@ -231,7 +231,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
             dthick = dthick+ecl
             th = th+ecl
             self.erosion_totals['eclogite_foundered_m3'] = self.erosion_totals.get('eclogite_foundered_m3', 0.)-float((ecl*g.area).sum())
-            if p['collision_lithosphere'] == 'thicken' and p['lithosphere'] == 'thermal_age':
+            if p['collision_lithosphere'] in ('thicken', 'material') and p['lithosphere'] == 'thermal_age':
                 gone = w['cont'] & (ecl < 0)            # C: a foundering root takes its mantle lithosphere (delamination)
                 w['therm'][gone] = self.t
                 self.therm_changed |= gone

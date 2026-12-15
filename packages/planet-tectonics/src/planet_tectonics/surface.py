@@ -213,7 +213,17 @@ class SurfaceMixin:
             return hc, np.where(hc > 0., at, 1.), np.where(hc >= 0., at, 1.)
 
         z = surface_of(y)
-        for _ in range(p['erosion_substeps']):
+        # Local replay hook. An intermediate surface solve changes the
+        # height seen by routing, while the process ledger measures cuts
+        # and deposits on the original (unflexed during erosion) base.
+        observe = getattr(self, '_erosion_substep', None)
+        initial_base = base
+        for i in range(p['erosion_substeps']):
+            if observe is not None:
+                update = observe(i, thick, y, base, z)
+                if update is not None:
+                    base = update
+                    z = surface_of(y)
             hc, b_ero, b_dep = per_solid(z)
             cover = bulk_thickness(np.maximum(y, 0.)-rock, phi0, c_km)
             r = gl.surface_step(g, z, seed, None, fallback, K, lp, dt, self.h_min, self.bound, keep_deep=keep,
@@ -250,6 +260,9 @@ class SurfaceMixin:
             rock = np.minimum(rock, np.maximum(y, 0.))   # a cut below the loose cover takes the rock
         self.erosion_totals['deep_sea_sediment_m3'] = self.erosion_totals.get('deep_sea_sediment_m3', 0.)+float(deep.sum())
         self.rock_after_erosion = rock if p['sediment_rock'] == 'burial' else None
+        if base is not initial_base:
+            base = initial_base
+            z = surface_of(y)
         dz = z-z0
         self.erode_dz = dz                           # the kernels' surface change this step (before isostasy)
         a = g.area

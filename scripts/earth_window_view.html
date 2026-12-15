@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prescribed Earth · Lowland histories</title>
+<style>
+:root{--paper:#f7f6f1;--ink:#192c34;--muted:#516369;--line:#cbd4d1;--cool:#18687a;--warm:#b95027;--fade:#e6edeb;--accent:#eaf3ef}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.48 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1490px;margin:auto;padding:25px 4.2% 34px}
+h1,h2,h3,p{margin:0}
+h1{font:normal clamp(30px,4vw,51px)/1.15 Georgia,serif;letter-spacing:-.028em}
+h2{font:normal 25px/1.25 Georgia,serif}
+h3{font-size:16px;font-weight:650}
+header,nav,.row,.marks,.legend,.switch,.labels,.toolbar{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+header,.row,.labels{justify-content:space-between}
+header{padding-bottom:18px;border-bottom:1px solid var(--ink)}
+.kicker{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--cool);font-weight:750;margin-bottom:5px}
+#blurb,.sub,small,footer{color:var(--muted);font-size:13px}
+#blurb{min-height:20px}
+#context{max-width:465px;font-size:14px}
+a{color:var(--cool);text-underline-offset:3px}
+button,select,input{font:inherit;accent-color:var(--cool)}
+button,select{border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--ink);padding:7px 12px;cursor:pointer;min-height:36px}
+button:hover,select:hover{background:var(--accent);border-color:var(--cool)}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+button:disabled{opacity:.38;cursor:default}
+:focus-visible{outline:3px solid #dea363;outline-offset:3px}
+nav{gap:5px;margin:18px 0}
+nav button{border-color:transparent;font-weight:600}
+.controls{display:grid;grid-template-columns:minmax(295px,1fr) minmax(375px,1.4fr);gap:28px;padding-bottom:16px;border-bottom:1px solid var(--line);align-items:start}
+select{margin:2px 0 5px;max-width:100%;background:white}
+#case{width:100%}
+#when{font:normal 28px Georgia;white-space:nowrap}
+#slider{min-width:110px;flex:1}
+#dates{display:flex;align-items:center;gap:10px;margin-top:4px}
+#dates button{font-size:18px;line-height:15px;width:38px;padding:6px}
+.marks{gap:6px;min-height:27px}
+.marks button,.switch button{padding:3px 9px;font-size:12px;min-height:28px}
+.note{background:#e6efec;border-left:3px solid #6a9787;padding:10px 15px;margin-top:11px;font-size:14px}
+#work{border-top:1px solid var(--line);padding:15px 0;margin-bottom:6px}
+#work p{max-width:96ch;margin-top:6px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);margin:18px 0;gap:22px}
+.big{font-size:clamp(17px,2.1vw,28px);letter-spacing:-.02em;line-height:1.3}
+strong{font-weight:650}
+.original{color:var(--cool)}.trial{color:var(--warm)}
+.maps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+article{min-width:0}
+article h3{margin-bottom:6px}
+.map{width:100%;background:#e1e6e4;line-height:0;position:relative;overflow:hidden;border-radius:4px}
+.map canvas{width:100%;height:100%;display:block;cursor:crosshair;image-rendering:pixelated}
+.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.legend{margin:13px 0;gap:14px;font-size:12px;color:var(--muted)}
+.legend span{display:flex;gap:5px;align-items:center}
+.swatch{display:inline-block;width:20px;height:11px;border-radius:2px}
+.labels{font-size:12.5px;color:var(--muted);padding-top:5px}
+#probe{font-size:13px;min-height:27px;padding:4px 0}
+.charts{border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;grid-template-columns:1.12fr 1fr;gap:30px;margin:9px 0 18px;padding:16px 0 9px}
+.chart{display:block;width:100%;overflow:visible;margin-top:3px}
+.chart text{font:12px "Segoe UI",system-ui;fill:var(--muted)}
+#history{cursor:crosshair}
+.bottom{display:grid;grid-template-columns:1.1fr 1fr;gap:45px}
+table{border-collapse:collapse;font-size:14px;width:100%;margin:7px 0}
+th,td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+footer{border-top:1px solid var(--line);margin-top:17px;padding-top:13px}
+footer p{max-width:92ch;margin-top:5px}
+summary{cursor:pointer;color:var(--cool);font-weight:600}
+#section{max-width:160px}
+.switch{gap:4px;justify-content:flex-end}
+@media(max-width:960px){main{padding:19px 3%}.controls,.bottom,.charts{grid-template-columns:1fr;gap:14px}.maps{gap:9px}.metrics{grid-template-columns:1fr 1fr;gap:10px}#context{max-width:none}}
+@media(max-width:690px){.maps{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}nav{gap:4px}nav button{padding:6px 8px}#when{font-size:22px}.map{max-height:380px}.legend{gap:7px}.big{font-size:18px}.charts{gap:18px}}
+</style>
+<main>
+<header><div><p class="kicker">Plate tectonics &nbsp; / &nbsp; prescribed Earth &nbsp; / &nbsp; 207</p>
+<h1>Heights through time</h1></div>
+<p id="context">Follow the land that reaches a modern region. Each map puts its earlier heights back at the same present-day locations for comparison.</p></header>
+<nav aria-label="Region" id="regions"></nav>
+<section class="controls">
+<div><label class="kicker" for="case">Controlled experiment</label>
+<select id="case"></select><p id="blurb"></p></div>
+<div><div class="labels"><span class="kicker">Saved maps &nbsp; · &nbsp; older to younger</span><span id="span"></span></div>
+<div id="dates"><button id="earlier" aria-label="Older map">‹</button>
+<input id="slider" type="range" min="0" step="1" value="0" aria-label="Time in reconstruction"><button id="later" aria-label="Younger map">›</button>
+<output id="when" for="slider"></output></div><div id="marks" class="marks"></div></div>
+</section>
+<p id="message" class="note"></p>
+<div class="metrics" id="metrics" aria-live="polite"></div>
+<div class="maps">
+<article><h3>Modern reference</h3><div class="map"><canvas id="earth" aria-label="Modern reference map"></canvas><svg></svg></div><div class="labels" id="refnote"></div></article>
+<article><h3 class="original">Original simulation</h3><div class="map"><canvas id="base" aria-label="Original prescribed heights"></canvas><svg></svg></div><div class="labels" id="basenote"></div></article>
+<article><h3 class="trial">Replay</h3><div class="map"><canvas id="arm" aria-label="Experimental replay heights"></canvas><svg></svg></div><div class="labels" id="armnote"></div></article>
+</div>
+<div class="row"><div class="legend" id="key"></div><label class="sub"><input id="focus" type="checkbox" checked> <span id="focusLabel">Highlight reference lowlands</span></label></div>
+<p id="probe">Move over a map to identify a site on all three. Select a point to move the cross-section.</p>
+<div class="charts">
+<section><div class="row"><h3 id="timeTitle">Height above solved sea</h3>
+<div class="switch" id="measures"><button value="1">Height</button><button value="3">Below sea</button><button value="2">Bed and sea</button></div></div>
+<svg class="chart" id="history" viewBox="0 0 600 206" role="img" aria-label="History of the selected region"></svg>
+<p class="sub" id="timeNote"></p></section>
+<section><div class="row"><h3>Modern transect</h3><select id="section" aria-label="Transect position"></select></div>
+<svg class="chart" id="profile" viewBox="0 0 600 206" role="img" aria-label="Height profile in metres"></svg>
+<p class="sub">The dashed line is modern relief. Gaps mark water in the modern reference or sites without a unique material history.</p></section>
+</div>
+<section id="work" hidden><h2>What changed as the sediment moved?</h2><p id="swap"></p><p id="recover" class="sub"></p></section>
+<section class="bottom">
+<div><h2 id="measureTitle">What changed on this land?</h2><table id="numbers"></table>
+<p class="sub">All areas in million km². Submerged volume is the water needed to reach the solved sea on the sampled sites, including closed depressions.</p></div>
+<div><h2>How to read the maps</h2>
+<p id="method" style="margin:10px 0"></p>
+<p id="coverage" style="margin:8px 0"></p>
+<details><summary>Material paths and resolution</summary>
+<p>Map positions follow the original material readers through rotations and direct host transfers. Each replay uses those exact world positions, even when its own material history diverges. Several sites can read one moving column. Areas use the original modern cell weights.</p>
+<p>Thickness and elevation vary within the native grid. Heights in the maps are rounded to metres, with thresholds preserved. Summary values use the simulation precision. A surviving address can be buried under other material. The map shows the surface at that position.</p></details>
+</div></section>
+<footer><div class="row"><a id="download" download>Download map measurements</a><a href="../earth-start-206-arc/comparison-keep-parent-207/index.html">Open the global rotation comparison</a></div>
+<p>Müller reconstruction on the n = 217 mesh. All comparisons use the same 1,335,000,000 km³ water inventory. The simulated sea is recalculated. The modern reference is the 0 Ma PALEOMAP reconstruction sampled at native cell centres.</p></footer>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+'use strict';
+const $=s=>document.getElementById(s);
+const model=JSON.parse($('data').textContent);
+const matrix=code=>new Int16Array(Uint8Array.from(atob(code),c=>c.charCodeAt(0)).buffer);
+const cache=new Map(), array=o=>{if(!cache.has(o))cache.set(o,matrix(o));return cache.get(o)};
+const ref=array(model.ref);
+const fmt=(n,d=0)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const units=(n,d=0,u=' m')=>fmt(n,d)+u;
+const coord=(v,x)=>fmt(Math.abs(v),1)+'°'+(x?v<0?'W':'E':v<0?'S':'N');
+const cold='#18687a',warm='#b95027',ink='#24343b';
+const tones=['#173b61','#28759b','#8bc4d1','#a5cf70','#f2dc94','#d39159','#a25239','#74392f','#e6e8ec'];
+const labels=['≤ −500','−500 to −200','−200 to 0','0 to 200','200 to 500','500 to 1,000','1,000 to 2,000','2,000 to 4,000','≥ 4,000 m'];
+const palette=tones.map(h=>h.slice(1).match(/../g).map(t=>parseInt(t,16)));
+const threshold=z=>z<=-500?0:z<=-200?1:z<=0?2:z<=200?3:z<=500?4:z<=1000?5:z<=2000?6:z<4000?7:8;
+const notes={
+ 'water-51-continuous':{Australia:'The water response changes very little of the western loss. Compare the depth and total area below sea.',Amazon:'The pressure calculation relieves much of the deep flooding. Some newly shallow land receives less sediment and stays underwater. The green curve below isolates the immediate effect.',Parana:'The same crust can carry two different heights under the old water rule. Follow the late deepening near the end of the timeline.'},
+ 'water-51-elastic':{Amazon:'Allowing the plate to bend reduces deep flooding, while a broad shallow area remains below sea level.'},
+ 'floor-parent-200':{Australia:'At 200 Ma the new Australian plate inherited a different grid. The same mass occupied more area and thinned. Compare 199 Ma with today to see what persisted.',Europe:'Much of the European rise preceded this transfer. Select a full history to see 250 to 210 Ma.'},
+ 'route-51-control-bed-4':{Australia:'Updating the bed leaves most of the Australian deficit intact. Compare the sea and the land during the final 30 million years.',Amazon:'Updating the ground and sea during erosion leaves more of the basin dry today. Check mean depth and the earlier dates for the trade-off.',Parana:'Updating the ground during erosion leaves less land below sea today. Follow the different path of the mean height.'},
+ 'phase-material-150-refined':{Australia:'At 141 Ma the original surface responds to the changed thermal root one step ahead of the arriving rock. Compare 141 and 140 Ma.',Parana:'Several deliveries of continental material coincide with a handover to a new host. The replay changes the timing of the lithosphere’s response.'},
+ 'plume-103-hold':{Amazon:'At 102 Ma a modeled hot spot had just expired. A one-step extension of its support tests the abrupt drop. Advance to 101 Ma to check the catch-up.'},
+ 'plume-103-integrate':{Amazon:'The last fraction of a hot spot’s volcanic output was missing. Adding back that rock has little effect here.'},
+ 'cohorts-130-rigid':{Australia:'The age of the ocean floor influences the amount of water its basins hold. This test isolates gaps that exist even without relative plate motion.'},
+ 'motion-90':{Tibet:'The reconstructed network has internal deformation that a single rigid rotation cannot reproduce. Compare the native high terrain across the three transects.'},
+ 'additive-30':{Tibet:'The collision calculation assigns area to neighbouring deposits. This alternative distributes each deposit independently while conserving its volume.'}
+};
+const navigation={Australia:['floor-parent-200',199],Amazon:['water-51-continuous',40],Parana:['support-30-fixed',0],Europe:['support-240-fixed',210],Tibet:['motion-90',0]};
+let region='Australia',name,age=199,dates,axis,measure=1,cut,active;
+const mountain=()=>region==='Tibet';
+const applies=z=>mountain()?z>=4000:z>0&&z<=200;
+const suffix=v=>v===0?'Today':v+' Ma';
+const trial=()=>model.cases[name];
+const action=(title,handler)=>{let b=document.createElement('button');b.textContent=title;b.onclick=handler;return b};
+const option=(value,label)=>{let o=document.createElement('option');o.value=value;o.textContent=label;return o};
+const closest=(values,x)=>values.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);
+function chooseRegion(id){
+ region=id;axis=model.regions[id];cut=axis.section;
+ [...$('regions').children].forEach(el=>el.setAttribute('aria-pressed',el.dataset.key===id));
+ const [first,year]=navigation[id];
+ $('section').replaceChildren();
+ const start=mountain()?axis.bounds[0]:axis.bounds[2],end=mountain()?axis.bounds[1]:axis.bounds[3];
+ for(let x=start+1;x<end;x++)$('section').append(option(x,coord(x,mountain())));
+ $('section').value=cut;
+ if(mountain())measure=1;
+ $('focusLabel').textContent=mountain()?'Highlight modern terrain ≥ 4 km':'Highlight modern lowlands';
+ const pick=model.cases[first]?first:Object.keys(model.cases)[0];
+ chooseCase(pick,year);
+}
+function chooseCase(id,t){
+ name=id;$('case').value=id;
+ let arm=trial();
+ dates=Object.keys(arm.frames).map(Number).sort((a,b)=>b-a);
+ if(!dates.length)throw Error('No completed maps for '+id);
+ $('blurb').textContent=arm.description;
+ $('slider').max=dates.length-1;
+ $('span').textContent=suffix(arm.begin)+' → '+suffix(arm.end);
+ $('marks').replaceChildren();
+ let marks=dates.length>8?dates.filter((x,i)=>i===0||i===dates.length-1||[210,199,141,130,90,30,10].includes(x)):dates;
+ for(const t of marks){const b=action(suffix(t),()=>select(t));b.dataset.age=t;$('marks').append(b)}
+ select(closest(dates,t));
+}
+function select(t){
+ age=t;
+ const i=dates.indexOf(t);
+ $('slider').value=i;
+ $('earlier').disabled=i===0;$('later').disabled=i===dates.length-1;
+ $('when').textContent=suffix(t);
+ [...$('marks').children].forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.age)===age));
+ const control=model.control[age],branch=trial().frames[age]||control;
+ const base=control.stats[region],arm=branch.stats[region];
+ active={control,branch,base,arm,z:[ref,array(control.z),array(branch.z)],pixels:array(axis.cells),pos:array(model.coordinates[age])};
+ $('message').textContent=notes[name]?.[region]||(trial().initial?'These histories differ from the first map. Their initial columns were inferred differently. Both use the same subsequent forcing and plate rotations.':name.startsWith('support-')?'This experiment isolates the effect of the changing support from below. The artificial hold is for diagnosis only.':'Both histories start from the same saved state. Select a map date or a point on the timeline to compare what happens next.');
+ const f=feedback()?.[age];
+ $('work').hidden=!f;
+ if(f){
+  $('swap').textContent='On the original columns, changing only the water response takes the mean from '+units(base.z)+' to '+units(f.z)+'. Once the terrain evolves, the mean is '+units(arm.z)+'. Of that second change, sediment accounts for '+units(f.sediment,1)+' and the other changes for '+units(f.remainder,1)+'.';
+  $('recover').textContent=units(f.sunk*1e6,0,' km²')+' above sea in the immediate calculation are underwater in the replay. Restoring the original sediment on those new columns brings '+units(f.falling*1e6,0,' km²')+' back above sea. Another '+units(f.gained*1e6,0,' km²')+' emerge during the replay. Each test solves sea level independently.';
+ }
+ $('metrics').innerHTML=[
+  ['Mean elevation',units(base.z),units(arm.z)],
+  [mountain()?'Peak on the footprint':'Below sea · million km²',mountain()?units(base.peak):fmt(base.wet,3),mountain()?units(arm.peak):fmt(arm.wet,3)],
+  [mountain()?'≥ 4 km · million km²':'0–200 m · million km²',fmt(base.retained,3),fmt(arm.retained,3)],
+  ['Solved sea on datum',units(control.sea),units(branch.sea)]
+ ].map(([k,u,v])=>'<div><p class="sub">'+k+'</p><div class="big"><span class="original">'+u+'</span> → <span class="trial">'+v+'</span></div></div>').join('');
+ const form=mountain()?'high terrain':'lowlands';
+ $('refnote').innerHTML='<span>'+fmt(axis.total,3)+' million km² of '+form+'</span><span>0 Ma</span>';
+ $('basenote').innerHTML='<span>Mean bed on datum</span><strong>'+units(base.z+control.sea)+'</strong>';
+ $('armnote').innerHTML='<span>Mean bed on datum</span><strong>'+units(arm.z+branch.sea)+'</strong>';
+ $('method').textContent='The highlighted sites are '+(mountain()?'at least 4 km high':'above sea level through 200 m')+' in the modern reference. Earlier heights are sampled at their reconstructed positions. Gray marks water in the modern reference. Hatching marks land that cannot be traced to the selected time.';
+ $('coverage').textContent='At '+(age?age+' Ma':'the present')+' the sample covers '+fmt(100*base.area/axis.total,1)+'% of this footprint. Both maps use the same sites. All submerged land counts, including land in closed basins.';
+ const n=[
+ ['Sample area',base.area,arm.area,3],
+ ['Mean height above sea · m',base.z,arm.z,0],
+ ['Mean absolute height error · m',base.mae,arm.mae,0],
+ ['Below sea, raw',base.wet,arm.wet,3],
+ ['Below sea, marine reading',base.marine,arm.marine,3],
+ [mountain()?'At least 4 km high':'Above sea to 200 m',base.retained,arm.retained,3],
+ ['Largest connected remnant',base.connected,arm.connected,3],
+ ['Submerged volume · km³',base.km3,arm.km3,0]
+ ];
+ $('numbers').innerHTML='<thead><tr><th>Measure</th><th class="original">Original</th><th class="trial">Replay</th><th>Change</th></tr></thead><tbody>'+n.map(([k,u,v,d])=>'<tr><td>'+k+'</td><td>'+fmt(u,d)+'</td><td>'+fmt(v,d)+'</td><td>'+fmt(v-u,d)+'</td></tr>').join('')+'</tbody>';
+ paint();timeline();transect();
+}
+function paint(){
+ ['earth','base','arm'].forEach((id,index)=>{
+  let canvas=$(id),ctx=canvas.getContext('2d');
+  const [west,east,south,north]=axis.bounds,ratio=(east-west)*Math.cos((north+south)*Math.PI/360)/(north-south);
+  canvas.parentElement.style.aspectRatio=String(ratio);
+  canvas.width=axis.width;canvas.height=axis.height;
+  let image=ctx.createImageData(axis.width,axis.height),p=image.data;
+  for(let i=0;i<active.pixels.length;i++){
+   let j=active.pixels[i],z=active.z[index][j];
+   let color=j<0?[222,229,230]:z===-32768?((i%axis.width+Math.floor(i/axis.width))%8<2?[165,171,170]:[222,217,204]):palette[threshold(z)];
+   let tint=j>=0&&$('focus').checked&&!applies(ref[j])?.79:0;
+   for(let c=0;c<3;c++)p[4*i+c]=(1-tint)*color[c]+tint*247;
+   p[4*i+3]=255;
+  }
+  ctx.putImageData(image,0,0);
+ });
+ cross();
+}
+function cross(point){
+ const [west,east,south,north]=axis.bounds;
+ const position=mountain()?100*(cut-west)/(east-west):100*(north-cut)/(north-south);
+ let mark=mountain()?'x1="'+position+'%" x2="'+position+'%" y1="0" y2="100%"':'y1="'+position+'%" y2="'+position+'%" x1="0" x2="100%"';
+ let path='<line '+mark+' stroke="#132f36" stroke-width="1.1" stroke-dasharray="4 3"/>';
+ if(point)path+='<circle cx="'+point.x*100+'%" cy="'+point.y*100+'%" r="5" stroke="white" stroke-width="2" fill="#183339"/>';
+ document.querySelectorAll('.map svg').forEach(node=>node.innerHTML=path);
+}
+function point(ev){
+ let b=ev.target.getBoundingClientRect(),x=(ev.clientX-b.left)/b.width,y=(ev.clientY-b.top)/b.height;
+ const [west,east,south,north]=axis.bounds;
+ let lo=west+(east-west)*x,la=north-(north-south)*y;
+ if(ev.type==='click'){
+  cut=Math.round(mountain()?lo:la);
+  cut=Math.max((mountain()?west:south)+1,Math.min((mountain()?east:north)-1,cut));
+  $('section').value=cut;transect();
+ }
+ let j=active.pixels[Math.min(axis.width-1,Math.floor(x*axis.width))+axis.width*Math.min(axis.height-1,Math.floor(y*axis.height))];
+ cross({x,y});
+ let where=coord(lo,true)+' '+coord(la,false);
+ if(j==null||j<0||active.z[1][j]===-32768){$('probe').textContent=where+' · '+(j<0?'Outside modern land':'Earlier material address unavailable');return}
+ const pos=active.pos;
+ $('probe').textContent=where+'  ·  '+suffix(age)+' at '+coord(pos[2*j]/100,true)+' '+coord(pos[2*j+1]/100,false)+'  ·  Reference '+units(ref[j])+'  ·  Original '+units(active.z[1][j])+'  ·  Replay '+units(active.z[2][j]);
+}
+function feedback(){
+ if(name==='water-51-continuous'&&!mountain())return model.feedback[region];
+}
+function chart(id,sets,left,right,xlabels,cursor,unit){
+ let span=sets.flatMap(s=>s.xy.map(v=>v[1])).filter(Number.isFinite);
+ span.push(0);
+ const lo=Math.min(...span),hi=Math.max(...span);
+ const step=Math.pow(10,Math.floor(Math.log10(Math.max(.001,hi-lo)/4)));
+ const inc=[1,2,2.5,5,10].map(q=>q*step).find(q=>q>=(hi-lo)/5)||step;
+ let bottom=Math.floor(lo/inc)*inc,top=Math.ceil(hi/inc)*inc;
+ if(top<=bottom)top=bottom+inc;
+ const X=x=>63+(x-left)*522/(right-left),Y=y=>13+(top-y)*161/(top-bottom);
+ let svg='';
+ for(let y=bottom;y<top+.4*inc;y+=inc)svg+='<text x="54" y="'+(Y(y)+4)+'" text-anchor="end">'+fmt(y,inc<.1?2:inc<1?1:0)+'</text><path d="M63,'+Y(y)+'H585" stroke="'+(Math.abs(y)<inc*.001?'#617f82':'#d6dddd')+'"/>';
+ for(const [x,v] of xlabels)svg+='<text x="'+X(x)+'" y="195" text-anchor="middle">'+v+'</text>';
+ if(cursor!==null)svg+='<path d="M'+X(cursor)+',12V174" stroke="#2a3438" stroke-dasharray="3 3"/>';
+ for(let s of sets){
+  let line='',start=true,selected;
+  for(let [x,y] of s.xy){
+   if(!Number.isFinite(y)){start=true;continue}
+   line+=(start?'M':'L')+X(x).toFixed(2)+','+Y(y).toFixed(2)+' ';start=false;
+   if(cursor===x)selected=y;
+  }
+  svg+='<path d="'+line+'" fill="none" stroke="'+s.color+'" stroke-width="'+(s.dash?1.6:2.2)+'" '+(s.dash?'stroke-dasharray="5 3"':'')+'/>';
+  if(selected!==undefined)svg+='<circle r="3.6" cx="'+X(cursor)+'" cy="'+Y(selected)+'" fill="'+s.color+'" stroke="white"/>';
+ }
+ $(id).innerHTML=svg;
+}
+function timeline(){
+ const h=$('history'),isBelt=mountain();
+ $('measures').hidden=isBelt;
+ $('measures').style.display=isBelt?'none':'flex';
+ for(let b of $('measures').children)b.setAttribute('aria-pressed',Number(b.value)===measure);
+ const a=isBelt?dates.map(t=>[t,model.control[t].stats[region].z]):model.timeline[region];
+ const b=isBelt?dates.map(t=>[t,(trial().frames[t]||model.control[t]).stats[region].z]):trial().timeline[region];
+ const convert=row=>[row[0],measure===2?row[1]+row[2]:row[measure]];
+ const sets=[{xy:a.map(convert),color:cold},{xy:b.map(convert),color:warm}];
+ if(measure===2)sets.push({xy:a.map(v=>[v[0],v[2]]),color:cold,dash:true},{xy:b.map(v=>[v[0],v[2]]),color:warm,dash:true});
+ const f=feedback();
+ if(f)sets.push({xy:Object.entries(f).map(([t,q])=>convert([+t,q.z,q.frozen,q.wet])),color:'#357b35',dash:true});
+ const left=dates[0],right=dates.at(-1);
+ for(const s of sets)s.xy=s.xy.filter(([t])=>t<=left&&t>=right);
+ const xp=dates.filter((_,i)=>i%Math.ceil(dates.length/6)===0);
+ if(Math.abs(xp.at(-1)-right)>(left-right)/12)xp.push(right);
+ chart('history',sets,left,right===left?0:right,xp.map(x=>[x,x||'0']),age);
+ $('timeTitle').textContent=measure===3?'Area below sea · million km²':measure===2?'Bed and sea on datum · m':'Mean height above sea · m';
+ $('timeNote').textContent='Age in millions of years. '+(isBelt?'Selected frames only.':measure===2?'The blue and orange dashed lines show sea levels.':'Blue shows the original history. Orange shows the replay.')+(f?' Green shows the new water response on the original columns.':'')+' Select a point to see the nearest saved map.';
+ h.onclick=ev=>{let box=h.getBoundingClientRect();select(closest(dates,left+(right-left)*((ev.clientX-box.left)/box.width*600-63)/522))};
+}
+function transect(){
+ const [west,east,south,north]=axis.bounds;
+ const vertical=mountain(),left=vertical?south:west,right=vertical?north:east;
+ const series=active.z.map((array,k)=>{
+  let xy=[];
+  for(let i=0;i<(vertical?axis.height:axis.width);i++){
+   let t=left+(i+.5)*(right-left)/(vertical?axis.height:axis.width);
+   let x=vertical?Math.floor((cut-west)*axis.width/(east-west)):i;
+   let y=vertical?axis.height-i-1:Math.floor((north-cut)*axis.height/(north-south));
+   let site=active.pixels[y*axis.width+x],z=array[site];
+   xy.push([t,site<0||z===-32768?null:z]);
+  }
+  return {xy,color:[ink,cold,warm][k],dash:k===0};
+ });
+ let tick=[];
+ for(let d=Math.ceil(left/5)*5;d<right;d+=5)tick.push([d,Math.abs(d)+'°'+(vertical?'N':d<0?'W':'E')]);
+ chart('profile',series,left,right,tick,null);cross();
+}
+for(let [id,r] of Object.entries(model.regions)){let btn=action(r.label,()=>chooseRegion(id));btn.dataset.key=id;$('regions').append(btn)}
+for(let [id,arm] of Object.entries(model.cases))$('case').append(option(id,arm.title));
+$('case').onchange=()=>chooseCase($('case').value,age);
+$('slider').oninput=()=>select(dates[Number($('slider').value)]);
+$('earlier').onclick=()=>select(dates[dates.indexOf(age)-1]);
+$('later').onclick=()=>select(dates[dates.indexOf(age)+1]);
+$('section').onchange=()=>{cut=Number($('section').value);transect()};
+$('focus').onchange=paint;
+for(const b of $('measures').children)b.onclick=()=>{measure=Number(b.value);timeline()};
+$('key').innerHTML=labels.map((label,i)=>'<span><i class="swatch" style="background:'+tones[i]+'"></i>'+label+'</span>').join('');
+for(let c of document.querySelectorAll('canvas')){
+ c.onmousemove=point;c.onclick=point;c.onmouseleave=()=>{cross();$('probe').textContent='Move over a map to inspect a site. Select a location to move the transect.'};
+}
+$('download').href=location.pathname.split('/').at(-1).replace(/\.html$/i,'.csv');
+const selection=new URLSearchParams(location.search);
+const startHere=selection.get('region'),testHere=selection.get('case');
+chooseRegion(Object.hasOwn(model.regions,startHere)?startHere:'Australia');
+if(Object.hasOwn(model.cases,testHere))chooseCase(testHere,age);
+if(selection.has('age')&&Number.isFinite(+selection.get('age')))select(closest(dates,+selection.get('age')));
+window.addEventListener('keydown',ev=>{
+ if(ev.target.matches('input,select,button,textarea')||ev.ctrlKey||ev.metaKey||ev.altKey)return;
+ if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){
+  let i=dates.indexOf(age)+(ev.key==='ArrowLeft'?-1:1);
+  if(i>=0&&i<dates.length){ev.preventDefault();select(dates[i])}
+ }
+});
+</script>
+</html>

@@ -17,9 +17,9 @@ from scripts.earth_history import read_earth
 LONGITUDES = (77, 85, 92)
 
 
-def velocities(g, d, age):
+def velocities(g, d, age, *, root=ROOT):
     """Use both local plate velocities, sampling the reference back at the departure sites."""
-    with np.load(ROOT/f'stages/{age+1:03}.npz') as ref:
+    with np.load(root/f'stages/{age+1:03}.npz') as ref:
         ids, om = ref['ids'], ref['omega']
         owner, net, vel = ref['owner'], ref['network'], ref['velocity']
     table = np.full((g.size, 3), np.nan)

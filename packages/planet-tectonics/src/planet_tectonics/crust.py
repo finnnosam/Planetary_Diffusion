@@ -446,7 +446,7 @@ class CrustMixin:
         belt = cont & getattr(self, 'belt', np.zeros(g.size, bool))
         if p.get('belt_lithosphere', 'reset') == 'shorten':  # shortened belt nodes thickened instead (sim.step)
             belt = belt & ~(getattr(self, 'belt_gain', np.zeros(g.size)) > 0)
-        if p.get('collision_lithosphere', 'reset') == 'thicken':    # collisions thicken the lithosphere instead
+        if p.get('collision_lithosphere', 'reset') in ('thicken', 'material'):  # collisions thicken it instead
             return belt
         out = cont & collided
         if hasattr(self, 'btype') and hasattr(self, 'conv_rate'):
