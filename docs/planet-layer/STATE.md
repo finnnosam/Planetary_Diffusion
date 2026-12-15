@@ -1,6 +1,6 @@
 # Planet layer: current state
 
-**14 Dec 2026, pass 212.** [Boundary audit](journal/274_2026-12-14_pass-212.md) · [Boundary timeline](../../outputs/earth-boundaries-212/index.html) · [Physical slab response](journal/273_2026-12-14_pass-211.md) · [Full timeline](../../outputs/earth-response-211/index.html) · [Next steps](follow-up-211.md) · [Repair plan and European data](prescribed-earth-repair-plan.md) · [Bounded trial](follow-up-210.md) · [Initial cover](follow-up-209.md) · [Registration](follow-up-208.md).
+**14 Dec 2026, pass 213.** [Continental positions](journal/275_2026-12-14_pass-213.md) · [Fixed overlay](../../outputs/earth-geography-213/index.html) · [Boundary audit](journal/274_2026-12-14_pass-212.md) · [Boundary timeline](../../outputs/earth-boundaries-212/index.html) · [Physical slab response](journal/273_2026-12-14_pass-211.md) · [Full timeline](../../outputs/earth-response-211/index.html) · [Next steps](follow-up-211.md) · [Repair plan and European data](prescribed-earth-repair-plan.md) · [Bounded trial](follow-up-210.md) · [Initial cover](follow-up-209.md) · [Registration](follow-up-208.md).
 [Fast previews](previews.md) · [Separate follow-up list](follow-up-164.md) · [Gotchas](gotchas.md) · Earlier lists preserved as of 9 Dec.
 
 ## Target
@@ -14,7 +14,7 @@ Preserve historical raw definitions and recompute both readings when revisiting 
 ## Right now
 
 - No active sweep. Pass 209 removes all random mantle relief. Run fresh development controls before using branch previews. Use the original revision for older checkpoints.
-- Keep the ordinary Earth start. Both [registration options](../project-map.md#earth-start-relief-registration) help the Amazon but deepen Paraná. Smooth improves the initial fit in all six repeats, retains the support uncertainty and hits 11,148 m at 50 Ma.
+- The fixed overlay reproduces pass 211 exactly. At 150 Ma a separate 21.4° reference-frame test raises measured dry overlap from 61% to 80%. Keep the ordinary Earth start. Both [registration options](../project-map.md#earth-start-relief-registration) help the Amazon but deepen Paraná. Smooth improves the initial fit in all six repeats, retains the support uncertainty and hits 11,148 m at 50 Ma.
 - Start with [the lowland timeline](prescribed-earth-diagnoses.md) and [pass 207 tasks](follow-up-207.md). Next resolve the Amazon 165–130 Ma and Australian 115–90 Ma falls. Count closed depressions too. Keep water fixed.
 - [New Earth Start](../../outputs/earth-start-209/replay.png) covers 250–240 Ma. The pass 207 [regional maps](../../outputs/earth-windows-207/index.html) and handover test retain a random start. Use the pass 211 measured run as the new full baseline. Removing only present slab relief drops Australian lowland flooding from 71% to 14%.
 - At 199 Ma both parent-grid tests eliminate the southern 701/801 contact loops and earlier evidence shows the Australian transfer shock disappears. Final inundation persists. Check extra contacts before interpreting slab supply. The late Australian and Paraná floors fall by hundreds of metres as the imposed support changes. Sea rises 17 m.

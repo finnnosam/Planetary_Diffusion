@@ -543,6 +543,13 @@ estimate. Do not switch sources on a populated record. The
 [full prescribed timeline](../outputs/earth-response-211/index.html)
 compares the physical trial with both controls.
 
+For the apparent mid-run displacement in the pass 211 maps,
+use [the geography comparison](../outputs/earth-geography-213/index.html).
+[Pass 213](planet-layer/journal/275_2026-12-14_pass-213.md)
+keeps both maps fixed for layer switching and checks the simulated
+continental footprint against Müller ocean-age grids. A separate
+static diagnostic tests the rotation between the source frames.
+
 The [boundary timeline](../outputs/earth-boundaries-212/index.html)
 isolates plate contacts for all three pass 211 histories. Use the
 199 Ma transfer button to see the extra southern interior boundaries
