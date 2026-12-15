@@ -543,6 +543,12 @@ estimate. Do not switch sources on a populated record. The
 [full prescribed timeline](../outputs/earth-response-211/index.html)
 compares the physical trial with both controls.
 
+The [boundary timeline](../outputs/earth-boundaries-212/index.html)
+isolates plate contacts for all three pass 211 histories. Use the
+199 Ma transfer button to see the extra southern interior boundaries
+appear in a single step. [Pass 212](planet-layer/journal/274_2026-12-14_pass-212.md)
+has the two-way location checks and controlled reruns.
+
 `Earth Motion.cmd --out outputs/earth-motion-example` starts a new paired
 250 Myr diagnostic. Use `--workers 3` to reduce concurrent reconstruction
 workers. `Earth Motion.cmd --report outputs/earth-motion-example` rebuilds

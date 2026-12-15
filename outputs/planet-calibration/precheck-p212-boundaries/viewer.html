@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prescribed Earth · Where do plate boundaries agree?</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#f4f5ef;color:#193249;font:16px/1.45 system-ui;max-width:1560px;padding:22px}
+h1,h2,p{margin:4px 0 10px}h1{font-size:clamp(24px,3vw,37px);letter-spacing:-1px}h2{font-size:19px}
+small,footer{color:#4e6571;font-size:14px}button,select{border:1px solid #c6ced0;padding:7px 11px;background:white;color:inherit;font:inherit;border-radius:6px;cursor:pointer}
+button:hover{background:#e4f4ef}button:disabled{opacity:.4}#play{background:#185561;color:white}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:9px 0}.spread{justify-content:space-between}
+#slide{min-width:140px;flex:1;accent-color:#16766f}#age{min-width:80px;text-align:center;font-weight:700}
+#maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+article,section{background:white;border:1px solid #dde0dd;padding:12px;border-radius:9px;min-width:0}
+canvas{display:block;aspect-ratio:2;width:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+i{display:inline-block;width:18px;border-top:4px solid;vertical-align:middle;margin-right:4px}
+#note{background:#e3ebe6;padding:10px 15px;border-left:4px solid #20746c;margin:12px 0}
+section{margin:12px 0}svg{width:100%;display:block;cursor:pointer}img{width:100%;height:auto}
+a{color:#186259}span{font-variant-numeric:tabular-nums}label{white-space:nowrap}
+@media(max-width:840px){body{padding:10px}#maps{grid-template-columns:1fr}button,select{font-size:14px}}
+</style>
+<header class="row spread"><div><small>PLATE BOUNDARIES &nbsp; / &nbsp; PRESCRIBED EARTH &nbsp; / &nbsp; PASS 212</small>
+<h1>Where do plate boundaries agree?</h1></div>
+<select id="mode" aria-label="Simulation"><option value="physical">Physical slab trial</option><option value="measured">Original scaling</option><option value="bounded">Power ceiling</option></select></header>
+<div class="row"><button id="play">Play</button><button id="prev" aria-label="Older">←</button><span id="age"></span><button id="next" aria-label="Younger">→</button>
+<small>250 Ma</small><input id="slide" type="range" min="0" max="250" aria-label="Millions of years elapsed"><small>Today</small></div>
+<div class="row spread"><div class="row"><button id="world">World</button><button id="south">199 Ma transfer</button><button id="pac">Pacific today</button><button id="andes">Andes today</button></div>
+<div class="row"><label><input type="checkbox" id="overlay"> Overlay reference</label><button id="minus">−</button><span id="zoom"></span><button id="plus">+</button></div></div>
+<div id="maps">
+<article><h2>Reconstructed partition</h2><canvas id="ref" aria-label="Reference boundaries"></canvas>
+<div class="row"><small><i style="color:#008671"></i>Rigid contact</small><small><i style="color:#9d57ad"></i>Filled network or gap</small></div>
+<strong id="recall"></strong></article>
+<article><h2 id="name"></h2><canvas id="sim" aria-label="Simulation contact distances"></canvas>
+<div class="row"><small><i style="color:#1c5076"></i>Within 100 km</small><small><i style="color:#ce8116"></i>100–250 km</small><small><i style="color:#c63524"></i>Beyond 250 km</small></div>
+<strong id="precision"></strong></article></div>
+<div class="row spread"><small>Drag either map to pan both. Scroll over maps to zoom or over the slider to step through dates.</small><small id="coord"></small></div>
+<p id="note"></p>
+<section><h2>Boundary length within 100 km of the other map</h2>
+<div class="row"><small><i style="color:#008671"></i>Share of reconstructed length</small><small><i style="color:#1c5076"></i>Share of simulated length</small></div>
+<svg id="chart" viewBox="0 0 1160 178" aria-label="Two-way boundary proximity over time"></svg>
+<small>Click the chart to select the nearest available date. Each percentage uses its own map as the denominator. A dense patch of small loops can sit beside a real boundary and still add many extra contacts.</small></section>
+<section><h2>One step from 200 to 199 Ma</h2>
+<p>At this transfer, the original run gives the new plate the grid of a retiring ocean plate. Keeping the parent grid eliminates the curved rows of contacts in the southern interior in both tests. The experiments change only this step and use the physical run’s checkpoint.</p>
+<img alt="Comparison of the 199 Ma southern interior in the reconstruction, original transfer and two parent grid tests" src="data:image/png;base64,@@TEST@@"></section>
+<footer>Source · Müller et al. (2019), v2.0, resolved at each date. Purple lines extend the nearest rigid plates into gaps and deforming regions. All contacts are drawn from changes of plate ownership across the same native grid. Proximity measures position only. Global distances use the sphere and line lengths on the mesh. The flat display stretches high latitudes. The reconstruction is applied at departure, one million years before each arrival after 240 Ma. The first ten steps prescribe rotations only.
+<p>30 common dates plus four physical checkpoint dates. <a href="boundaries.csv">Measurements</a> · <a href="replays.csv">Replays</a> · <a href="pairs.csv">Run comparisons</a> · <a href="sensitivity.csv">Network exclusions</a></p></footer>
+<script>
+const d=@@DATA@@, $=id=>document.getElementById(id), modes=['measured','bounded','physical'];
+let age=0,lon=0,lat=0,z=1,frames,lines,timer;
+const fix=a=>((a+180)%360+360)%360-180, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mode=()=>$('mode').value;
+const pct=v=>v.toFixed(1)+'%', km=v=>Math.round(v).toLocaleString('en-US')+' km';
+function project(c,reference){
+ const w=c.width=1800,h=c.height=900,s=w*z/360,ctx=c.getContext('2d');
+ ctx.fillStyle='#f9f8f3';ctx.fillRect(0,0,w,h);
+ const scale=z<2?30:z<6?10:5;
+ ctx.beginPath();ctx.strokeStyle='#d6dddd';ctx.lineWidth=1.5;
+ for(let j=-180;j<180;j+=scale){
+  const u=w/2+s*fix(j-lon),v=h/2+s*(lat-j);
+  ctx.moveTo(u,0);ctx.lineTo(u,h);ctx.moveTo(0,v);ctx.lineTo(w,v);
+ }
+ ctx.stroke();
+ const paths=Array.from({length:6},()=>new Path2D()),shift=2+2*modes.indexOf(mode());
+ for(let i=0;i<lines.length;i+=5){
+  const x=fix(lines[i]/100-lon),a=w/2+x*s,b=h/2+(lat-lines[i+1]/100)*s;
+  const r=a+fix((lines[i+2]-lines[i])/100)*s,t=h/2+(lat-lines[i+3]/100)*s;
+  const code=lines[i+4],key=code&3,sim=(code>>shift)&3;
+  function add(k){
+   const p=paths[k];p.moveTo(a,b);p.lineTo(r,t);
+   if(a<0||r<0||a>w||r>w){const dx=a>w/2?-w*z:w*z;p.moveTo(a+dx,b);p.lineTo(r+dx,t)}
+  }
+  if(!reference&&sim)add(sim+2);
+  if(key&&(reference||$('overlay').checked))add(key);
+ }
+ ctx.lineCap='round';
+ for(const k of [3,4,5,1,2]){
+  ctx.strokeStyle=['','#008671','#9d57ad','#1c5076','#ce8116','#c63524'][k];
+  ctx.lineWidth=k<3?(reference?3.6:2.3):($('overlay').checked?5:2.9);
+  ctx.stroke(paths[k]);
+ }
+}
+function maps(){
+ lat=clamp(lat,-90+90/z,90-90/z);lon=fix(lon);
+ $('coord').textContent='Centre  '+Math.abs(lat).toFixed(1)+'°'+(lat<0?'S':'N')+'   '+Math.abs(lon).toFixed(1)+'°'+(lon<0?'W':'E');
+ $('zoom').textContent=z.toFixed(1)+'×';project($('ref'),true);project($('sim'),false);
+}
+function chart(){
+ const X=t=>55+(250-t)*4.3,Y=v=>143-v*1.28;
+ let out='';
+ for(const v of [0,25,50,75,100])out+='<path d="M55 '+Y(v)+'H1130" stroke="#d6dddd"/><text x="49" y="'+(Y(v)+5)+'" text-anchor="end">'+v+'%</text>';
+ for(let t=250;t>=0;t-=50)out+='<text x="'+X(t)+'" y="171" text-anchor="middle">'+t+'</text>';
+ out+='<path d="M'+X(age)+' 5V150" stroke="#888" stroke-dasharray="5 4"/>';
+ for(const k of ['ref','sim']){
+  const color=k==='ref'?'#008671':'#1c5076',v=t=>Y(d.stats[mode()+t][k+'_within100']);
+  out+='<polyline stroke="'+color+'" stroke-width="3" fill="none" points="'+frames.map(f=>X(f.age)+','+v(f.age)).join(' ')+'"/><circle cx="'+X(age)+'" cy="'+v(age)+'" r="5" fill="'+color+'"/>';
+ }
+ $('chart').innerHTML=out;
+}
+function render(t){
+ frames=d.frames.filter(f=>!f.extra||mode()==='physical');
+ const f=frames.reduce((b,r)=>Math.abs(r.age-t)<Math.abs(b.age-t)?r:b);
+ age=f.age;lines=new Int16Array(Uint8Array.from(atob(f.edges),x=>x.charCodeAt(0)).buffer);
+ const q=d.stats[mode()+age];
+ $('age').textContent=age?age+' Ma':'Today';$('slide').value=250-age;
+ $('prev').disabled=age===250;$('next').disabled=age===0;
+ $('name').textContent=$('mode').selectedOptions[0].text+' · simulated contacts';
+ $('recall').textContent=pct(q.ref_within100)+' close to a simulated contact';
+ $('precision').textContent=pct(q.sim_within100)+' close to the reference';
+ $('note').textContent=(f.extra?'Checkpoint replay. ':'')+'Globally, '+pct(100-q.sim_within250)+' of simulated contact length lies more than 250 km from the reconstructed partition. The simulation traces '+(q.sim_km/q.ref_km).toFixed(2)+'× as much grid boundary as the reference. The 95th percentile distance from simulated to reference contacts is '+km(q.sim_p95)+'.';
+ maps();chart();
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function select(t){stop();render(t)}
+function step(i){render(frames[clamp(frames.findIndex(f=>f.age===age)+i,0,frames.length-1)].age)}
+$('mode').onchange=()=>select(age);$('overlay').onchange=maps;
+$('slide').oninput=e=>select(250-e.target.value);
+$('slide').onwheel=e=>{e.preventDefault();stop();step(Math.sign(e.deltaY))};
+$('slide').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();stop();step(e.key==='ArrowLeft'?-1:1)}};
+$('prev').onclick=()=>{stop();step(-1)};$('next').onclick=()=>{stop();step(1)};
+$('chart').onclick=e=>{const r=$('chart').getBoundingClientRect();select(250-((e.clientX-r.left)*1160/r.width-55)/4.3)};
+$('play').onclick=()=>{if(timer)return stop();if(!age)render(250);$('play').textContent='Pause';timer=setInterval(()=>{step(1);if(!age)stop()},950)};
+function zoom(k){z=clamp(z*k,1,16);maps()}
+$('plus').onclick=()=>zoom(1.5);$('minus').onclick=()=>zoom(1/1.5);
+for(const id of ['ref','sim']){
+ const c=$(id);let drag;
+ c.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2)};
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,lon,lat]};
+ c.onpointermove=e=>{if(!drag)return;const k=360/(z*c.clientWidth);lon=drag[2]-(e.clientX-drag[0])*k;lat=drag[3]+(e.clientY-drag[1])*k;maps()};
+ c.onlostpointercapture=()=>drag=null;
+}
+$('world').onclick=()=>{z=1;lon=lat=0;maps()};
+$('south').onclick=()=>{$('mode').value='physical';z=2.88;lon=67;lat=-48;select(199)};
+$('pac').onclick=()=>{lon=-175;lat=17;z=4.3;select(0)};
+$('andes').onclick=()=>{lon=-72;lat=-18;z=3;select(0)};
+render(0);
+</script></html>
