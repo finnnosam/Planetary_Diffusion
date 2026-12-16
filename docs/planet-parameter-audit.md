@@ -486,3 +486,5 @@ distance references. No fitted rotation or change to solver settings.
 [Pass 219](planet-layer/journal/281_2026-12-15_pass-219.md) uses Cao's original time intervals and land-over-shallow-marine drawing order. Also checks ICS2016 dates and overlap exclusion. No simulation input, fitted alignment or sea-level parameter changed.
 
 [Pass 220](planet-layer/journal/282_2026-12-15_pass-220.md) checks the final PANALESIS elevations at zero, with 25 m sensitivity on both sides. The published Airy correction is used only for diagnosing the repeated values. No simulation setting changed.
+
+[Pass 221](planet-layer/journal/283_2026-12-15_pass-221.md) uses a 5 km motion mismatch per 1 Myr step for event detection, with 10 and 20 km checks. Half a cell sets the experimental switch and persistence margins. No default parameter changed.

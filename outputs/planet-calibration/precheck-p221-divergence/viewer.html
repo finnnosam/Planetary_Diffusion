@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where the paths separate · Prescribed Earth</title>
+<style>
+body{background:#0b1823;color:#e6eff4;max-width:1100px;margin:24px auto;padding:0 18px;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1{font-size:26px;margin:6px 0}p,small{color:#b4c8d6}p{margin:6px 0 12px}a{color:#80d8e7}
+nav,.line{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}select,button{color:inherit;background:#1a3346;border:1px solid #476178;border-radius:5px;padding:7px;font:inherit;cursor:pointer}
+button:hover{background:#27556e}input{flex:1;min-width:90px;accent-color:#ffcb7a}
+canvas{width:100%;background:#102535;border-radius:8px;display:block;cursor:crosshair}output{color:#ffcb7a;font-size:19px;min-width:140px}
+article{padding:12px 16px;border:1px solid #28455b;border-radius:8px;margin:14px 0}b{font-weight:600}#key{justify-content:space-between;font-weight:600}
+</style>
+<small>PRESCRIBED EARTH &nbsp; / &nbsp; PASS 221 &nbsp; / &nbsp; 491 SITES</small>
+<h1>Where the paths separate</h1>
+<p>Each line measures separation from Müller at the same modern site. Read from today toward 150 Ma to follow ancestry backward. The simulation ran in the opposite direction.</p>
+<nav><select id="site" aria-label="Modern site"></select><button id="korea">Korea</button><button id="tibet">Tibet</button><button id="first">First mismatch</button><button id="cross">Cross 250 km</button><button id="last">150 Ma</button></nav>
+<div class="line" id="key"></div>
+<canvas id="chart" width="1600" height="520"></canvas>
+<div class="line">Today<input type="range" min="0" max="149" id="time" aria-label="Million year interval">150 Ma <output id="age"></output></div>
+<article><b id="event"></b><p id="status"></p><div id="note"></div></article>
+<p>Click or scroll the chart to inspect a one-million-year step. The labels above it show distances at the older endpoint. The shaded interval is the 40 Ma replay. Older tracks follow the material inherited at that checkpoint.</p>
+<p>The two trials let published network velocities influence plate assignment. Persistence also favours retaining a compatible carrier. A broken line means that the single-source trace stopped. Overlapping lines can hide one another. The neighbour is the nearest modern comparison site within 250 km of Müller at 150 Ma.</p>
+<p>First mismatch marks the first step where applying the control carrier’s rotation to the younger reference position misses its older position by more than 5 km. This isolates the step from accumulated error. The target is the driver’s requested plate at the simulated departure cell. An ID for a deforming network identifies the network as a whole.</p>
+<p><a href="sites.csv">Site diagnoses</a> · <a href="steps.csv.gz">All steps</a> · <a href="outcomes.csv">Trial outcomes</a> · <a href="guard-summary.csv">Velocity trial</a> · <a href="persist-summary.csv">Persistence trial</a> · <a href="three-way.csv">Same sites in all runs</a> · <a href="totals.csv">Full samples</a></p>
+<script>
+const sites=/*SITES*/;
+const $=k=>document.getElementById(k), menu=$('site'), time=$('time'), canvas=$('chart'), ctx=canvas.getContext('2d');
+const colors=['#ff906d','#61c9ff','#80dfa2','#c1aecf'],fmt=x=>x==null?'unavailable':x.toLocaleString('en',{maximumFractionDigits:1})+' km';
+sites.forEach(s=>menu.add(new Option('#'+s.id+'   ·   '+Math.abs(s.x)+(s.x<0?'°W':'°E')+'   '+Math.abs(s.y)+(s.y<0?'°S':'°N'),s.id)));
+function draw(){
+ const s=sites[menu.selectedIndex],i=+time.value,t=i+1;
+ const limit=Math.ceil(Math.max(300,...s.curves.flat())/200)*200;
+ const x=j=>112+1450*j/150,y=v=>460-425*v/limit;
+ ctx.clearRect(0,0,1600,520);ctx.fillStyle='#173746';ctx.fillRect(x(0),25,x(40)-112,435);
+ ctx.font='21px system-ui';ctx.fillStyle='#b4c8d6';
+ function line(a,b,c,d,color,width=1){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()}
+ for(let j=0;j<=4;j++){const v=limit*j/4;line(112,y(v),1562,y(v),'#385061');ctx.fillText(v,15,y(v)+6)}
+ for(let j=0;j<=150;j+=10)ctx.fillText(j,x(j)-11,497);
+ ctx.setLineDash([7,6]);line(112,y(250),1562,y(250),'#e4c46a');ctx.setLineDash([]);
+ for(const k of [3,0,1,2]){
+  const v=s.curves[k];
+  for(let j=1;j<=150&&v[j]!=null;j++)line(x(j-1),y(v[j-1]),x(j),y(v[j]),colors[k],k===3?2:4);
+ }
+ line(x(t),25,x(t),460,'#f9d295',2);
+ $('age').textContent=i+' → '+t+' Ma';
+ $('key').innerHTML=['Control','Velocity','Persistence','Neighbour #'+s.neighbour].map((n,k)=>'<span style="color:'+colors[k]+'">'+n+'  '+fmt(s.curves[k][t])+'</span>').join('');
+ $('event').textContent='Control · '+fmt(s.curves[0][i])+' → '+fmt(s.curves[0][t])+'   |   Motion mismatch '+fmt(s.err[i])+'   |   Transfer shift '+fmt(s.jump[i]);
+ $('status').textContent='Carrier '+s.host[i]+'   ·   Target '+s.target[i]+'   ·   Müller '+['missing','rigid plate','rigid block inside network','deforming network'][s.kind[i]]+' '+s.pid[i]+(s.net[i]==null?'':'   ·   Local velocity error '+fmt(s.net[i])+'/Myr')+(s.hidden[i]?'   ·   Buried at younger endpoint':'');
+ $('note').textContent='First mismatch '+s.hit+'–'+(s.hit+1)+' Ma. First over 250 km at '+s.cross+' Ma. '+s.stops.map((reason,k)=>reason==='complete'?'':['Velocity','Persistence'][k]+' stops at '+s.curves[k+1].indexOf(null)+' Ma ('+reason+').').join(' ');
+}
+function jump(i){time.value=Math.max(0,Math.min(149,i));draw()}
+function first(){jump(sites[menu.selectedIndex].hit)}
+menu.onchange=first;time.oninput=draw;$('first').onclick=first;$('cross').onclick=()=>jump(sites[menu.selectedIndex].cross-1);$('last').onclick=()=>jump(149);
+$('korea').onclick=()=>{menu.value='8802';first()};$('tibet').onclick=()=>{menu.value='8924';first()};
+canvas.onclick=e=>jump(Math.round((1600*e.offsetX/canvas.clientWidth-112)*150/1450)-1);
+canvas.addEventListener('wheel',e=>{if(!e.ctrlKey&&e.deltaY){e.preventDefault();jump(+time.value+Math.sign(e.deltaY))}},{passive:false});
+first();
+</script></html>

@@ -291,3 +291,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [280_2026-12-15_pass-218.md](280_2026-12-15_pass-218.md) | Pass 218 (15 Dec). Paired the plotted positions with their own distance measurements and separated Müller motion from PALEOMAP relief. |
 | [281_2026-12-15_pass-219.md](281_2026-12-15_pass-219.md) | Pass 219 (15 Dec). Checked Matthews paths and Cao shoreline intervals against PALEOMAP and prescribed Earth. Measured bias from excluded positions. |
 | [282_2026-12-15_pass-220.md](282_2026-12-15_pass-220.md) | Pass 220 (15 Dec). Checked 69 PANALESIS maps, synthetic elevation bands, sea summaries and present-day agreement with NOAA. |
+| [283_2026-12-15_pass-221.md](283_2026-12-15_pass-221.md) | Pass 221 (15 Dec). Traced 491 outliers through 150 stages and tested two network assignment rules from 40 Ma. |

@@ -125,3 +125,4 @@ passes it explicitly while `PARAMS` still holds the old value (see the warning i
 | 15 Dec | Use common sites on both sides of the timeline and calculate distances against the visible reference. Keep the two reconstructions separate. | [280](journal/280_2026-12-15_pass-218.md) |
 | 15 Dec | Add Cao as a second shoreline check across whole intervals. Retain the original Müller motion sample and the native atlas values. No forcing change. | [281](journal/281_2026-12-15_pass-219.md) |
 | 15 Dec | Keep PANALESIS as a broad geography comparison only. Repeated elevation classes dominate the flooding signal. | [282](journal/282_2026-12-15_pass-220.md) |
+| 15 Dec | Keep velocity-based network assignment with persistence experimental. It improves matched motion but loses 84 former outliers and creates eight new ones among previously close sites. | [283](journal/283_2026-12-15_pass-221.md) |

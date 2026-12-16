@@ -884,3 +884,5 @@ PALEOMAP for relief. `point-pairs.csv` contains distances for the displayed pair
 [Pass 219](planet-layer/journal/281_2026-12-15_pass-219.md#reproduction) uses `outputs/planet-calibration/precheck-p219-sources/` and the revised Cao 2017 archive. Open `outputs/earth-sources-219/index.html` for original or transferred site positions. See `motion.csv`, `excluded.csv`, `matched.csv` and `intervals.csv` for the coverage audit, date samples and maximum sea extent.
 
 [Pass 220](planet-layer/journal/282_2026-12-15_pass-220.md#reproduction) checks the extracted `data/PANALESIS` rasters with `outputs/planet-calibration/precheck-p220-panalesis/`. Open `outputs/earth-panalesis-220/index.html` for the repeated heights and modern lowland comparison.
+
+[Pass 221](planet-layer/journal/283_2026-12-15_pass-221.md#reproduction) uses `outputs/planet-calibration/precheck-p221-divergence/`. Open `outputs/earth-divergence-221/index.html` for the original 491 outliers, controls and 40 Ma trials. Read `three-way.csv` for matched means, `totals.csv` for coverage and `outcomes.csv` for losses.
