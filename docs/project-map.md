@@ -893,3 +893,5 @@ PALEOMAP for relief. `point-pairs.csv` contains distances for the displayed pair
 [Pass 221](planet-layer/journal/283_2026-12-15_pass-221.md#reproduction) uses `outputs/planet-calibration/precheck-p221-divergence/`. Open `outputs/earth-divergence-221/index.html` for the original 491 outliers, controls and 40 Ma trials. Read `three-way.csv` for matched means, `totals.csv` for coverage and `outcomes.csv` for losses.
 
 [Pass 222](planet-layer/journal/284_2026-12-15_pass-222.md#reproduction) uses `outputs/planet-calibration/precheck-p222-carriers/`. Open `outputs/earth-carriers-222/index.html` to inspect the 40 and 85 Ma replays. Use `stops.csv` for lost histories, `window.csv` for transfer failures, `motion.csv` for matched coverage and `lowlands.csv` for modern flooding.
+
+[Pass 224](planet-layer/journal/286_2026-12-15_pass-224.md#checks-and-reproduction) uses `outputs/planet-calibration/precheck-p224-lowering/`. Open `outputs/earth-lowering-224/index.html` for the lowland height timeline. See `selected.csv`, `sources.csv`, `controls.csv` and `examples.csv` for events, contributing loads, surface solves and local jumps.

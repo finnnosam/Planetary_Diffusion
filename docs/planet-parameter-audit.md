@@ -492,3 +492,5 @@ distance references. No fitted rotation or change to solver settings.
 [Pass 222](planet-layer/journal/284_2026-12-15_pass-222.md) retains the half-cell switch and persistence margins from pass 221 for the 85 Ma replay. The 250 and 1,000 km thresholds classify results only. No default parameter changed.
 
 [Pass 223](planet-layer/journal/285_2026-12-15_pass-223.md) adopts `--network-rule persist` for prescribed Earth only. It uses half the local square root of cell area per one-Myr step as a numerical resolution margin. Retain `--network-rule nearest` for comparison. This changes the reconstruction driver only. Earth Start, water and solver parameters are unchanged.
+
+[Pass 224](planet-layer/journal/286_2026-12-15_pass-224.md) uses a diagnostic 50 m drop over five Myr with a falling majority, sensitivity at 25 and 100 m and a 25 m reversal threshold. No simulation parameters changed. The continuous water calculation was a frozen surface control.

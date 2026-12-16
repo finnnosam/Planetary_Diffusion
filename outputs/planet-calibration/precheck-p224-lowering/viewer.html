@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lowland subsidence · Prescribed Earth</title>
+<style>
+body{margin:24px auto;max-width:1050px;padding:0 16px;background:#0c1c28;color:#e3edf4;font:16px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1{font-size:28px;margin:5px 0}p{margin:8px 0 14px}small,p,footer{color:#bad0d9}
+nav,header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+button,select{background:#19384b;border:1px solid #406174;color:inherit;padding:7px 12px;font:inherit;border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{background:#276059;border-color:#79decd}button:disabled{opacity:.5;cursor:default}
+svg{width:100%;background:#122b3b;display:block;border-radius:6px;cursor:crosshair}input{flex:1;accent-color:#ffca72}
+article{padding:10px 14px;border-left:3px solid #65cabb;background:#153344}a{color:#8ae8dc}strong{color:#fff}
+#values{display:flex;gap:18px;flex-wrap:wrap;font-weight:600}#age{min-width:66px;color:#ffca72}
+</style>
+<small>PRESCRIBED EARTH　/　85 Ma TO TODAY　/　PASS 224</small>
+<h1>When did the lowlands sink?</h1>
+<p>Mean height in metres on the model’s fixed datum. A falling ground line means the land itself moved down. The blue line tracks sea level. Scroll over the plot or drag the slider.</p>
+<nav><select aria-label="Lowlands" id="region"></select><button id="recent">Youngest large 5 Myr drop</button><button id="whole">Full descent</button><button id="all">All 85 Myr</button></nav>
+<article id="summary"></article>
+<header id="values"></header>
+<svg id="plot" viewBox="0 0 1050 310" role="img" aria-label="Ground and sea height histories in metres"></svg>
+<nav>85 Ma<input aria-label="Geological age" id="slide" type="range" min="0" max="85" value="85">Today<strong id="age"></strong></nav>
+<p id="sample"></p>
+<p id="story"></p>
+<footer>Shading marks the selected interval. A large drop means at least 50 m in the area-weighted mean with more than half the area falling. The controls recompute the same terrain with continuous water loading or with the slab elevation contribution removed. Their lines show ground height only. Erosion and plate histories stay fixed. Flooding uses the original water inventory and tracked native sites.</footer>
+<p><a href="history.csv">1 Myr steps</a> · <a href="windows.csv">All windows</a> · <a href="selected.csv">Events</a> · <a href="sources.csv">Slab contributions</a> · <a href="controls.csv">Controls</a> · <a href="examples.csv">Site changes</a></p>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id), chart=$('plot'), slide=$('slide');
+const keys=['ground','sea','continuous','clean'], names=['Ground','Sea','Continuous loading','Without slab relief'], colors=['#ffca72','#75c5ff','#81e1bb','#d6b3ff'];
+const story=['Australia moves north into a broad depression associated with deep slabs near Indonesia and New Guinea. The decline continues today.','The Amazon moves west over deep slabs. Changing loads beneath the Peruvian sector also lower the surface. The mean begins to recover near 9 Ma.','The Paraná lowlands approach the central Andean slab depression. The water response grows as more of the basin floods. The mean rises after 11 Ma.','The European Plain has no comparable 50 m descent in the replay.'];
+data.forEach((d,i)=>$('region').add(new Option(d.name,i)));
+let mode=1;
+const coord=t=>66+(85-t)*11.25;
+function show(){
+ const n=+$('region').value,d=data[n],t=85-(+slide.value),event=d.intervals[mode];
+ $('age').textContent=t+' Ma';
+ $('recent').disabled=$('whole').disabled=!d.intervals.length;
+ ['whole','recent','all'].forEach((id,i)=>$(id).setAttribute('aria-pressed',i===mode));
+ const [o,y,p]=event||[85,0,0];
+ const drop=k=>Math.round(d[k][o]-d[k][y]);
+ $('summary').innerHTML=event?'<strong>'+o+' → '+y+' Ma　·　'+drop('ground')+' m ground fall</strong>　'+p+'% of area fell. Sea fell '+drop('sea')+' m. Continuous loading gives a '+drop('continuous')+' m ground fall.':d.name+' · '+d.count+' tracked sites over 85 million years';
+ $('values').innerHTML=keys.map((k,i)=>'<span style="color:'+colors[i]+'">'+names[i]+'　'+Math.round(d[k][t])+' m</span>').join('');
+ const vals=keys.flatMap(k=>d[k]),lo=Math.floor(Math.min(...vals)/200)*200,hi=Math.ceil(Math.max(...vals)/200)*200,Y=z=>265-235*(z-lo)/(hi-lo);
+ let s=event?'<rect x="'+coord(o)+'" y="18" width="'+(coord(y)-coord(o))+'" height="250" fill="#28515b"/>':'';
+ for(let v=lo;v<=hi;v+=200)s+='<path d="M60 '+Y(v)+' H1027" stroke="#39596b"/><text x="7" y="'+(Y(v)+6)+'" fill="#c7dae6">'+v+'</text>';
+ for(let u=0;u<=80;u+=10)s+='<text x="'+(coord(u)-10)+'" y="295" fill="#c7dae6">'+u+'</text>';
+ keys.forEach((k,i)=>s+='<polyline fill="none" stroke="'+colors[i]+'" stroke-width="'+(i?2.4:4)+'" points="'+d[k].map((z,u)=>coord(u)+','+Y(z)).join(' ')+'"/>');
+ chart.innerHTML=s+'<path d="M'+coord(t)+' 12 V270" stroke="#fff"/><circle cx="'+coord(t)+'" cy="'+Y(d.ground[t])+'" r="5" fill="#ffca72"/>';
+ $('sample').textContent=t+' Ma · Mean height relative to sea '+Math.round(d.ground[t]-d.sea[t])+' m · '+d.flood[t].toFixed(1)+'% at or below sea · '+d.count+' tracked sites';
+ let detail=story[n];
+ if(d.example){const [id,a,dh,alt]=d.example;detail+=' At site '+id+' from '+(a+1)+' to '+a+' Ma, ground height changed by '+dh+' m. Carrying the site’s own prior wet flag for that step gives '+(alt>0?'+':'')+alt+' m.'}
+ $('story').textContent=detail;
+}
+function choose(i){const d=data[+$('region').value];mode=d.intervals.length?i:2;slide.value=85-(d.intervals[mode]?.[1]||0);show()}
+$('region').onchange=()=>choose(1);$('recent').onclick=()=>choose(1);$('whole').onclick=()=>choose(0);$('all').onclick=()=>choose(2);
+slide.oninput=show;
+chart.onclick=e=>{slide.value=Math.round((e.offsetX*1050/chart.clientWidth-66)/11.25);show()};
+chart.addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();slide.value=+slide.value+Math.sign(e.deltaY);show()},{passive:false});
+choose(1);
+</script></html>
