@@ -484,3 +484,5 @@ selects a donor or changes the simulation.
 distance references. No fitted rotation or change to solver settings.
 
 [Pass 219](planet-layer/journal/281_2026-12-15_pass-219.md) uses Cao's original time intervals and land-over-shallow-marine drawing order. Also checks ICS2016 dates and overlap exclusion. No simulation input, fitted alignment or sea-level parameter changed.
+
+[Pass 220](planet-layer/journal/282_2026-12-15_pass-220.md) checks the final PANALESIS elevations at zero, with 25 m sensitivity on both sides. The published Airy correction is used only for diagnosing the repeated values. No simulation setting changed.

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PANALESIS · Are the lowlands reliable?</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#0a1824;color:#eef4f2;font:15px/1.48 system-ui,sans-serif;max-width:1360px;padding:18px 26px 40px;font-variant-numeric:tabular-nums}
+h1,h2,p{margin:5px 0 9px}h1{font-size:25px}h2{font-size:19px;margin-top:18px}
+p,small{color:#b5c9d4}small{letter-spacing:.7px}
+nav,.key{display:flex;gap:12px;align-items:center;margin:12px 0}
+input{flex:1;min-width:64px;accent-color:#ffb536}
+button{background:#213c50;color:inherit;border:1px solid #416479;border-radius:4px;padding:6px 12px;cursor:pointer}
+output,strong{color:#ffbf5e}output{font-size:21px;font-weight:600;width:85px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:14px}section.three{grid-template-columns:repeat(3,1fr)}
+figure{margin:0;background:#163042;border-radius:7px;overflow:hidden}
+figcaption{padding:7px 12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px}
+img{display:block;width:100%;aspect-ratio:2/1;image-rendering:pixelated}
+.key{font-size:13px;flex-wrap:wrap}i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px}
+a{color:#82d3df}hr{border:0;border-bottom:1px solid #2d4a59;margin:17px 0}
+@media(max-width:740px){section,section.three{grid-template-columns:1fr}body{padding:12px}nav{gap:6px}}
+</style>
+<small>PRESCRIBED EARTH &nbsp; / &nbsp; DATA QUALITY &nbsp; / &nbsp; PASS 220</small>
+<h1>PANALESIS assigns one height to vast areas</h1>
+<p>Explore all 26 available v0 dates in the run. Scroll over either map or use the arrows. Each step selects a published map, with no interpolation between dates.</p>
+<nav><button id="back" aria-label="Older">◀</button>250<input id="time" aria-label="Map date" type="range" min="0" max="25" value="15">0<button id="next" aria-label="Younger">▶</button><output id="date"></output></nav>
+<section id="maps">
+<figure><figcaption>Elevation relative to sea level <span id="dry"></span></figcaption><img id="relief" alt="PANALESIS surface"></figure>
+<figure><figcaption>Repeated height <strong id="height"></strong></figcaption><img id="peak" alt="Fraction of the cell at the highlighted elevation"></figure>
+</section>
+<div class="key"><span><i style="background:#377e9f"></i>Below sea level</span><span><i style="background:#73c985"></i>0–200 m</span><span><i style="background:#d5c985"></i>Higher land</span><span><i style="background:#ffb536"></i>Right map · brighter gold means more of the cell has exactly the same height</span></div>
+<p id="extent"></p>
+<hr>
+<h2>Modern check against NOAA</h2>
+<p>All three maps use the same 1° grid and elevation colours. The percentages show how much of NOAA’s modern lowland area each map also places above sea level and at or below 200 m.</p>
+<section class="three">
+<figure><figcaption>NOAA ETOPO 2022 <span>Reference</span></figcaption><img id="ref" alt="NOAA surface"></figure>
+<figure><figcaption>PALEOMAP <span>77.7%</span></figcaption><img id="atlas" alt="Scotese and Wright"></figure>
+<figure><figcaption>PANALESIS <strong>15.0%</strong></figcaption><img id="pan" alt="Modern PANALESIS"></figure>
+</section>
+<p>At 0 Ma the Amazon’s dry footprint closely matches NOAA, yet 98% of its lowland area is above 200 m in PANALESIS. Matching the coastline can conceal a poor elevation estimate.</p>
+<details><summary>Method, sources and numerical checks</summary>
+<p>The repeated value is the most frequent exact elevation in the most populated one-metre band between −100 and 300 m. Areas use the original equal-area pixels. Maps show area averages or fractional coverage on a 1° grid. A repeated height need not refer to the same piece of land at different dates. Elevation thresholds here ignore marine connectivity. The modern table also reports the connected-water reading.</p>
+<p>Derived from <a href="https://zenodo.org/records/15396265">Franziskakis et al. 2025, PANALESIS</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model">NOAA ETOPO 2022</a> and <a href="https://www.earthbyte.org/paleodem-resource-scotese-and-wright-2018/">Scotese &amp; Wright 2018</a>.</p>
+<p><a href="modern.csv">Modern regional results</a> · <a href="levels.csv">Repeated heights</a> · <a href="inventory.csv">All 69 maps</a> · <a href="versions.csv">Coordinate differences between releases</a></p>
+</details>
+<script>
+const data=/*DATA*/;
+const el=k=>document.getElementById(k), slider=el('time');
+['ref','atlas','pan'].forEach((id,i)=>el(id).src=data.modern[i]);
+function render(){
+ const f=data.frames[25-slider.value];
+ el('date').textContent=f.t+' Ma';
+ el('dry').textContent=f.dry.toFixed(1)+' million km² dry';
+ el('height').textContent=f.level.toFixed(2)+' m  ·  '+f.area.toFixed(2)+' million km²';
+ el('relief').src=f.z;el('peak').src=f.peak;
+ el('extent').textContent='Within 25 m of sea level, '+f.below.toFixed(1)+' million km² lies at or below it and '+f.above.toFixed(1)+' million km² lies above it.'+(f.t===113?' The release lacks a sea-level summary for this date.':'');
+}
+function step(d){slider.value=Math.min(25,Math.max(0,Number(slider.value)+d));render()}
+slider.oninput=render;
+el('back').onclick=()=>step(-1);el('next').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}});
+el('maps').addEventListener('wheel',e=>{if(!e.ctrlKey&&e.deltaY){e.preventDefault();step(Math.sign(e.deltaY))}},{passive:false});
+render();
+</script></html>
