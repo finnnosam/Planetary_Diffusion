@@ -2,6 +2,8 @@
 
 ## Following the land through time
 
+[Pass 225](journal/287_2026-12-15_pass-225.md) and the [Earth comparison](../../outputs/earth-observed-225/index.html) place the simulated losses alongside shelf subsidence in northern Australia, the western Amazon wetlands and the Laguna Paiva sea in Argentina. Large depth errors predate these events. Check the ground history as well as the timing of marine deposition.
+
 [Pass 224](journal/286_2026-12-15_pass-224.md) and the [height timeline](../../outputs/earth-lowering-224/index.html) identify the youngest five-Myr losses of at least 50 m. Australia 8–3 Ma, Amazon 25–20 Ma and Paraná 24–19 Ma all fall while sea level also falls. The moving lowlands cross deep slab depressions, with extra loading from the wet flag. [Next checks](follow-up-224.md).
 
 [Pass 223](journal/285_2026-12-15_pass-223.md) makes velocity-based assignment with persistence the default for new prescribed runs. Older checkpoints retain the nearest rigid plate rule. Keep the [transfer and rigid-block investigations](follow-up-222.md) open.

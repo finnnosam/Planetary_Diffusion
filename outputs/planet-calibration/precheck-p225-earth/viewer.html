@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lowland histories · Earth and prescribed Earth</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f5f1;color:#1d3437;font:15px system-ui;margin:0}
+main{max-width:1140px;margin:3vh auto;padding:0 18px}header,.bar,.key{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header{justify-content:space-between}h1{font:normal 34px Georgia;margin:6px 0}h2{font:normal 24px Georgia;margin:0}
+p{line-height:1.5;margin:7px 0 14px}strong{color:#165b64}a{color:#126676}
+.bar{padding:12px 0;border-block:1px solid #bccac7;margin-bottom:16px}input{flex:1;min-width:120px;accent-color:#087478}
+button,select{padding:7px 10px;font:inherit;background:white;border:1px solid #9aaead;border-radius:5px;color:inherit;cursor:pointer}
+output{font-size:22px;font-weight:bold;min-width:72px;text-align:center}.key{font-size:13px;margin:14px 0}
+i{width:12px;height:12px;display:inline-block;margin-right:5px;border-radius:2px}
+#rows{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}section{background:white;padding:15px;border:1px solid #d9e2de;border-radius:9px}
+section small{display:block;color:#466367;margin:4px 0 14px}svg{display:block;width:100%;overflow:visible}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;font-size:14px}
+b{display:block;font-size:23px}article{background:#f2f7f5;padding:9px 1px;border-radius:6px}
+article svg{margin:8px 0}section p{font-size:14px;margin-bottom:0}.focus{border-color:#158686;box-shadow:inset 0 3px #158686}
+footer{font-size:14px;line-height:1.6;margin-top:16px} @media(max-width:850px){#rows{grid-template-columns:1fr}section{max-width:530px;margin:auto}}
+</style><main>
+<header><h1>When the lowlands sank</h1><select aria-label="Flood definition" id="mode"><option value="1">Marine flooding</option><option value="0">Raw at or below sea level</option></select></header>
+<p>Each square follows the same modern lowland through time. Its position here stays fixed for comparison. Grey shows today's other land. The two histories use their own reconstructed or simulated positions and sea levels.</p>
+<div class="bar"><button id="older">← Older</button><input id="time" type="range" aria-label="Date from 45 Ma to present" min="0" max="9" value="5"><button id="younger">Younger →</button><output id="age"></output>
+<button id="sa">20 Ma · South America</button><button id="au">5 Ma · Australia</button></div>
+<div class="key" id="legend"></div><div id="rows"></div>
+<footer><strong>Reading the charts</strong> &nbsp; Flooded share of modern lowland area from 45 Ma to today. The shaded strip marks the model's five-million-year descent. Earth maps are estimates at five-million-year spacing. Lines only connect samples. Hover over a square for site heights relative to sea level. Freshwater wetlands can sit above sea level.<br>
+<a href="maps.csv">Map values</a> · <a href="pairs.csv">Changes</a> · <a href="intervals.csv">Cao interval checks</a> · <a href="events.csv">Global sea estimates</a> · <a href="../earth-lowering-224/index.html">Simulated ground history</a> · <a href="../../docs/planet-layer/journal/287_2026-12-15_pass-225.md">Sources and interpretation</a></footer></main>
+<script>
+const D=__DATA__, el=id=>document.getElementById(id), slider=el('time')
+const colors=['#183f79','#368bbb','#85cdd9','#f4c969','#c38243','#874621']
+el('legend').innerHTML='Height relative to sea (m) '+['≤ −500','to −200','to 0','to +100','to +200','above +200','other modern land'].map((v,i)=>'<span><i style="background:'+(colors[i]||'#d6dfda')+'"></i>'+v+'</span>').join('')
+const notes=['Northern shelves subsided. The Lake Eyre record includes lakes and rivers. The broad simulated flooding already reaches the northern lowlands by 10 Ma.',
+'The western foreland developed wetlands around 23 Ma. In the model, all sampled lowlands east of 65° W are already under the ocean at 25 Ma.',
+'The Laguna Paiva sea reached the Chaco plain. Adjacent higher land in Argentine Mesopotamia escaped this early incursion. The simulation floods both.']
+function draw(){
+ const j=9-Number(slider.value), t=D.ages[j], z=D.z.map(v=>v[el('mode').value])
+ el('age').textContent=t+' Ma'
+ el('rows').innerHTML=[0,1,2].map(i=>{
+ const ev=D.events[3*i], points=D.points.map((p,n)=>[...p,n]).filter(p=>p[2]===i)
+ const sum=f=>points.reduce((s,p)=>s+p[3]*f(p[5]),0), avg=f=>sum(f)/sum(()=>1)
+ const pct=(v,k)=>100*avg(n=>z[v][k][n]<=0)
+ const xs=points.map(p=>p[0]), ys=points.map(p=>p[1])
+ const x0=Math.min(...xs)-2, y0=Math.max(...ys)+2, h=y0-Math.min(...ys)+5, w=Math.max(...xs)-x0+5
+ const bg=D.land.filter(([x,y])=>x>=x0&&x<x0+w&&y<=y0&&y>y0-h).map(([x,y])=>'M'+(x-x0)+' '+(y0-y)+'h1v1h-1z').join('')
+ const pair=['PALEOMAP','Prescribed'].map((name,v)=>{
+ const cells=points.map(([x,y,r,a,id,n])=>{
+ const m=z[v][j][n], c=colors[[-500,-200,0,100,200,Infinity].findIndex(edge=>m<=edge)]
+ return `<rect x="${x-x0}" y="${y0-y}" width="1" height="1" fill="${c}" stroke="white" stroke-width=".07"><title>Site ${id} · ${x}°, ${y}° · Earth ${Math.round(z[0][j][n])} m · sim ${Math.round(z[1][j][n])} m</title></rect>`
+ }).join('')
+ return `<article>${name}<b>${pct(v,j).toFixed(1)}%</b> flooded<svg style="height:185px" viewBox="-1 -1 ${w+2} ${h+2}"><path d="${bg}" fill="#d6dfda"/>${cells}</svg>Mean ${Math.round(avg(n=>z[v][j][n]))} m</article>`
+ }).join('')
+ const X=a=>310-6*a, Y=p=>116-p
+ const plot=[0,1].map(v=>`<polyline points="${D.ages.map((a,k)=>X(a)+','+Y(pct(v,k))).join(' ')}" fill="none" stroke="${v?'#b35a28':'#09677c'}" stroke-width="2.5"/><circle cx="${X(t)}" cy="${Y(pct(v,j))}" r="4" fill="${v?'#b35a28':'#09677c'}"/>`).join('')
+ return `<section class="${t<=ev.older&&t>=ev.younger?'focus':''}"><h2>${['Australia','Amazon','Paraná'][i]}</h2><small>${points.length} sites · model ground fell ${-Math.round(ev.sim_ground)} m at ${ev.older}–${ev.younger} Ma</small>
+ <div class="pair">${pair}</div><svg viewBox="0 0 324 163" font-size="11" fill="#465e5f">
+ <rect x="${X(ev.older)}" width="30" y="16" height="100" fill="#f5e6c2"/>
+ ${[0,50,100].map(p=>'<text x="33" text-anchor="end" y="'+(Y(p)+4)+'">'+p+'%</text><path d="M40 '+Y(p)+'h270" stroke="#cbd5d6"/>').join('')}
+ ${[45,35,25,15,5,0].map(a=>'<text text-anchor="middle" x="'+X(a)+'" y="132">'+a+'</text>').join('')}
+ <path d="M${X(t)} 16v100" stroke="#6b7776" stroke-dasharray="3 2"/>${plot}
+ <text x="40" y="155" fill="#09677c">━ PALEOMAP</text><text x="135" y="155" fill="#b35a28">━ Prescribed</text><text x="260" y="155">Age (Ma)</text></svg>
+ <p>${notes[i]}</p></section>`
+ }).join('')
+}
+slider.oninput=el('mode').onchange=draw
+slider.onwheel=e=>{e.preventDefault();slider.stepUp(Math.sign(e.deltaY));draw()}
+el('older').onclick=()=>{slider.stepDown();draw()};el('younger').onclick=()=>{slider.stepUp();draw()}
+el('sa').onclick=()=>{slider.value=5;draw()};el('au').onclick=()=>{slider.value=8;draw()};draw()
+</script></html>

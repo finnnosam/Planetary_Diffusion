@@ -295,3 +295,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [284_2026-12-15_pass-222.md](284_2026-12-15_pass-222.md) | Pass 222 (15 Dec). Resolved lost predecessors and new errors, checked 13 rigid blocks and extended the persistence trial to 85 Ma. |
 | [285_2026-12-15_pass-223.md](285_2026-12-15_pass-223.md) | Pass 223 (15 Dec). Integrated the prescribed network motion rule and checked against the pass 222 trial. |
 | [286_2026-12-15_pass-224.md](286_2026-12-15_pass-224.md) | Pass 224 (15 Dec). Traced recent lowland descents to deep slab relief, movement across the field and water loading. |
+| [287_2026-12-15_pass-225.md](287_2026-12-15_pass-225.md) | Pass 225 (15 Dec). Compared the latest descents with reconstructed lowlands, regional geology and two global sea curves. |
