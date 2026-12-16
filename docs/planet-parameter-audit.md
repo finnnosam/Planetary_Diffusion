@@ -496,3 +496,5 @@ distance references. No fitted rotation or change to solver settings.
 [Pass 224](planet-layer/journal/286_2026-12-15_pass-224.md) uses a diagnostic 50 m drop over five Myr with a falling majority, sensitivity at 25 and 100 m and a 25 m reversal threshold. No simulation parameters changed. The continuous water calculation was a frozen surface control.
 
 [Pass 225](planet-layer/journal/287_2026-12-15_pass-225.md) uses a 200 m depth diagnostic and geographic subsets for comparison only. The NOAA Miller and EarthByte Haq curves do not enter the simulation. No settings changed.
+
+[Pass 226](planet-layer/journal/288_2026-12-15_pass-226.md) computes signed surface displacement with two Earth sea-level scenarios, including modern zero by definition. No model settings changed.

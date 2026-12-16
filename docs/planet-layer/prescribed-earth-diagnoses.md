@@ -2,6 +2,8 @@
 
 ## Following the land through time
 
+**Lead with signed ground change in metres.** [Pass 226](journal/288_2026-12-15_pass-226.md) and the [vertical motion timeline](../../outputs/earth-vertical-226/index.html) separate Earth estimates, simulated ground, height relative to sea and the sea correction. Focus on 40–25 Ma in South America and 30–15 Ma in northern Australia. Keep shoreline crossings as a secondary measure.
+
 [Pass 225](journal/287_2026-12-15_pass-225.md) and the [Earth comparison](../../outputs/earth-observed-225/index.html) place the simulated losses alongside shelf subsidence in northern Australia, the western Amazon wetlands and the Laguna Paiva sea in Argentina. Large depth errors predate these events. Check the ground history as well as the timing of marine deposition.
 
 [Pass 224](journal/286_2026-12-15_pass-224.md) and the [height timeline](../../outputs/earth-lowering-224/index.html) identify the youngest five-Myr losses of at least 50 m. Australia 8–3 Ma, Amazon 25–20 Ma and Paraná 24–19 Ma all fall while sea level also falls. The moving lowlands cross deep slab depressions, with extra loading from the wet flag. [Next checks](follow-up-224.md).

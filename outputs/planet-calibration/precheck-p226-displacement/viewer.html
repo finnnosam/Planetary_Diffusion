@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vertical movement · Earth and prescribed Earth</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.45 system-ui;color:#1d3038;background:#f3f5f4}
+main{max-width:1120px;margin:3vh auto;padding:0 14px}h1,h2{font:normal 35px Georgia;margin:0}h2{font-size:24px}
+header,nav,.bar,.key{display:flex;align-items:center;flex-wrap:wrap;gap:12px}header{justify-content:space-between}
+p{margin:10px 0 16px}.bar{padding:12px 0;background:#e3eae8;border-radius:6px;margin:12px 0}
+.bar label{display:flex;align-items:center;flex:1;min-width:280px;padding:0 12px;gap:10px}
+input{flex:1;accent-color:#126861;min-width:85px}output{font-weight:bold;min-width:50px}
+select,button{background:white;color:inherit;border:1px solid #aab8b6;border-radius:5px;padding:6px 9px;font:inherit;cursor:pointer}
+button:hover{background:#d9e8e4}.key{font-size:14px;margin:16px 0}i{display:inline-block;height:3px;width:21px;vertical-align:middle;margin-right:6px}
+#rows{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+section{background:white;border:1px solid #d6e0dd;border-radius:10px;padding:14px;min-width:0}
+svg{display:block;width:100%;margin:10px 0}
+small{color:#52646b}table{font-size:14px;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:6px 0;border-top:1px solid #e4e9e7}th{font-weight:500;text-align:left}
+strong{color:#135952}b{font-size:29px;font-weight:600;color:#a13e16}a{color:#176b74}
+aside{font-size:14px;margin-top:16px}footer{font-size:14px;padding:10px 0}
+@media(max-width:880px){#rows{grid-template-columns:1fr}section{max-width:500px;width:100%;margin:auto}}
+</style>
+<main>
+<header><h1>How far did the land move?</h1><select id="stat" aria-label="Summary"><option value="">Area-weighted mean</option><option value="_median">Median of paired changes</option></select></header>
+<p>Changes in metres since the selected start. Negative means down. Each reconstruction follows the same modern lowland sites. The two Earth estimates use the same raw PALEOMAP heights with different global sea histories.</p>
+<nav><strong>Compare</strong><button data-window="40 10">South America · 40–10 Ma</button><button data-window="40 25">40–25 Ma</button><button data-window="30 0">Australia · 30–0 Ma</button><button data-window="25 20">25–20 Ma</button><button data-window="10 5">10–5 Ma</button></nav>
+<div class="bar"><label>Start<input type="range" id="old" min="0" max="40" step="5" value="5"><output id="start"></output></label><label>End<input type="range" id="young" min="5" max="45" step="5" value="35"><output id="end"></output></label></div>
+<div class="key" id="key"></div><div id="rows"></div>
+<aside><strong>Reading the curves</strong> &nbsp; The solid orange line follows the simulated ground on the native grid. The dashed line samples the same simulation on a 1° map for comparison with PALEOMAP. All panels share one scale. The vertical marker picks the end date. Lines connect estimates five million years apart.<p><strong>Ground change = change in height relative to sea + change in sea level.</strong> The model solves its own sea level. Earth has no single measured regional ground curve here. Miller and Haq are alternative corrections, not uncertainty bounds. The last two table rows show the reconstruction before correction and the global sea change needed to match native simulated motion.</p></aside>
+<footer><a href="movement.csv">All intervals</a> · <a href="contrasts.csv">Differences between regions</a> · <a href="../earth-lowering-224/index.html">One-Myr simulation</a> · <a href="../earth-observed-225/index.html">Shoreline maps</a> · <a href="../../docs/planet-layer/journal/288_2026-12-15_pass-226.md">Method and sources</a></footer>
+</main>
+<script>
+const rows=__ROWS__, $=id=>document.getElementById(id)
+const fmt=v=>(Math.round(v)>0?'+':'')+Math.round(v).toString().replace('-','−')+' m'
+const series=['native_ground','map_ground','Miller_ground','Haq_ground']
+const colors=['#ac4316','#ac4316','#006d74','#6951a4'], labels=['Simulated ground','Simulation at 1°','Earth with Miller','Earth with Haq']
+$('key').innerHTML=labels.map((l,i)=>'<span><i style="border-top:3px '+(i===1?'dashed':'solid')+' '+colors[i]+'"></i>'+l+'</span>').join('')
+function render(){
+ const old=45-$('old').value, young=45-$('young').value, suffix=$('stat').value
+ $('start').textContent=old+' Ma';$('end').textContent=young+' Ma'
+ const all=rows.filter(r=>r.older===old&&r.younger>=young)
+ const vals=all.flatMap(r=>series.map(k=>r[k+suffix]))
+ const top=Math.ceil(Math.max(...vals,10)/50)*50, bottom=Math.floor(Math.min(...vals,-10)/50)*50
+ const X=t=>46+250*(old-t)/(old-young), Y=v=>12+145*(top-v)/(top-bottom)
+ $('rows').innerHTML=['Australia','Amazon','Parana'].map((name,i)=>{
+ const data=all.filter(r=>r.region===name).sort((a,b)=>b.younger-a.younger), r=data.at(-1), val=k=>r[k+suffix]
+ const line=(k,q)=>'<polyline fill="none" points="'+X(old)+','+Y(0)+' '+data.map(p=>X(p.younger)+','+Y(p[k+suffix])).join(' ')+'" stroke="'+colors[q]+'" stroke-width="'+(q?2:3)+'" '+(q===1?'stroke-dasharray="5 4"':'')+'/>'+data.map(p=>'<circle cx="'+X(p.younger)+'" cy="'+Y(p[k+suffix])+'" r="3" fill="'+colors[q]+'"><title>'+labels[q]+' · '+p.younger+' Ma · '+fmt(p[k+suffix])+'</title></circle>').join('')
+ const grid=[]
+ for(let v=bottom;v<=top;v+=50)if(v===0||v===top||v===bottom||(v%100===0&&top-bottom<=600))grid.push('<path d="M46 '+Y(v)+'h250" stroke="'+(v===0?'#a0b6b8':'#e8ebeb')+'"/><text x="40" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>')
+ const table=(n,z)=>'<tr><th>'+n+'</th><td>'+fmt(z)+'</td></tr>'
+ return '<section><h2>'+['Australia','Amazon','Paraná'][i]+'</h2><small>'+r.sites+' sites · '+old+' to '+young+' Ma</small><div><b>'+fmt(val(series[0]))+'</b> simulated ground</div>'+
+ '<svg viewBox="0 0 318 184" fill="#486068" font-size="11">'+grid.join('')+'<path d="M296 12v145" stroke="#698080" stroke-dasharray="2 3"/>'+series.map(line).join('')+[old,...data.map(p=>p.younger)].map(t=>'<text x="'+X(t)+'" y="175" text-anchor="middle">'+t+'</text>').join('')+'</svg>'+
+ '<table>'+table('Earth with Miller',val(series[2]))+table('Earth with Haq',val(series[3]))+table('Simulated ground at 1°',val(series[1]))+table('Simulated sea',r.model_sea)+table('Miller sea',r.Miller_sea)+table('Haq sea',r.Haq_sea)+table('Earth height relative to sea',val('earth_relative'))+table('Sea needed for a match',val('native_ground')-val('earth_relative'))+'</table></section>'
+ }).join('')
+}
+for(const id of ['old','young']){
+ const s=$(id)
+ s.oninput=()=>{if(+$('old').value>=+$('young').value){if(id==='old')$('young').value=+s.value+5;else $('old').value=+s.value-5}render()}
+ s.onwheel=e=>{e.preventDefault();s.stepUp(Math.sign(e.deltaY));s.oninput()}
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{const [x,y]=b.dataset.window.split(' ');$('old').value=45-x;$('young').value=45-y;render()})
+$('stat').onchange=render;render()
+</script></html>
