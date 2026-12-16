@@ -1,4 +1,4 @@
-"""Convert Müller material directions to the PALEOMAP sampling frame at 250 Ma."""
+"""Convert Müller directions to PALEOMAP for the initial inversion or an independent map comparison."""
 from functools import lru_cache
 import hashlib
 
@@ -38,10 +38,7 @@ def directions(g, continental, mode):
     current, _ = reconstruction()
     path = atlas/'PALEOMAP_PlateModel.rot'
     paleo = pg.RotationModel(str(path))
-    a, b = _rotation(current, 701), _rotation(paleo, 701)
-    if a is None or b is None:
-        raise ValueError('Missing Africa rotation at 250 Ma')
-    rotation = b@a.T
+    rotation = reference_rotation(current, paleo, 250)
     xyz = g.xyz@rotation.T
     meta = dict(method=mode, africa_matrix=rotation.tolist(), rotations_sha256=_hash(path))
     if mode == 'smooth':
@@ -75,12 +72,40 @@ def rigid_fit(source, target, area):
     return u@vt
 
 
-def _rotation(model, k):
+def _rotation(model, k, age=250):
     import pygplates as pg
-    r = model.get_rotation(250., k, use_identity_for_missing_plate_ids=False)
+    r = model.get_rotation(float(age), k, use_identity_for_missing_plate_ids=False)
     if r is None:
         return None
     return np.column_stack([(r*pg.PointOnSphere(*x)).to_xyz() for x in np.eye(3)])
+
+
+def reference_rotation(muller, paleomap, age):
+    """Map a Müller direction into the atlas at the same age, using the common Africa plate."""
+    a, b = _rotation(muller, 701, age), _rotation(paleomap, 701, age)
+    if a is None or b is None:
+        raise ValueError(f'Missing Africa rotation at {age} Ma')
+    return b@a.T
+
+
+def comparison_maps(ages, relief):
+    """Register atlas relief without reference to simulation data. Preserve native measurements."""
+    import pygplates as pg
+    from scripts.historical_start import reconstruction
+    from scripts.earth_relief import sample
+
+    model, _ = reconstruction()
+    paleo = pg.RotationModel(str(atlas_path('africa')/'PALEOMAP_PlateModel.rot'))
+    lat, lon = np.radians(np.meshgrid(np.arange(89.5, -90., -1), np.arange(-179.5, 180.), indexing='ij'))
+    pts = np.stack((np.cos(lat)*np.cos(lon), np.cos(lat)*np.sin(lon), np.sin(lat)), -1).reshape(-1, 3)
+    for t, z in zip(ages, relief, strict=True):
+        if z.shape != (180, 360) or not np.isfinite(z).all():
+            raise ValueError('Expected a finite one-degree Earth atlas')
+        r = reference_rotation(model, paleo, t)
+        angle = np.degrees(np.arccos(np.clip((np.trace(r)-1)/2, -1, 1)))
+        if t == 0:
+            np.testing.assert_allclose(r, np.eye(3), atol=1.e-10)
+        yield (sample(z, pts@r.T).reshape(z.shape) if t else z.copy()), float(angle)
 
 
 def matched(g, continental, atlas):

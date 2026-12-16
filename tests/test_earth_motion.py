@@ -157,13 +157,17 @@ def test_retirement_follows_remaining_area_and_retries_vacancies():
     np.testing.assert_array_equal(b.mask, patch)
 
 
-def test_remnant_rotation_and_restart(tmp_path, monkeypatch):
+@pytest.mark.parametrize('domains', [False, True])
+def test_remnant_rotation_and_restart(tmp_path, monkeypatch, domains):
     from scripts import earth_forced as driver
     from scripts.plate_origins import FIELDS
 
     sim = fixture()
     sim.run(10)
     sim.separate_grids = sim.follow_material = True
+    if domains:
+        sim.advect_domains = True
+        sim.parent_frame = 'retain'
     a, retiring = sim.plates
     q = retiring.Q.copy()
     (tmp_path/'initial.json').write_text('{}')
@@ -183,12 +187,20 @@ def test_remnant_rotation_and_restart(tmp_path, monkeypatch):
     monkeypatch.setattr(driver, 'restored', lambda *args: (fixture(), {}))
     other, lookup = driver.resume(tmp_path, 239)
     assert other.separate_grids and other.follow_material and other.remnants == sim.remnants
+    if domains:
+        assert other.advect_domains and stats['advect_domains']
+        np.testing.assert_array_equal(other.material_owner, sim.material_owner)
+        assert (other.owner == a.id).all() and not other.trench.any()
+    else:
+        assert 'material_plate_id' not in other.state()
     # The original reconstructed ID returns while its successor retires.
     hosts, stats = drive(sim, hosts, tmp_path, 239)
     replay, repeated = drive(other, lookup, tmp_path, 239)
     assert stats == repeated and stats['retired'] == [[11, 44]]
     assert hosts[44].id == replay[44].id == a.id and sim.remnants == other.remnants
     x, y = sim.state(), other.state()
+    if domains:
+        np.testing.assert_array_equal(x['material_plate_id'], y['material_plate_id'])
     for key in FIELDS:
         np.testing.assert_array_equal(x[key], y[key])
 

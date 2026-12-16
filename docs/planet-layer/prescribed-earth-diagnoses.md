@@ -1,5 +1,14 @@
 # Prescribed Earth diagnoses after pass 204
 
+## Comparing maps and plate contacts
+
+See [pass 214](journal/276_2026-12-15_pass-214.md) and the
+[paired timeline](../../outputs/earth-motion-214/index.html) before
+interpreting mid-run geography. Keep the simulated crust in Müller
+coordinates. Switching the Earth reference changes the apparent
+position of the lowlands. The new boundary experiment separately
+changes where the solver places trenches and ridges.
+
 ## Fresh comparison after removing random relief
 
 [Pass 211](journal/273_2026-12-14_pass-211.md) reran prescribed Earth from

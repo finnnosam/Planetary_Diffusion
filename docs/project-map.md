@@ -556,6 +556,22 @@ isolates plate contacts for all three pass 211 histories. Use the
 appear in a single step. [Pass 212](planet-layer/journal/274_2026-12-14_pass-212.md)
 has the two-way location checks and controlled reruns.
 
+[Pass 214](planet-layer/journal/276_2026-12-15_pass-214.md)
+compares the two changes in [one timeline](../outputs/earth-motion-214/index.html).
+Use **Compare as layers** for the 150 Ma alignment, then **Plate boundaries**
+at 190 Ma to see the southern loops. Toggle the material grids separately.
+New Earth Motion reports offer an aligned Earth reference if the companion
+PaleoAtlas v3 rotation file is installed. The map samples PALEOMAP through
+Africa’s rotation in both models. Statistics and the printable comparison
+retain native coordinates. This display choice is independent of
+`--relief-frame`, which changes the 250 Ma inversion.
+
+`Earth Motion.cmd --advect-domains --out outputs/earth-motion-domains`
+tests the new prescribed driver. It preserves the donor grid at plate
+birth and uses the transported plate assignment for the boundary solver.
+After 240 Ma check `material_plate_id` separately from `plate_id` in its
+snapshots. Use the saved policy for checkpoint verification.
+
 `Earth Motion.cmd --out outputs/earth-motion-example` starts a new paired
 250 Myr diagnostic. Use `--workers 3` to reduce concurrent reconstruction
 workers. `Earth Motion.cmd --report outputs/earth-motion-example` rebuilds

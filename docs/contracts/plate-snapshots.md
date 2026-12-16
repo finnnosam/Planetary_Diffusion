@@ -60,6 +60,12 @@ Node vectors on `CubeSphere(217)` (282,536 nodes), except the scalars.
 | `sea_level_m` | f4 scalar | m | sea level on the fixed datum (fixed ocean-water volume) |
 | `tectonic_thickening_m` | f4 | m | crust thickening by convergence and collision in the last step (before erosion) |
 
+The separate `scripts.earth_forced --advect-domains` experiment writes
+reduced historical snapshots. After 240 Ma, its `plate_id` identifies
+the motion domain used for boundary interactions. `material_plate_id`
+(i4) identifies the actual rotating grid that supplied the column.
+Both are internal IDs. Standard plate snapshots keep their existing schema.
+
 Snapshots with mantle flow carry the fields below. Historical and mantle-disabled
 runs may lack them. Before pass 209 the air map could also include independent
 random fields that were absent from the flow coefficients.

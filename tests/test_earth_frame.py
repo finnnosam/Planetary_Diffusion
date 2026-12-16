@@ -50,7 +50,7 @@ def test_sampling_maps_from_muller_to_paleomap(tmp_path, monkeypatch):
     c = g.xyz[:, 0] > 0.
     monkeypatch.setitem(sys.modules, 'pygplates', SimpleNamespace(RotationModel=lambda path: p))
     monkeypatch.setattr(historical_start, 'reconstruction', lambda: (m, None))
-    monkeypatch.setattr(earth_frame, '_rotation', lambda model, k: model if k == 701 else None)
+    monkeypatch.setattr(earth_frame, '_rotation', lambda model, k, age: model if k == 701 else None)
     monkeypatch.setattr(earth_frame, 'atlas_path', lambda mode: tmp_path)
     (tmp_path/'PALEOMAP_PlateModel.rot').write_text('example')
     out, meta = earth_frame.directions(g, c, 'africa')

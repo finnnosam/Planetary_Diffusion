@@ -213,8 +213,13 @@ def transfer(sim, hosts, labels, vectors):
 
 def drive(sim, hosts, folder, age):
     labels, vectors, stats = load_stage(folder, age, sim.g)
+    domains = getattr(sim, 'advect_domains', False)
+    if domains and hasattr(sim, 'material_owner'):
+        # Transfers and welds address material, not the previous kinematic partition.
+        sim.owner = sim.material_owner
+        del sim.material_owner
     host, moved = transfer(sim, hosts, labels, vectors)
-    expected = {}
+    expected, rotations = {}, {}
     assigned = {p.id: k for k, p in host.items()}
     assigned.update(getattr(sim, 'remnants', {}))
     for pl in sim.plates:
@@ -222,8 +227,22 @@ def drive(sim, hosts, folder, age):
         angle = np.linalg.norm(omega)
         pl.speed = angle*sim.g.radius/1e4
         pl.axis = omega/angle if angle else np.array([0., 0., 1.])
-        expected[pl.id] = rotation(pl.axis, angle)@pl.Q
+        rotations[pl.id] = rotation(pl.axis, angle)
+        expected[pl.id] = rotations[pl.id]@pl.Q
+    if domains:
+        # Prefer the primary grid, falling back to a surviving remnant if needed.
+        primary = {key: pl.id for key, pl in host.items() if pl.id in rotations}
+        for pl in sim.plates:
+            primary.setdefault(assigned[pl.id], pl.id)
+        keys = sorted(vectors)
+        ids = np.array([primary.get(k, -1) for k in keys])
+        departure = ids[np.searchsorted(keys, labels)]
+        aliases = {pl.id: primary[assigned[pl.id]] for pl in sim.plates}
+        sim._departure_domains = departure, rotations, aliases
     sim.step()
+    if domains:
+        moved.update(advect_domains=True,
+                     material_diff_pct=100*sim.g.area[sim.owner != sim.material_owner].sum()/sim.g.area.sum())
     if hasattr(sim, 'remnants'):
         sim.remnants = {p.id: sim.remnants[p.id] for p in sim.plates if p.id in sim.remnants}
     for pl in sim.plates:
@@ -340,6 +359,8 @@ def verify(root, folder, age, until=0, *, observe=None, restart_folder=None):
             raise ValueError(f'Restart differs at {t} Ma on unread continental material')
         if t < age and row.get('parent_frame') != expected.get('parent_frame'):
             raise ValueError(f'Restart differs at {t} Ma on parent frame')
+        if t < age and row.get('advect_domains', False) != expected.get('advect_domains', False):
+            raise ValueError(f'Restart differs at {t} Ma on motion domains')
         if 'before_erosion' in expected:
             row.update(erosion_peak(sim, state))
         for key, value in row.items():
@@ -347,7 +368,10 @@ def verify(root, folder, age, until=0, *, observe=None, restart_folder=None):
                 raise ValueError(f'Restart differs at {t} Ma on {key}')
         if t in AGES:
             with np.load(out/f'{t:03}.npz') as saved:
-                for key in FIELDS:
+                if ('material_plate_id' in state) != ('material_plate_id' in saved):
+                    raise ValueError(f'Restart differs at {t} Ma on material field')
+                keys = [*FIELDS, 'material_plate_id'] if 'material_plate_id' in state else FIELDS
+                for key in keys:
                     np.testing.assert_array_equal(state[key], saved[key], err_msg=f'{t} Ma {key}')
         if observe is not None:
             observe(sim, hosts, state)
@@ -355,7 +379,7 @@ def verify(root, folder, age, until=0, *, observe=None, restart_folder=None):
 
 
 def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, complete_host_search=True,
-        retain_parent_frame=False):
+        retain_parent_frame=False, advect_domains=False):
     from scripts.earth_drift import AGES
     from scripts.plate_origins import FIELDS
     if not 0 <= years <= 250 or not folder or Path(folder).name != folder or folder == '..':
@@ -363,7 +387,9 @@ def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, comple
     checkpoint_ages(checkpoints, years)
     sim, meta = _restore_driver(root)
     sim.complete_host_search = complete_host_search
-    if retain_parent_frame:
+    if advect_domains:
+        sim.advect_domains = True
+    if retain_parent_frame or advect_domains:
         sim.parent_frame = 'retain'
     if separate_grids:
         sim.separate_grids = True
@@ -394,7 +420,10 @@ def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, comple
                 row.update(erosion_peak(sim, st))
             print(json.dumps(row, allow_nan=False), file=log, flush=True)
             if age in AGES:
-                np.savez_compressed(out/f'{age:03d}.npz', **{k: st[k] for k in FIELDS}, time_myr=-age)
+                fields = {k: st[k] for k in FIELDS}
+                if 'material_plate_id' in st:
+                    fields['material_plate_id'] = st['material_plate_id']
+                np.savez_compressed(out/f'{age:03d}.npz', **fields, time_myr=-age)
             if step <= 10:
                 np.save(out/f'prefix{step}.npy', reduce_grid(st['elevation_m'][idx], 4))
             if age in checkpoints:
@@ -410,6 +439,8 @@ if __name__ == '__main__':
     parser.add_argument('--years', type=int, default=250)
     parser.add_argument('--separate-grids', action='store_true',
                         help='Experimental. Retain unresolved crust on retiring grids and rotate by remaining area')
+    parser.add_argument('--advect-domains', action='store_true',
+                        help='Retain parent grids and transport prescribed motion domains independently of material')
     parser.add_argument('--retain-parent-frame', action='store_true',
                         help='Experimental. Keep the dominant donor grid when an ocean plate retires into a new ID')
     mode = parser.add_mutually_exclusive_group()
@@ -417,9 +448,9 @@ if __name__ == '__main__':
     mode.add_argument('--verify-from', type=int, metavar='MA', help='Read-only replay from this age to 250 minus --years')
     args = parser.parse_args()
     if args.verify_from is not None:
-        if args.separate_grids or args.retain_parent_frame:
+        if args.separate_grids or args.retain_parent_frame or args.advect_domains:
             parser.error('Replay uses the retirement policy stored in the checkpoint')
         verify(args.root, args.folder, args.verify_from, 250-args.years)
     else:
         run(args.root, args.folder, args.years, args.checkpoints, separate_grids=args.separate_grids,
-            retain_parent_frame=args.retain_parent_frame)
+            retain_parent_frame=args.retain_parent_frame, advect_domains=args.advect_domains)

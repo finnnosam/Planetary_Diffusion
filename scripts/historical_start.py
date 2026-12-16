@@ -14,7 +14,7 @@ from planet_grid.paths import DATA
 from planet_grid.sphere_graph import CubeSphere
 from planet_landscape import graph_landscape as gl
 from planet_tectonics.crust_kernels import quantile_map
-from planet_tectonics.graphops import nearest_label
+from planet_tectonics.graphops import fill_label_gaps, nearest_label
 from planet_tectonics.isostasy import loose_cap
 from planet_tectonics.lithosphere import elevation_term, start_ages_crust
 from planet_tectonics.params import EARTH_STABLE_CRUST_KM
@@ -175,8 +175,54 @@ class HistoricalSim(PlateSim):
         raise RuntimeError('Initial poles come from the reconstruction')
 
 
+def advect_domains(g, departure, rotations, material, aliases):
+    """Backtrace the material winner and the local departure plate through their own rotations.
+
+    At overlap prefer the actual winner if its motion reaches here. At a gap
+    extend neighbouring valid domains, just as ridge cells acquire a host.
+    The departure grid uses internal IDs. A secondary raster can share a host.
+    """
+    moving = np.array([aliases.get(i, i) for i in range(int(material.max())+1)])[material]
+    domain = np.full(g.size, -1, np.int64)
+    for pid, rot in rotations.items():
+        # Check the union once. An admissible material winner beats a local fallback.
+        i = np.flatnonzero((moving == pid) | (departure == pid))
+        if not len(i):
+            continue
+        src = fields.nearest_nodes(g, g.xyz[i]@rot)
+        ok = (departure[src] == pid) & ((moving[i] == pid) | (domain[i] < 0))
+        domain[i[ok]] = pid
+    if not (domain >= 0).any():
+        raise ValueError('No live departure domains reached the grid')
+    return fill_label_gaps(domain, g.nbr, g.dist)[0]
+
+
 class Driven(HistoricalSim):
     """Replace event choices and velocity updates. The plate physics steps normally."""
+
+    def _world_from(self, idx, claimed, record=True):
+        super()._world_from(idx, claimed, record)
+        if hasattr(self, '_departure_domains'):
+            # owner_slot keeps addressing the exact raster for all reads and writes.
+            self.material_owner = self.owner
+            departure, rotations, aliases = self._departure_domains
+            self.owner = advect_domains(self.g, departure, rotations, self.material_owner, aliases)
+            del self._departure_domains
+
+    def _classify(self):
+        if hasattr(self, 'material_owner'):
+            # A grid that lost its last cell during consumption cannot host a contact.
+            live = [pl.id for pl in self.plates]
+            dead = ~np.isin(self.owner, live)
+            if dead.any():
+                self.owner = fill_label_gaps(np.where(dead, -1, self.owner), self.g.nbr, self.g.dist)[0]
+        super()._classify()
+
+    def state(self):
+        state = super().state()
+        if hasattr(self, 'material_owner'):
+            state['material_plate_id'] = self.material_owner.astype(np.int32)
+        return state
 
     def _update_motion(self):
         pass

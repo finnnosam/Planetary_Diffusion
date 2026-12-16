@@ -32,6 +32,8 @@ footer{border-top:1px solid #c7d1cc;margin-top:18px;padding:14px 0}
 <small>250 Ma</small><input id="age" type="range" min="0" max="250" aria-label="Million years elapsed"><small>Today</small>
 <button id="play">Play</button>
 <label><input id="wet" type="checkbox" style="min-width:0"> Show submerged continents</label></div>
+<div class="heads"><label id="frameChoice">Earth display <select id="frame"><option value="aligned">Müller frame via Africa</option><option value="raw">Original PALEOMAP</option></select></label>
+<small id="frameNote"></small></div>
 <div id="maps" class="plots"></div>
 <div class="key" id="legend"></div>
 <p id="note" hidden><b style="color:#922958">Pink</b> marks simulated cells mostly covered by submerged continental crust. Percentages use the full simulation grid. The reconstruction panel shows heights only.</p>
@@ -42,7 +44,7 @@ footer{border-top:1px solid #c7d1cc;margin-top:18px;padding:14px 0}
 <p id="quality"></p>
 <p id="inventory" hidden></p>
 <footer>
-Equal-area Mollweide maps · 1° cells · Height relative to each sea · Geographic frames can differ.
+Equal-area Mollweide maps · 1° cells · Height relative to each sea · Statistics and printable maps always use the original PALEOMAP grid. The optional display alignment uses the Africa rotations from PaleoAtlas v3 and Müller 2019. Regional positions may still differ.
 <a href="@@SOURCE@@">PALEOMAP, Scotese &amp; Wright (2018)</a> regridded and coloured under
 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Plate reconstruction from Müller et al. (2019).
 Only the 250 Ma relief informs the simulations. <span id="prior"></span>
@@ -81,15 +83,18 @@ function draw(canvas,grid,mask){
  }
  ctx.putImageData(img,0,0);
 }
+$('frameChoice').hidden=!d.aligned;
 let cur=0,timer;
 function display(k){
  cur=k;const t=d.ages[k],key=$('metric').value,unit=metrics[key][1];
  $('age').value=250-t;$('when').textContent=t?t+' Ma':'Today';
  $('back').disabled=!k;$('next').disabled=k===d.ages.length-1;
  const wet=$('wet').checked;
+ const view=d.aligned&&$('frame').value==='aligned'?d.aligned[k]:null;
+ $('frameNote').textContent=view?'Reference regridded by '+view.angle.toFixed(1)+'°. The camera and simulation are fixed. Statistics use the original grid.':'Original atlas coordinates. The simulation uses the Müller frame.';
  $('note').hidden=!wet;
  document.querySelectorAll('section').forEach((el,i)=>{
-  draw(el.querySelector('canvas'),d.grids[i][k],wet&&i?atob(d.highlights[k][i-1]):null);
+  draw(el.querySelector('canvas'),i===0&&view?view.map:d.grids[i][k],wet&&i?atob(d.highlights[k][i-1]):null);
   const row=d.readings[k][i];
   el.querySelector('strong').textContent=row[key].toFixed(unit==='%'?1:0)+' '+unit;
   el.querySelector('small').textContent=wet&&i?d.fractions[k][i-1].toFixed(1)+'% of continental crust submerged':
@@ -132,7 +137,7 @@ $('age').onkeydown=e=>{
  if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();stop();display(Math.min(d.ages.length-1,Math.max(0,cur+(e.key==='ArrowLeft'?-1:1))))}
 };
 $('plot').onclick=e=>{const r=$('plot').getBoundingClientRect();seek(250-((e.clientX-r.left)*1120/r.width-66)/4.08)};
-$('metric').onchange=()=>display(cur);
+$('metric').onchange=$('frame').onchange=()=>display(cur);
 $('wet').checked=location.hash==='#submerged';
 $('wet').onchange=()=>display(cur);
 const c=d.support?d.coverage.inherited:d.coverage;
@@ -156,8 +161,9 @@ if(!d.support){
 }
 if(d.changes && Object.keys(d.changes).length)$('quality').textContent+=' Both simulations use '+
   Object.entries(d.changes).map(([k,v])=>k+'='+v).join(', ')+'.';
+if(c.material_diff_pct)$('quality').textContent+=' Prescribed boundaries follow transported motion domains. Material and motion grid IDs differ over '+c.material_diff_pct.mean.toFixed(1)+'% of the surface on average.';
 if(c.remnant_grids)$('quality').textContent+=' The experimental prescribed run kept up to '+c.remnant_grids.maximum+
- ' extra material grids at retirement. They share successor rotations and count separately in the solver.';
+ ' extra material grids at retirement. They share successor rotations.';
 Object.values(d.checks).forEach((check,i)=>{
  const thin=check.thin_ma?.length;
  if(thin)$('quality').textContent+=' '+d.labels[i+1]+' had a positive minimum below one metre in '+thin+
@@ -167,7 +173,7 @@ Object.values(d.checks).forEach((check,i)=>{
   ' m ('+e.age_ma+' Ma). That location ended the step at '+Math.round(e.committed_m).toLocaleString('en-US')+' m.';
 });
 $('prior').textContent=d.inherited?'Initial slabs from Müller et al. (2022). ':'The initial mantle contains no inherited slabs. ';
-if(d.relief_frame)$('prior').textContent+='Initial ranks use '+d.relief_frame.method+' registration. Earth maps retain their original coordinates. ';
+if(d.relief_frame)$('prior').textContent+='Initial ranks use '+d.relief_frame.method+' registration. ';
 if(d.slab_flow_only)$('prior').textContent+='Only slabs and hotspot swells contribute to dynamic topography. ';
 else if(d.slabs_only)$('prior').textContent+='Both runs omit the random mantle background and have reduced power. ';
 else if(d.mean_start)$('prior').textContent+='Both runs omit only the starting random mantle field. Background power recovers by the next draw. ';

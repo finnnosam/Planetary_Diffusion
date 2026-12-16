@@ -15,7 +15,7 @@ from planet_grid.paths import OUTPUTS
 from planet_grid.sphere_graph import CubeSphere
 from planet_reviews.atlas_terrain import readings, reduce_grid
 from scripts.earth_drift import AGES, snapshot
-from scripts.earth_frame import add_frame_flag
+from scripts.earth_frame import add_frame_flag, atlas_path, comparison_maps
 from scripts.earth_history import COLORS, LINK, code, encode, model_maps, projection, read_earth, statistics
 from scripts.earth_mantle import add_prior_flags
 from scripts.earth_relief import add_coast_flag
@@ -73,11 +73,17 @@ def coverage(rows):
         raise ValueError('Inconsistent prescribed handling of unread continental material')
     if carries.pop():
         stats['unread_carried'] = sum(r['unread_carried'] for r in stages)
+    domains = {r.get('advect_domains', False) for r in stages}
+    if len(domains) != 1:
+        raise ValueError('Inconsistent prescribed motion domains')
     keys = ('approximate_pct', 'network_pct', 'missing_pct', 'mismatch_pct', 'transfer_km2')
-    if 'remnant_grids' in stages[0]:
+    if domains.pop():
+        keys += ('material_diff_pct',)
+    if any('remnant_grids' in r for r in stages):
         keys += ('remnant_grids', 'remnant_km2')
     for key in keys:
-        x = [r[key] for r in stages]
+        # The first retirement that preserves a parent frame can happen mid-run.
+        x = [r.get(key, 0) if key.startswith('remnant_') else r[key] for r in stages]
         stats[key] = dict(mean=float(np.mean(x)), maximum=max(x), peak_departure_ma=240-int(np.argmax(x)))
     for key in ('crust_delta_km3', 'sediment_delta_km3'):
         x = [abs(r[key]) for r in stages]
@@ -182,6 +188,12 @@ def write_report(out, result, maps, highlights, *, support=False):
                 slabs_only=result.get('slabs_only', False), mean_start=result.get('mean_start', False),
                 slab_flow_only=bool(result.get('params_effective')) and 'dyn_rule' not in result['params_effective'],
                 coast_fit=result.get('coast_fit'), relief_frame=result.get('relief_frame'), changes=result.get('changes', {}))
+    try:
+        atlas_path('africa')
+        data['aligned'] = [dict(map=encode(z), angle=a) for z, a in comparison_maps(AGES, maps[0])]
+    except (FileNotFoundError, ModuleNotFoundError):
+        # Rebuilding a legacy report need not require the additional atlas or pygplates.
+        data['aligned'] = None
     page = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
     payload = json.dumps(data, allow_nan=False).replace('<', '\\u003c')
     (out/'index.html').write_text(page.replace('@@SOURCE@@', LINK).replace('@@DATA@@', payload),
@@ -247,11 +259,13 @@ def main():
     parser.add_argument('--workers', type=int, default=5, help='Parallel reconstruction workers')
     add_coast_flag(parser)
     add_frame_flag(parser)
+    parser.add_argument('--advect-domains', action='store_true',
+                        help='Experimental prescribed kinematics with independent material grids')
     parser.add_argument('--separate-grids', action='store_true',
                         help='Experimental. Keep extra material grids on retirement in the prescribed run')
     args = parser.parse_args()
     if args.report:
-        if (args.slabs or args.checkpoints or args.separate_grids or args.reconcile_coasts
+        if (args.slabs or args.checkpoints or args.separate_grids or args.advect_domains or args.reconcile_coasts
                 or args.relief_frame or args.arm is not None):
             parser.error('Cannot change simulation options or save checkpoints in an existing report')
         compare(args.report, args.forced_folder or 'forced')
@@ -290,6 +304,8 @@ def main():
         extra = ['--checkpoints', *map(str, ages)] if ages else []
         if args.separate_grids:
             extra.append('--separate-grids')
+        if args.advect_domains:
+            extra.append('--advect-domains')
         subprocess.run([*py, 'scripts.earth_forced', root, *extra], check=True)
         if free.wait():
             raise RuntimeError('Free simulation failed')

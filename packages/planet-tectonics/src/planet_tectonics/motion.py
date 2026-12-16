@@ -82,11 +82,13 @@ class MotionMixin:
         ids = np.flatnonzero(look)
         rows = {}
         V = np.zeros(n)
-        for k in np.unique(own[ids]):
+        # Prescribed domains can span several material grids. History stays with the column.
+        material = getattr(self, 'material_owner', own)
+        for k in np.unique(material[ids]):
             pl = byid.get(int(k))
             if pl is None:
                 continue
-            I = ids[own[ids] == k]
+            I = ids[material[ids] == k]
             r = fields.nearest_nodes(g, g.xyz[I]@pl.Q)
             rows[int(k)] = (pl, I, r)
             V[I] = pl.slab[r]

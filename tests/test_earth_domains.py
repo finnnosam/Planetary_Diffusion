@@ -1,0 +1,63 @@
+"""Prescribed motion domains and map display on synthetic globes."""
+import sys
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from planet_grid.fields import rotation
+from planet_grid.sphere_graph import CubeSphere
+from scripts import earth_frame, earth_motion, historical_start
+from scripts.historical_start import advect_domains
+
+
+def test_reject_material_island_keep_raster_and_fill_gap():
+    g = CubeSphere(12)
+    start = np.where(g.xyz[:, 0] > 0, 3, 4)
+    material = start.copy()
+    material[g.xyz[:, 0] > .95] = 4
+    original = material.copy()
+    departure = start.copy()
+    departure[np.argmax(g.xyz[:, 0])] = -1
+    moved = advect_domains(g, departure, {3: np.eye(3), 4: np.eye(3)}, material, {})
+    np.testing.assert_array_equal(moved, start)
+    np.testing.assert_array_equal(material, original)
+    with pytest.raises(ValueError, match='No live'):
+        advect_domains(g, departure, {12: np.eye(3)}, material, {})
+
+
+@pytest.mark.parametrize('reverse', [False, True])
+def test_backtrace_and_overlap_use_rotated_winner_in_either_order(reverse):
+    g = CubeSphere(12)
+    x, y, _ = g.xyz.T
+    start = np.where(x > 0, 3, 4)
+    rotations = {3: rotation(np.array([0., 0., 1.]), np.pi/2), 4: np.eye(3)}
+    if reverse:
+        rotations = dict(reversed(rotations.items()))
+    material = np.where(y > 0, 7, 4)
+    moved = advect_domains(g, start, rotations, material, {7: 3})
+    assert np.all(moved[y > .01] == 3)
+    assert np.all(moved[(x < -.01) & (y < -.01)] == 4)
+    assert set(np.unique(moved)) == {3, 4}
+
+
+def test_map_registration_direction_and_present_identity(tmp_path, monkeypatch):
+    pole = np.array([0., 0., 1.])
+    monkeypatch.setitem(sys.modules, 'pygplates', SimpleNamespace(RotationModel=lambda path: 'atlas'))
+    monkeypatch.setattr(historical_start, 'reconstruction', lambda: ('muller', None))
+    monkeypatch.setattr(earth_frame, 'atlas_path', lambda mode: tmp_path)
+    monkeypatch.setattr(earth_frame, '_rotation', lambda model, k, age:
+                        rotation(pole, np.pi/2 if age and model == 'atlas' else 0.))
+    z = np.arange(180*360.).reshape(180, 360)
+    (aligned, angle), (today, a) = earth_frame.comparison_maps([150, 0], [z, z])
+    assert angle == pytest.approx(90.) and a == 0.
+    np.testing.assert_allclose(aligned, np.roll(z, -90, axis=1), atol=1.e-9)
+    np.testing.assert_array_equal(today, z)
+    with pytest.raises(ValueError, match='finite'):
+        list(earth_frame.comparison_maps([150], [z[:1]]))
+
+
+def test_report_cannot_change_prescribed_history(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, 'argv', ['earth_motion', '--report', str(tmp_path), '--advect-domains'])
+    with pytest.raises(SystemExit):
+        earth_motion.main()
