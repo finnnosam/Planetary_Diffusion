@@ -33,3 +33,25 @@ def test_latest_crossing_and_missing_history():
     cat,since = last(z,np.array([0.,1.,2.]),1)
     np.testing.assert_array_equal(cat,[1,-1,4,1,-1])
     np.testing.assert_array_equal(since,[0,-1,-1,5,-1])
+
+
+def test_comparison_uses_common_ids_and_current_filter():
+    from pairs import AGES, compare
+    from planet_reviews.atlas_terrain import grid
+    cells = np.array([360*45,360*90,360*90+1,360*90+2])
+    sim = np.tile([1.,0.,0.],(len(AGES),4,1))
+    muller,atlas = sim.copy(),sim.copy()
+    atlas[:,0] = [0.,1.,0.]
+    muller[:,1] = [0.,1.,0.]
+    atlas[:,2] = np.nan
+    muller[:,3] = np.nan
+    flags = np.tile([256,0,256,256],(len(AGES),1))
+    rows,gaps = compare(cells,{'Land':cells>0},atlas,muller,sim,flags,True)
+    a,b = grid(180).area[cells[:2]]
+    length = 6371*np.pi/2
+    assert rows[0]['sites']==2 and rows[1]['sites']==1
+    np.testing.assert_allclose(rows[0]['atlas_mean'],length*a/(a+b))
+    np.testing.assert_allclose(rows[0]['muller_mean'],length*b/(a+b))
+    np.testing.assert_allclose(rows[1]['atlas_mean'],length)
+    assert rows[1]['muller_mean']==0 and np.isnan(gaps[0,2,0])
+    assert rows[1]['atlas_over250']==100 and rows[1]['muller_over250']==0

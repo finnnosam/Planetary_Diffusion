@@ -25,22 +25,25 @@ th:first-child,td:first-child{text-align:left}th{font-weight:600;color:#435666}.
 </style></head><body><main>
 <header><div><div class="eyebrow" id="edition">Prescribed Earth • Pass 215 / analysis 216</div><h1>Continents in motion</h1></div><div id="status">Unpacking 19,638 tracks…</div></header>
 <nav id="nav"><strong id="age">150 Ma</strong><button id="back" aria-label="Older">◀</button><button id="play">Play</button><span class="edge">250 Ma</span><input type="range" min="0" max="50" value="20" id="time" aria-label="Time"><span class="edge">Today</span><button id="next" aria-label="Younger">▶</button></nav>
-<div class="toolbar"><label>Modern sites <select id="region"></select></label>
-<label>Water <select id="mode"><option value="raw">At or below sea</option><option value="marine">Marine only</option></select></label>
-<label><input type="checkbox" id="dots" checked> Points</label><label><input type="checkbox" id="trail" checked> Selected path</label>
+<div class="toolbar"><label>Compare with <select id="ref"><option value="muller">Müller · plate motion</option><option value="atlas">PALEOMAP · relief</option></select></label><label>Modern sites <select id="region"></select></label>
+<label><input type="checkbox" id="dots" checked> Points</label><label><input type="checkbox" id="trail"> Selected path</label>
 <label><input type="checkbox" id="blink"> Show simulation on left</label></div>
-<div id="trackInfo" hidden>
-<div class="row"><b id="coverage"></b><label><input type="checkbox" id="oldOnly"> Previous dots only</label><label><input type="checkbox" id="errors"> Highlight gaps over 250 km in pink</label></div>
-<div class="muted">Cyan dots mark recovered columns with one source per merger. Mixed columns and seam copies are excluded. Motion coverage requires both a continuous column and Müller path. The switch filters simulation dots only. <a href="coverage.csv">Coverage and errors</a> · <a href="crossings.csv">Merger steps</a></div>
-</div>
+<div class="toolbar">
+<label><input type="checkbox" id="errors"> Pink if over 250 km</label>
+<span id="trackInfo" hidden><label><input type="checkbox" id="oldOnly"> Previous tracks only</label> &nbsp; <label><input type="checkbox" id="recovered"> Recovered points in cyan</label></span>
+<span id="coverage" class="muted"></span></div>
 <div class="stats" id="stats"></div>
 <div class="grid">
 <article><div class="row"><h2 id="mapTitle">Reconstructed Earth</h2><small id="earthDry"></small></div><canvas id="left" width="1440" height="720" class="map"></canvas></article>
-<article><div class="row"><h2>Prescribed simulation</h2><small id="simDry"></small></div><canvas id="right" width="1440" height="720" class="map"></canvas></article></div>
-<div class="key" id="key"></div>
+<article><div class="row"><h2 id="rightTitle">Prescribed simulation</h2><small id="simDry"></small></div><canvas id="right" width="1440" height="720" class="map"></canvas></article></div>
+<div class="key" id="key"></div><div class="muted" id="mapNote"></div>
 <div class="muted">Click either map to follow a point. Scroll over the time bar or use ← → to step 5 Myr. Hold B to blink the left map. Australia, Amazon, Paraná and the European plain use modern 0–200 m land. Other regional boxes include all modern dry sites.</div>
-<article id="inspect"><div class="row"><h2 id="point"></h2><button id="download">Save point CSV</button></div><div id="readout"></div><div id="motionNote" class="muted"></div><div id="changes" class="muted"></div></article>
-<div class="toolbar"><label>Earth sea level <select id="curve"><option value="haq">Haq hybrid · 205–0 Ma</option><option value="modern">Marcilly · modern land</option><option value="continental">Marcilly · continental</option></select></label>
+<article id="inspect"><div class="row"><h2 id="point"></h2><button id="download">Save point CSV</button></div><div id="gap"></div><div id="readout"></div><div id="motionNote" class="muted"></div><div id="changes" class="muted"></div></article>
+<article><div class="row"><h2>Mean distance to the simulation · km</h2><a href="point-pairs.csv">Paired measurements</a></div>
+<div id="meanText"></div><canvas id="means" class="chart"></canvas></article>
+<h2 style="margin-top:22px">Flooding and elevation · PALEOMAP and simulation</h2>
+<p class="muted">These readings always use the atlas and all available surface sites. The motion reference and previous-track filter affect the point comparison above.</p>
+<div class="toolbar"><label>Water <select id="mode"><option value="raw">At or below sea</option><option value="marine">Marine only</option></select></label><label>Earth sea level <select id="curve"><option value="haq">Haq hybrid · 205–0 Ma</option><option value="modern">Marcilly · modern land</option><option value="continental">Marcilly · continental</option></select></label>
 <span class="legend"><b class="earth">━ Earth</b> &nbsp; <b class="sim">━ Simulation</b> &nbsp; · &nbsp; Click a chart to move in time</span></div>
 <div class="grid"><article><h2>Global sea level relative to today · m</h2><div id="seaText"></div><canvas id="sea" class="chart"></canvas></article>
 <article><h2>Submerged share of paired sites · %</h2><div id="wetText"></div><canvas id="wet" class="chart"></canvas></article></div>
@@ -51,6 +54,7 @@ th:first-child,td:first-child{text-align:left}th{font-weight:600;color:#435666}.
 <article><h2>How long was the land underwater?</h2><div id="duration"></div><h2 style="margin-top:12px">What accounts for the water still here today?</h2><div id="persistent"></div>
 <p class="muted">Each submerged modern site counts once, at the start of its latest uninterrupted wet period in the 5 Myr samples. Raw ground only. A break in the track before a dry sample leaves the cause unresolved. The tests separate height changes and cannot identify the physical process behind each change.</p></article>
 <details><summary>What the tracks and numbers mean</summary>
+<p>Motion comparisons use only the same modern sites with valid PALEOMAP, Müller and simulation positions at the selected date. The set can change through time. All distances are great-circle separations, weighted by modern cell area. Switching reference changes the left points and both backgrounds. Pink marks both ends of the selected comparison. Background masks in plate motion mode approximate continental crust, including submerged shelves. Undated ocean ages in the Müller grid define its footprint, which can include gaps in coverage.</p>
 <p>Every modern dry 1° PALEOMAP cell supplies a point weighted by modern area. The atlas track uses its own rigid rotations. Its map is displayed in the Müller frame through Africa. Heights come from the original atlas. The Müller reconstruction uses pyGPlates with deforming networks. Missing topology, retired columns and uncertain weld ancestry stop their respective paths. The rotation-only path uses the actual carrier sequence without changes of grid position. The same-start comparison also applies that sequence directly to the modern reference point. The displayed rotation path starts at the simulated cell centre, which can be tens of kilometres from the 1° centre.</p>
 <p>Paired flooding uses the same modern sites on both sides wherever the atlas and a visible simulated column survive. Today includes the whole geographic footprint. Heights are sampled in the containing 1° cells. Local relief can differ even for neighbouring positions. Coverage changes with time. The global dry area uses complete maps. Mapped land missing from one location may appear elsewhere.</p>
 <p>At each site, land height change equals change in height above water plus global sea change. Simulated sea is solved with fixed water. Earth ground motion is inferred and can include erosion, deposition and mapping differences. Sea curves are alternatives. Marcilly uses flooding data at 10 Myr intervals, interpolated halfway. Haq is a separate long-term digitisation. No sea curve was added to atlas heights or imposed on the simulation.</p>
@@ -59,12 +63,18 @@ th:first-child,td:first-child{text-align:left}th{font-weight:600;color:#435666}.
 </main><script>
 const D=/*PAYLOAD*/;
 const $=s=>document.getElementById(s), N=D.cells.length, ticks=Array.from({length:51},(_,j)=>j);
-let P,M,i=30,sel=0,group=0,hold=false,timer;
+let P,M,F,G,i=30,sel=0,group=0,hold=false,timer;
 const pal=['#f9dc77','#6ef6dd','#ec8bff','#ff884d'],labels=['PALEOMAP','Müller topology','Rotations only','Simulated column'];
 const valid=x=>x!=null&&x!==-32768&&Number.isFinite(x), f=(x,d=1)=>valid(x)?x.toFixed(d):'—';
 const signed=x=>valid(x)?(x>0?'+':'')+f(x):'—', field=(t,p,k)=>{const x=P[(t*N+p)*12+k];return k===10&&x< -1?x+65536:x};
 const color=x=>[1,3,5].map(k=>parseInt(x.slice(k,k+2),16)),rgb=D.colors.map(color);
 const active=p=>D.bits[p]&(1<<group), blink=()=>hold||$('blink').checked;
+const ref=()=>$('ref').value==='atlas'?0:1;
+const previous=()=>Boolean(D.coverage&&$('oldOnly').checked);
+const shown=(t,p)=>active(p)&&valid(field(t,p,0))&&valid(field(t,p,2))&&valid(field(t,p,6))&&(!previous()||(field(t,p,11)&256));
+const far=(t,p)=>!!(field(t,p,11)&(ref()?512:1024));
+const referenceName=()=>ref()?'Müller':'PALEOMAP';
+const footprintPalette=[[19,48,71],[105,137,133]];
 function point(t,p,k){
  const x=field(t,p,2*k),y=field(t,p,2*k+1);
  return valid(x)?[(180+x/100)*4,(90-y/100)*4]:null
@@ -72,38 +82,42 @@ function point(t,p,k){
 function drawMap(id,side){
  const c=$(id),ctx=c.getContext('2d'),buf=document.createElement('canvas');
  buf.width=360;buf.height=180;const b=buf.getContext('2d'),pix=b.createImageData(360,180);
- for(let j=0;j<64800;j++){let col=rgb[M[(i*2+side)*64800+j]];pix.data.set(col,4*j);pix.data[4*j+3]=255}
+ for(let j=0;j<64800;j++){let n=(i*2+side)*64800+j,col=ref()?footprintPalette[F[n]]:rgb[M[n]];pix.data.set(col,4*j);pix.data[4*j+3]=255}
  b.putImageData(pix,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(buf,0,0,1440,720);
  ctx.strokeStyle='#ffffff24';ctx.lineWidth=1;ctx.beginPath();
  for(let x=0;x<1440;x+=120){ctx.moveTo(x,0);ctx.lineTo(x,720)}
  for(let y=0;y<720;y+=120){ctx.moveTo(0,y);ctx.lineTo(1440,y)}ctx.stroke();
- const k=side?3:0;
+ const k=side?3:ref();
  if($('dots').checked){
   ctx.fillStyle=pal[k];ctx.globalAlpha=group<2?.64:.95;
   const r=group<2?1.1:3.5;
-  for(let p=0;p<N;p++)if(active(p)){
-   const u=point(i,p,k);if(!u)continue;
-   const restored=side&&D.coverage&&(field(i,p,11)&16);
-   if(restored&&$('oldOnly').checked)continue;
-   const far=side&&D.coverage&&$('errors').checked&&(field(i,p,11)&512);
-   ctx.fillStyle=far?'#ff318d':restored?'#00faff':pal[k];
-   const size=far?Math.max(4,r):restored?Math.max(2,r):r;
-   ctx.fillRect(u[0]-size,u[1]-size,size*2,size*2)
+  // Draw highlighted pairs last, so dense areas cannot obscure them.
+  for(let pass=0;pass<=Number($('errors').checked);pass++){
+   for(let p=0;p<N;p++)if(shown(i,p)){
+    const highlight=$('errors').checked&&far(i,p);
+    if(+highlight!==pass)continue;
+    const u=point(i,p,k);
+    const restored=D.coverage&&$('recovered').checked&&(field(i,p,11)&16);
+    ctx.fillStyle=highlight?'#ff318d':restored?'#00faff':'#ffdc78';
+    const size=highlight?Math.max(4,r):restored?Math.max(2,r):r;
+    ctx.fillRect(u[0]-size,u[1]-size,size*2,size*2)
+   }
   }
   ctx.globalAlpha=1
  }
- for(const h of side?[1,2,3]:[1,0]){
+ if(!shown(i,sel))return;
+ for(const h of [k]){
   if($('trail').checked){
    ctx.beginPath();let last=null;
    for(const t of ticks){
-    let a=point(t,sel,h);
+    let a=shown(t,sel)?point(t,sel,h):null;
     if(a){if(last&&Math.abs(last[0]-a[0])<720)ctx.lineTo(...a);else ctx.moveTo(...a)}
     last=a
    }
    ctx.strokeStyle='#0d182ece';ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle=pal[h];ctx.lineWidth=3.3;ctx.stroke()
   }
   const a=point(i,sel,h);if(!a)continue;
-  ctx.beginPath();ctx.arc(...a,[9,18,12,6][h],0,2*Math.PI);ctx.strokeStyle='#091321';ctx.lineWidth=8;ctx.stroke();ctx.strokeStyle=pal[h];ctx.lineWidth=5;ctx.stroke()
+  ctx.beginPath();ctx.arc(...a,12,0,2*Math.PI);ctx.strokeStyle='#091321';ctx.lineWidth=8;ctx.stroke();ctx.strokeStyle=pal[h];ctx.lineWidth=5;ctx.stroke()
  }
 }
 function chart(id,a,b){
@@ -127,26 +141,33 @@ function render(){
  if(!P)return;
  const age=i*5,r=D.regions[group],mode=$('mode').value,curve=$('curve').value,pre=mode==='raw'?'':'marine_';
  const rows=D.moving.filter(v=>v.region===r&&v.mode===mode),m=rows[i],g=D.globe[i],s=D.sea[i],mot=D.motion.find(v=>v.region===r&&v.age===age);
- if(D.coverage){
-  const q=D.coverage.find(v=>v.region===r&&v.age===age);
-  $('coverage').textContent='Motion coverage   '+f(q.previous)+'% → '+f(q.single)+'%   ·   '+f(q.gained_mkm2,2)+' million km² recovered   ·   '+f(q.all_over250_pct)+'% of tracked area over 250 km from Müller'
- }
- $('motionNote').textContent='Regional medians · PALEOMAP vs Müller '+f(mot.atlas_gap_km,0)+' km · same starting point under carrier rotations vs Müller '+f(mot.anchored_median_km,1)+' km · motion coverage '+f(mot.coverage)+'%';
+ const series=D.pairs.filter(v=>v.region===r&&v.previous===+previous()),pair=series[i];
+ const key=ref()?'muller':'atlas',name=referenceName(),gap=pair[key+'_mean'];
+ $('coverage').textContent=pair.sites.toLocaleString('en-US')+' matched sites · '+f(pair.coverage)+'% of selected land area';
+ $('motionNote').textContent='Median shift due to grid transfers across available Müller tracks '+f(mot.remap_median_km)+' km';
  $('age').textContent=age?age+' Ma':'Today';$('time').value=50-i;
- $('status').textContent='19,638 sites · '+f(m.area,2)+' million km² selected';
- const cards=[['Flooding difference',signed(m.excess)+' pp','Simulation minus Earth'],['Flood coverage',f(m.coverage)+'%',f(m.paired,2)+' million km²'],['Median position gap',f(mot.total_median_km,0)+' km','Column vs Müller'],['Median regridding shift',f(mot.remap_median_km,0)+' km','Column vs rotations only']];
+ $('status').textContent='Pass 215 · '+f(m.area,2)+' million km² selected';
+ const cards=[['Mean distance',f(gap)+' km','Simulation vs '+name],['Median distance',f(pair[key+'_median'])+' km','Simulation vs '+name],['Over 250 km',f(pair[key+'_over250'])+'%','Of paired area'],['Mean vs '+(ref()?'PALEOMAP':'Müller'),f(pair[ref()?'atlas_mean':'muller_mean'])+' km','Same sites, other reference']];
  $('stats').innerHTML=cards.map(([k,v,l])=>'<div class="stat"><span>'+k+'</span><b>'+v+'</b><span>'+l+'</span></div>').join('');
- $('mapTitle').textContent=blink()?'Simulation · blink':'Reconstructed Earth';
+ $('mapTitle').textContent=blink()?'Simulation · blink':name;
+ $('rightTitle').textContent='Prescribed simulation';
  const ea=pre+'earth_dry',sa=pre+'sim_dry';
- $('earthDry').textContent=f(g[blink()?sa:ea])+' M km² exposed';$('simDry').textContent=f(g[sa])+' M km² exposed';
+ $('earthDry').textContent=ref()?(blink()?'Continental crust':'Continental footprint proxy'):'Atlas terrain';
+ $('simDry').textContent=ref()?'Continental crust':'Simulated terrain';
+ if(!ref()&&blink())$('earthDry').textContent='Simulated terrain';
+ $('mapNote').textContent=ref()?'The backgrounds show estimated continental extent, including submerged shelves. Switch to PALEOMAP for relief.':'PALEOMAP is aligned through Africa. The simulation stays in its original frame. Dots follow modern land, including sites now underwater at this date.';
+ $('key').innerHTML='<span><i class="dot" style="background:#ffdc78"></i>Paired sites</span>'+[ref(),3].map(k=>'<span><i class="dot" style="background:'+pal[k]+'"></i>'+labels[k]+' selection</span>').join('');
+ $('meanText').innerHTML='<b class="earth">Müller '+f(pair.muller_mean)+' km</b> &nbsp; / &nbsp; <b class="sim">PALEOMAP '+f(pair.atlas_mean)+' km</b>';
+ chart('means',series.map(v=>v.muller_mean),series.map(v=>v.atlas_mean));
  drawMap('left',+blink());drawMap('right',1);
  const cell=D.cells[sel],flags=field(i,sel,11),host=field(i,sel,10);
  if(D.coverage){
   let status=host>=0?(flags&16?'Reconnected through a verified merger':'Original path'):
    (flags&128?'Reused address':flags&32?'Mixed donors':flags&64?'Seam copy':'No continuous column');
-  if(flags&512)status+=' · over 250 km from Müller';
+  if(shown(i,sel)&&far(i,sel))status+=' · over 250 km from '+name;
   $('motionNote').textContent=status+'   ·   '+$('motionNote').textContent
  }
+ $('gap').textContent=shown(i,sel)?'Distance to simulation · Müller '+G[(i*N+sel)*2+1]+' km · PALEOMAP '+G[(i*N+sel)*2]+' km':'Selected site has no visible pair at this date or filter.';
  $('point').textContent='Site '+(sel+1)+'   ·   Today at '+(89.5-Math.floor(cell/360))+'° latitude, '+(cell%360-179.5)+'° longitude';
  $('readout').textContent=labels.map((l,h)=>{let a=point(i,sel,h);return l+' '+(a?f(90-a[1]/4,2)+'°, '+f(a[0]/4-180,2)+'°':'—')}).join('   ·   ')+
  (host<0?'   ·   Column unavailable':'   ·   Plate '+host+(flags&1?' buried':flags&2?'':' · neighbouring surface reader')+(flags&8?' · grid transfer in following 5 Myr':''))+(flags&4?' · deforming network':'');
@@ -172,8 +193,8 @@ function render(){
 function go(t){i=Math.max(0,Math.min(50,t));render()}
 function selectRegion(){
  group=$('region').selectedIndex;
- let best=Infinity;
- for(let p=0;p<N;p++)if(active(p)&&point(i,p,3)){
+ let best=Infinity;sel=D.bits.findIndex((_,p)=>active(p));
+ for(let p=0;p<N;p++)if(shown(i,p)){
   let d=Math.abs(field(i,p,8)-100)+Math.abs(field(i,p,9)+150);
   if(d<best){best=d;sel=p}
  }
@@ -188,17 +209,17 @@ async function unpack(s){
  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()
 }
 async function init(){
+ F=new Uint8Array(await unpack(D.footprints));G=new Int16Array(await unpack(D.gaps));
  M=new Uint8Array(await unpack(D.maps));P=new Int16Array(await unpack(D.points));
  D.regions.forEach((r,k)=>$('region').add(new Option(['All modern land','Global lowlands','Australia','Amazon','Paraná','European plain'][k]||r,r)));
  if(D.coverage){
   $('trackInfo').hidden=false;
-  $('oldOnly').onchange=render;
-  $('errors').onchange=render;
-  $('edition').textContent='Prescribed Earth • Pass 215 / tracking 217';
+  $('oldOnly').onchange=selectRegion;
+  $('recovered').onchange=render;
+  $('edition').textContent='Prescribed Earth • Pass 215 / paired tracks 218';
  }
  $('region').selectedIndex=D.coverage?0:2;$('region').onchange=selectRegion;
- $('key').innerHTML=labels.map((l,k)=>'<span><i class="dot" style="background:'+pal[k]+'"></i>'+l+'</span>').join('');
- for(const k of ['mode','dots','trail','blink','curve'])$(k).onchange=render;
+ for(const k of ['mode','dots','trail','blink','curve','errors','ref'])$(k).onchange=render;
  $('back').onclick=()=>go(i+1);$('next').onclick=()=>go(i-1);$('play').onclick=toggle;
  $('time').oninput=e=>go(50-e.target.value);
  $('nav').onwheel=e=>{e.preventDefault();go(i-Math.sign(e.deltaY))};
@@ -210,9 +231,8 @@ async function init(){
  window.onkeyup=e=>{if(e.key==='b'){hold=false;render()}};
  window.onblur=()=>{hold=false;render()};window.onresize=render;
  for(const id of ['left','right'])$(id).onclick=e=>{
-  let c=$(id),h=id==='right'||blink()?3:0,dist=Infinity;
-  for(let p=0;p<N;p++)if(active(p)){
-   if(h===3&&D.coverage&&$('oldOnly').checked&&(field(i,p,11)&16))continue;
+  let c=$(id),h=id==='right'||blink()?3:ref(),dist=Infinity;
+  for(let p=0;p<N;p++)if(shown(i,p)){
    let u=point(i,p,h);if(!u)continue;
    let dx=Math.abs(e.offsetX*1440/c.clientWidth-u[0]),dy=e.offsetY*720/c.clientHeight-u[1];
    let d=Math.hypot(Math.min(dx,1440-dx),dy);if(d<dist){dist=d;sel=p}
@@ -220,10 +240,10 @@ async function init(){
   render()
  };
  $('download').onclick=()=>{
-  const lines=['age_ma,atlas_lon,atlas_lat,muller_lon,muller_lat,rotation_lon,rotation_lat,column_lon,column_lat,earth_m,sim_m,host,buried,same_reader,deforming,transfer_next_5myr'+(D.coverage?',recovered,mixed,seam,reused,prior_column,gap_over_250km':'')];
+  const lines=['age_ma,atlas_lon,atlas_lat,muller_lon,muller_lat,rotation_lon,rotation_lat,column_lon,column_lat,earth_m,sim_m,host,buried,same_reader,deforming,transfer_next_5myr'+(D.coverage?',recovered,mixed,seam,reused,prior_column,muller_gap_over_250km,atlas_gap_over_250km':'')];
   for(let t=50;t>=0;t--){
    let a=Array.from({length:11},(_,k)=>{let x=field(t,sel,k);return valid(x)?(k<8?x/100:x):''});
-   lines.push([5*t,...a,...(D.coverage?[1,2,4,8,16,32,64,128,256,512]:[1,2,4,8]).map(b=>+(!!(field(t,sel,11)&b)))].join(','))
+   lines.push([5*t,...a,...(D.coverage?[1,2,4,8,16,32,64,128,256,512,1024]:[1,2,4,8]).map(b=>+(!!(field(t,sel,11)&b)))].join(','))
   }
   const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));link.download='site-'+(sel+1)+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
  };

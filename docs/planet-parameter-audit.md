@@ -479,3 +479,6 @@ and fixed water. No new parameter or change to measured constants.
 [Pass 217](planet-layer/journal/279_2026-12-15_pass-217.md) traces recorded
 merger transfers. The 250 km comparison marks discrepancies only and never
 selects a donor or changes the simulation.
+
+[Pass 218](planet-layer/journal/280_2026-12-15_pass-218.md) pairs the map and
+distance references. No fitted rotation or change to solver settings.

@@ -11,6 +11,8 @@ from collect import OUT
 from reference import AGES, seeds
 from measure import load, regions
 from scripts.earth_history import code, COLORS
+from scripts.earth_event_atlas import save
+from pairs import compare, footprints
 
 
 def data(name,out=OUT):
@@ -43,6 +45,12 @@ def build(out=OUT,region_masks=regions,tracks=None,quality=None):
         flags += quality.astype(int)*16
     for i in AGES[1:]:
         flags[i] += 8*tr['moved'][i-5:i].any(axis=0)
+    for a in (tr,topo):
+        np.testing.assert_array_equal(a['cells'],cells)
+    pairs,gaps = compare(cells,masks,d['world'],topo['xyz'][AGES],tr['pos'][AGES],flags[AGES],quality is not None)
+    save(out/'point-pairs.csv',pairs)
+    flags[AGES] &= ~512
+    flags[AGES] |= 512*(gaps[:,:,1]>250)+1024*(gaps[:,:,0]>250)
     fields = [*coords(d['world']),*coords(topo['xyz'][AGES]),*coords(tr['virtual'][AGES]),
               *coords(tr['pos'][AGES]),*d['z'][0],tr['host'][AGES],flags[AGES]]
     a = np.stack(fields,axis=-1)
@@ -53,6 +61,8 @@ def build(out=OUT,region_masks=regions,tracks=None,quality=None):
     payload = dict(cells=cells.tolist(),bits=bits.tolist(),regions=list(masks),colors=COLORS,
                    points=pack(np.nan_to_num(a.round(),nan=-32768).astype('<i2')),
                    maps=pack(code(d['frames']).astype('u1')),
+                   footprints=pack(np.array(list(footprints()),'u1')),pairs=pairs,
+                   gaps=pack(np.nan_to_num(gaps.round(),nan=-1).astype('<i2')),
                    motion=[r for r in data('motion',out) if r['age']%5==0],
                    events=[r for r in data('events',out) if r['older']-r['younger']==5],
                    **{k:data(k,out) for k in ['moving','sea','globe','duration','present']})
@@ -60,7 +70,10 @@ def build(out=OUT,region_masks=regions,tracks=None,quality=None):
         payload['coverage'] = [r for r in data('coverage',out) if r['age']%5==0]
     template = Path(__file__).with_name('viewer.html').read_text(encoding='utf8')
     html = template.replace('/*PAYLOAD*/',json.dumps(payload,separators=(',',':'),allow_nan=False))
-    (out/'index.html').write_text(html,encoding='utf8')
+    target = out/'index.html'
+    tmp = out/'paired.tmp'
+    tmp.write_text(html,encoding='utf8')
+    tmp.replace(target)
 
 
 if __name__=='__main__':

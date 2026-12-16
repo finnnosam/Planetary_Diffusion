@@ -876,3 +876,7 @@ The Earth sea curves are diagnostic inputs only.
 uses `outputs/planet-calibration/precheck-p217-welds/` with the pass 216 cache to
 recover paths through mergers. See `outputs/earth-tracks-217/index.html` for
 previous and recovered points and `coverage.csv` for agreement with Müller.
+
+[Pass 218](planet-layer/journal/280_2026-12-15_pass-218.md) updates the same
+viewer using `precheck-p216-tracks/pairs.py`. Select Müller for motion or
+PALEOMAP for relief. `point-pairs.csv` contains distances for the displayed pairs.

@@ -17,6 +17,11 @@ new flooding to rising sea. The older event dates below refer to other histories
 
 ## Comparing maps and plate contacts
 
+[Pass 218](journal/280_2026-12-15_pass-218.md) corrects the point viewer.
+At 150 Ma the same simulated sites average 106 km from Müller and 463 km
+from the Africa-aligned PALEOMAP atlas. Use the reference selector when
+comparing positions.
+
 See [pass 214](journal/276_2026-12-15_pass-214.md) and the
 [paired timeline](../../outputs/earth-motion-214/index.html) before
 interpreting mid-run geography. Keep the simulated crust in Müller
