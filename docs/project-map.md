@@ -866,3 +866,8 @@ uses `outputs/planet-calibration/precheck-p207-mantle/`. The input,
 initialization and accounting tables are in `outputs/earth-mantle-207/`.
 Both probe directories expect the project root on `PYTHONPATH` and
 two Numba threads. Large outputs are local.
+
+Pass 216 adds the [moving-site and flooding comparison](planet-layer/journal/278_2026-12-15_pass-216.md#reproduction)
+under `outputs/planet-calibration/precheck-p216-tracks/`. Replay the pass 215 archive,
+reconstruct points, then generate `outputs/earth-tracks-216/index.html` and its CSV tables.
+The Earth sea curves are diagnostic inputs only.

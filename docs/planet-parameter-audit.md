@@ -471,3 +471,7 @@ No new fitted constants. The replay-only erosion callback and alternative
 initial sediment assumptions leave the normal runs unchanged.
 [Collision and lowland tests](planet-layer/journal/268_2026-12-14_pass-207.md)
 and [separate mantle study](planet-layer/journal/269_2026-12-14_mantle-process.md).
+
+[Pass 216](planet-layer/journal/278_2026-12-15_pass-216.md) uses published global sea
+curves to infer ground changes in Earth maps. The simulator retains its solved sea
+and fixed water. No new parameter or change to measured constants.

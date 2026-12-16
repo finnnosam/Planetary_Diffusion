@@ -1,5 +1,15 @@
 # Prescribed Earth diagnoses after pass 204
 
+## Following the land through time
+
+[Pass 216](journal/278_2026-12-15_pass-216.md) and the
+[interactive point tracks](../../outputs/earth-tracks-216/index.html) compare the
+pass 215 physical history with two Earth reconstructions. The Australian and South
+American lowlands stay wet too long. The European plain stays too dry. See the
+[latest crossing tests](../../outputs/earth-tracks-216/present.csv) before attributing
+new flooding to rising sea. The older event dates below refer to other histories.
+[Further checks](follow-up-216.md).
+
 ## Comparing maps and plate contacts
 
 See [pass 214](journal/276_2026-12-15_pass-214.md) and the
