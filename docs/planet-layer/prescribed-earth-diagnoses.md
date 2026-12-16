@@ -2,6 +2,8 @@
 
 ## Following the land through time
 
+[Pass 222](journal/284_2026-12-15_pass-222.md) traces [lost and newly inaccurate sites](../../outputs/earth-carriers-222/index.html) through transfers, burial and column creation. The 85 Ma replay reduces network motion error by 41%. It worsens modern Australian flooding and reverses most of the shorter trial’s Amazon improvement. See [next checks](follow-up-222.md).
+
 [Pass 221](journal/283_2026-12-15_pass-221.md) follows the [491 sites over 250 km out at 150 Ma](../../outputs/earth-divergence-221/index.html). Most first diverge in deforming networks. The 40 Ma persistence test improves motion but still loses paths. Read the matched distances and coverage together.
 
 [Pass 219](journal/281_2026-12-15_pass-219.md) adds a [second shoreline and motion comparison](../../outputs/earth-sources-219/index.html). Read the interval figures for Cao maximum sea extent. At 117–94 Ma both sources leave about 71% of matched Amazon lowlands dry that the simulation floods. In Europe the simulation misses about 46% of matched lowland area flooded in both sources. Keep the original motion coverage below when investigating large errors.

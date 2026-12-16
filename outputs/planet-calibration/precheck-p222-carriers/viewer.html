@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plate assignments through time · Prescribed Earth</title>
+<style>
+body{max-width:1120px;margin:22px auto;padding:0 16px;background:#0a1824;color:#e6f1f6;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1{margin:6px 0;font-size:25px}small,p{color:#b7cbd6}p{margin:6px 0 12px}
+nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}select,button{background:#183446;color:inherit;border:1px solid #345268;padding:7px;border-radius:5px;cursor:pointer;font:inherit}button:hover{background:#25546b}
+input{flex:1;min-width:80px;accent-color:#ffcd69}output{font-weight:600;color:#ffcf79;min-width:115px}
+canvas{width:100%;display:block;background:#102635;cursor:crosshair;border-radius:8px}
+section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+article{background:#142d3f;padding:11px 14px;border-radius:7px}h3{margin:0;font-size:16px}article div{margin-top:4px}a{color:#85dce1}
+@media(max-width:700px){section{grid-template-columns:1fr}body{font-size:14px}}
+</style>
+<small>PRESCRIBED EARTH &nbsp; / &nbsp; 85 Ma REPLAY &nbsp; / &nbsp; PASS 222</small>
+<h1>What happened to the missing sites?</h1>
+<p>Separation from Müller in kilometres. Follow each material path backward from today. Click the graph or scroll across it to inspect one step. Broken lines mark where the donor history ends.</p>
+<nav><select id="arm" aria-label="Trial"><option value="p40">40 Ma replay</option><option value="p85">85 Ma replay</option></select>
+<select id="group" aria-label="Outcome"><option value="all">All flagged sites</option><option value="lost_far">Lost outlier</option><option value="new_far">New regression</option><option value="newly_seen_far">Newly tracked outlier</option><option value="recovered">Back within 250 km</option><option value="still_far">Still over 250 km</option></select>
+<select id="site" aria-label="Site"></select><span id="count"></span></nav>
+<nav><button id="korea">Korea · 9 Ma</button><button id="colombia">Colombia · 87 Ma</button><button id="zagros">Zagros · 10 Ma</button><button id="stop">Stop or crossing</button><button id="end">150 Ma</button><span id="location"></span></nav>
+<canvas width="1600" height="455" id="graph"></canvas>
+<nav>Today<input id="age" type="range" min="0" max="149" aria-label="Step" value="8">150 Ma <output id="time"></output></nav>
+<section id="cards"></section>
+<p>Each card shows distance at the older endpoint. The carrier is the plate that actually moved the column. Target is the requested motion where the column entered that rotation. The material owner and burial flags are measured after the transfer decision and before rotation.</p>
+<p>Filters describe the selected trial at 150 Ma. New regressions were previously within 250 km. Newly tracked outliers lack a comparable control path. All three runs share the same history before 85 Ma. Shading marks the 40 and 85 Ma checkpoints. Coincident curves may obscure one another.</p>
+<p><a href="regressions.csv">New regressions</a> · <a href="p40-events.csv">40 Ma events</a> · <a href="p85-events.csv">85 Ma events</a> · <a href="motion.csv">Distances</a> · <a href="groups.csv">Coverage changes</a> · <a href="lowlands.csv">Lowlands</a> · <a href="terrain.csv">Terrain</a> · <a href="blocks.csv">Rigid blocks</a> · <a href="window.csv">Transfer conflicts</a> · <a href="stops.csv">Stops</a> · <a href="cluster.csv">51–53 Ma</a></p>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id), input=$('age'), chart=$('graph'), ctx=chart.getContext('2d');
+const keys=['control','p40','p85'], labels=['Control','40 Ma replay','85 Ma replay'], colors=['#e6b75e','#54c0fa','#72dfa4'];
+const reasons=['No transfer','Outside target','Destination occupied','Lost a contest','Transferred'];
+const fmt=v=>v==null?'Unavailable':v.toLocaleString('en')+' km';
+let rows=[];
+function draw(){
+ const s=rows[$('site').selectedIndex],i=+input.value,t=i+1;
+ if(!s)return;
+ $('time').textContent=i+' → '+t+' Ma';
+ $('location').textContent=Math.abs(s.lon)+'°'+(s.lon<0?'W':'E')+'  '+Math.abs(s.lat)+'°'+(s.lat<0?'S':'N');
+ const max=Math.ceil(Math.max(300,...keys.flatMap(k=>s[k].err))/200)*200;
+ const x=n=>100+9.75*n,y=d=>405-380*d/max;
+ function line(x1,y1,x2,y2,c,w=1){ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+ ctx.clearRect(0,0,1600,455);ctx.fillStyle='#143042';ctx.fillRect(100,20,x(85)-100,385);ctx.fillStyle='#183c4b';ctx.fillRect(100,20,x(40)-100,385);
+ ctx.font='21px system-ui';ctx.fillStyle='#c1d4df';
+ for(let a=0;a<=150;a+=10)ctx.fillText(a,x(a)-10,440);
+ for(let a=0;a<=4;a++){const v=a*max/4;line(100,y(v),x(150),y(v),'#395261');ctx.fillText(v,15,y(v)+6)}
+ ctx.setLineDash([8,8]);line(100,y(250),x(150),y(250),'#cc9c78');ctx.setLineDash([]);
+ $('cards').innerHTML=keys.map((key,k)=>{
+  const r=s[key];
+  for(let a=1;a<=150&&r.err[a]!=null;a++)line(x(a-1),y(r.err[a-1]),x(a),y(r.err[a]),colors[k],6-k*1.5);
+  const available=r.host&&r.host[i]>=0;
+  const details=available?'Carrier '+r.host[i]+' · Target '+r.target[i]+'<div>'+reasons[r.attempt[i]]+'</div><small>'+(r.cont[i]?'Continental':'Oceanic')+' · '+(r.owner[i]?'Owns cell':'Other owner')+(r.buried[i]?' · buried':'')+'</small>':'No active step';
+  const end=r.stop>=0?'Stops at '+r.stop+' Ma · '+r.reason:'At 150 Ma · '+fmt(r.err[150]);
+  return '<article><h3 style="color:'+colors[k]+'">'+labels[k]+' · '+fmt(r.err[t])+'</h3><div>'+details+'</div><div>'+end+'</div></article>';
+ }).join('');
+ line(x(t),20,x(t),405,'#ffe190',2);
+}
+function jump(v){input.value=Math.min(149,Math.max(0,v));draw()}
+function focusEvent(){
+ const r=rows[$('site').selectedIndex][$('arm').value];
+ const a=r.stop>=0?r.stop:r.err.findIndex(v=>v>250);
+ jump(a<0?149:a-1);
+}
+function filter(id){
+ const g=$('group').value,arm=$('arm').value;
+ rows=data.filter(s=>g==='all'||s[arm].group===g);
+ $('site').replaceChildren(...rows.map(s=>new Option('#'+s.id,s.id)));
+ $('count').textContent=rows.length+' sites';
+ if(id)$('site').value=id;
+ focusEvent();
+}
+function example(id,t){$('group').value='all';filter(id);jump(t)}
+$('arm').onchange=$('group').onchange=()=>filter();$('site').onchange=$('stop').onclick=focusEvent;
+$('korea').onclick=()=>example(8802,8);$('colombia').onclick=()=>example(12319,86);
+$('end').onclick=()=>jump(149);input.oninput=draw;chart.onclick=e=>jump(Math.round((1600*e.offsetX/chart.clientWidth-100)/9.75)-1);
+chart.addEventListener('wheel',e=>{if(e.deltaY&&!e.ctrlKey){e.preventDefault();jump(+input.value+Math.sign(e.deltaY))}},{passive:false});
+$('zagros').onclick=()=>{$('arm').value='p85';example(9032,9)};
+example(8802,8);
+</script></html>

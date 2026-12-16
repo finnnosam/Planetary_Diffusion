@@ -488,3 +488,5 @@ distance references. No fitted rotation or change to solver settings.
 [Pass 220](planet-layer/journal/282_2026-12-15_pass-220.md) checks the final PANALESIS elevations at zero, with 25 m sensitivity on both sides. The published Airy correction is used only for diagnosing the repeated values. No simulation setting changed.
 
 [Pass 221](planet-layer/journal/283_2026-12-15_pass-221.md) uses a 5 km motion mismatch per 1 Myr step for event detection, with 10 and 20 km checks. Half a cell sets the experimental switch and persistence margins. No default parameter changed.
+
+[Pass 222](planet-layer/journal/284_2026-12-15_pass-222.md) retains the half-cell switch and persistence margins from pass 221 for the 85 Ma replay. The 250 and 1,000 km thresholds classify results only. No default parameter changed.
