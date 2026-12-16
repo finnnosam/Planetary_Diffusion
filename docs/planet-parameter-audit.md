@@ -475,3 +475,7 @@ and [separate mantle study](planet-layer/journal/269_2026-12-14_mantle-process.m
 [Pass 216](planet-layer/journal/278_2026-12-15_pass-216.md) uses published global sea
 curves to infer ground changes in Earth maps. The simulator retains its solved sea
 and fixed water. No new parameter or change to measured constants.
+
+[Pass 217](planet-layer/journal/279_2026-12-15_pass-217.md) traces recorded
+merger transfers. The 250 km comparison marks discrepancies only and never
+selects a donor or changes the simulation.

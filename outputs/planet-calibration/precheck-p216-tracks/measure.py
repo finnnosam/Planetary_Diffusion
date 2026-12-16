@@ -37,12 +37,12 @@ def bins(pos):
     return np.floor(90-lat).astype(int).clip(0,179)*360+np.floor(180+lon).astype(int)%360
 
 
-def load(name):
-    with np.load(OUT/(name+'.npz')) as d:
+def load(name,out=OUT):
+    with np.load(out/(name+'.npz')) as d:
         return dict(d)
 
 
-def maps(tr,atlas):
+def maps(tr,atlas,out=OUT):
     cells = tr['cells']
     g = CubeSphere(217)
     idx = equirect_nodes(g,720)
@@ -78,9 +78,9 @@ def maps(tr,atlas):
         if len(data):
             row.update(published_dry=data[0,3],published_continental=data[0,4])
         rows.append(row)
-    save(OUT/'globe.csv',rows)
+    save(out/'globe.csv',rows)
     world = np.einsum('tnj,tjk->tnk',atlas['xyz'],atlas['frame'])
-    np.savez_compressed(OUT/'fields.npz',z=vals, frames=frames, world=world)
+    np.savez_compressed(out/'fields.npz',z=vals, frames=frames, world=world)
     return vals
 
 
@@ -88,7 +88,7 @@ def pct(x,w):
     return 100*(w@x)/w.sum() if w.sum() else np.nan
 
 
-def moving(tr,topo,vals,w,masks):
+def moving(tr,topo,vals,w,masks,out=OUT):
     rows = []
     for mode,z in zip(['raw','marine'],vals):
         for name,mask in masks.items():
@@ -103,9 +103,9 @@ def moving(tr,topo,vals,w,masks):
                                  missed=q@((a<=0)&(b>0)),strict_area=strict.sum(),
                                  strict_excess=pct(b<=0,strict)-pct(a<=0,strict),
                                  earth_all=pct(a<=0,w*(mask&np.isfinite(a)))))
-    save(OUT/'moving.csv',rows)
+    save(out/'moving.csv',rows)
     steps = []
-    world = np.load(OUT/'fields.npz')['world']
+    world = np.load(out/'fields.npz')['world']
     ever = np.zeros(len(w),bool)
     seen = np.logical_or.accumulate(topo['deform'],axis=0)
     for t in range(251):
@@ -137,7 +137,7 @@ def moving(tr,topo,vals,w,masks):
                 if valid.any():
                     r['atlas_gap_km'] = wmedian(dist[valid],w[valid])
             steps.append(r)
-    save(OUT/'motion.csv',steps)
+    save(out/'motion.csv',steps)
 
 
 def classify(x,y,ds):
@@ -148,7 +148,7 @@ def classify(x,y,ds):
     return np.where(new, np.where(sea,np.where(land,2,0),np.where(land,1,3)),-1)
 
 
-def events(z,curves,w,masks,tr):
+def events(z,curves,w,masks,tr,out=OUT):
     rows = []
     pairs = [(i,i-1) for i in range(1,len(AGES))]
     pairs += [(i,i-2) for i in range(2,len(AGES),2)]
@@ -186,7 +186,7 @@ def events(z,curves,w,masks,tr):
                 np.testing.assert_allclose(sum(list(r.values())[-4:]),flooded,atol=1e-9)
                 np.testing.assert_allclose(r['sea_rise_only']+r['land_fall_only']+r['both_moved'],flooded,atol=1e-9)
                 rows.append(r)
-    save(OUT/'events.csv',rows)
+    save(out/'events.csv',rows)
 
 
 if __name__ == '__main__':

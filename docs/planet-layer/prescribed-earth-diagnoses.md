@@ -2,6 +2,11 @@
 
 ## Following the land through time
 
+Use the [pass 217 tracker](../../outputs/earth-tracks-217/index.html) for motion
+through plate mergers. At 150 Ma it covers 82.7% of modern land, with mixed
+columns and seam copies excluded. See the [checks](journal/279_2026-12-15_pass-217.md)
+before interpreting the newly visible sites.
+
 [Pass 216](journal/278_2026-12-15_pass-216.md) and the
 [interactive point tracks](../../outputs/earth-tracks-216/index.html) compare the
 pass 215 physical history with two Earth reconstructions. The Australian and South

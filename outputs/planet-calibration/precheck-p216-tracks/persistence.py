@@ -26,7 +26,7 @@ def last(z,sea,step):
     return state,since
 
 
-def duration(vals,w,masks):
+def duration(vals,w,masks,out=OUT):
     """Trapezoidal integration of wet indicators on the same sites at all dates."""
     rows = []
     for mode,d in zip(['raw','marine'],vals):
@@ -45,20 +45,20 @@ def duration(vals,w,masks):
                         r[side+'_myr'] = np.average(time,weights=w[ok])
                         r[side+'_crossings'] = np.average(crossings,weights=w[ok])
                     rows.append(r)
-    save(OUT/'duration.csv',rows)
+    save(out/'duration.csv',rows)
 
 
-def main():
+def main(out=OUT, region_masks=regions, tracks=None):
     from scripts.earth_event_atlas import endpoint
     from collect import ROOT, RUN
-    endpoint(CubeSphere(217),{'physical-215':ROOT/RUN/'000.npz'},OUT)
-    tr = load('tracks')
-    d = load('fields')
+    endpoint(CubeSphere(217),{'physical-215':ROOT/RUN/'000.npz'},out)
+    tr = load('tracks',out) if tracks is None else tracks
+    d = load('fields',out)
     s = curves(tr['sea'])['sim']
     cells = tr['cells']
     w = grid(180).area[cells]/1e6
-    masks = regions(cells)
-    duration(d['z'],w,masks)
+    masks = region_masks(cells)
+    duration(d['z'],w,masks,out)
     with np.load(CACHE/'000.npz') as src:
         g = CubeSphere(217)
         frac = reduce_grid(np.unpackbits(src['cont'])[:g.size][equirect_nodes(g,720)],4).ravel()[cells]
@@ -82,8 +82,8 @@ def main():
             if label=='5 Myr':
                 for t in AGES[:-1]:
                     dates.append(dict(region=region,older=t+5,younger=t,area=q@(since==t)))
-    save(OUT/'present.csv',results)
-    save(OUT/'onset.csv',dates)
+    save(out/'present.csv',results)
+    save(out/'onset.csv',dates)
 
 
 if __name__=='__main__':

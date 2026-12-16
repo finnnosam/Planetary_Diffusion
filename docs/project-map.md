@@ -871,3 +871,8 @@ Pass 216 adds the [moving-site and flooding comparison](planet-layer/journal/278
 under `outputs/planet-calibration/precheck-p216-tracks/`. Replay the pass 215 archive,
 reconstruct points, then generate `outputs/earth-tracks-216/index.html` and its CSV tables.
 The Earth sea curves are diagnostic inputs only.
+
+[Pass 217](planet-layer/journal/279_2026-12-15_pass-217.md#reproduction)
+uses `outputs/planet-calibration/precheck-p217-welds/` with the pass 216 cache to
+recover paths through mergers. See `outputs/earth-tracks-217/index.html` for
+previous and recovered points and `coverage.csv` for agreement with Müller.

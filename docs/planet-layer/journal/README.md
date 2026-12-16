@@ -287,3 +287,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [276_2026-12-15_pass-214.md](276_2026-12-15_pass-214.md) | Pass 214 (15 Dec). Aligned the reference maps through Africa and tested transported plate boundaries independently of crust grids in two prescribed Earth histories. |
 | [277_2026-12-15_pass-215.md](277_2026-12-15_pass-215.md) | Pass 215 (15 Dec). Corrected buried plate pairs, tested continuous trench matching in two prescribed histories and isolated extreme heights during plate retirement. |
 | [278_2026-12-15_pass-216.md](278_2026-12-15_pass-216.md) | Pass 216 (15 Dec). Compared 19,638 moving sites, Earth sea curves, flood duration and the contributions of ground and sea changes in the pass 215 replay. |
+| [279_2026-12-15_pass-217.md](279_2026-12-15_pass-217.md) | Pass 217 (15 Dec). Recovered continuous single-source paths across plate mergers and measured positional agreement separately. |
