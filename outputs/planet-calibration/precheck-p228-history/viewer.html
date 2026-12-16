@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>250 million years · Prescribed Earth</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f3;color:#1d3540;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1530px;margin:20px auto;padding:0 2.5vw}h1,h2,h3,p{margin:0}
+h1{font:normal 34px Georgia,serif}h2{font:normal 24px Georgia,serif}h3{font-weight:600;font-size:16px}
+header,nav,.row,#key,.notes{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header{margin-bottom:14px}header p{color:#4d646d}nav{justify-content:flex-start;gap:7px}
+button,select{font:inherit;font-size:14px;background:white;border:1px solid #b8c8cb;color:#244855;border-radius:5px;padding:6px 10px;cursor:pointer}
+button:hover,button.active{background:#d1e6e4;border-color:#177771}button:disabled{opacity:.5}
+#scrub{display:flex;gap:12px;align-items:center;background:#deebe8;margin-bottom:13px;padding:9px 12px;border-radius:7px}
+input{accent-color:#156569;flex:1;min-width:60px}output{font-weight:700;font-size:20px;min-width:77px;text-align:center}
+#maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+article{min-width:0;padding:10px 10px 8px;background:white;border:1px solid #d6e0df;border-radius:9px}
+article:nth-child(2){border-top:3px solid #b15821}article:last-child{border-top:3px solid #08766f}article:first-child{border-top:3px solid #486581}
+article .row{margin:0 0 8px;gap:3px}small,.notes,footer{font-size:13px;color:#51656c}
+canvas{display:block;width:100%;aspect-ratio:2/1;background:#dbe6eb;cursor:zoom-in}
+canvas:fullscreen{width:100vw;height:100vh;object-fit:contain;background:#122832;cursor:zoom-out}
+#key{justify-content:flex-start;gap:12px;color:#47616b;font-size:13px}
+i{display:inline-block;width:13px;height:11px;margin-right:5px;vertical-align:middle}.tools{margin:10px 0 14px}
+section{background:white;border-radius:9px;border:1px solid #d4dfde;padding:13px 16px}
+section .row{margin-bottom:10px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+th,td{padding:6px 10px;border-top:1px solid #e5ebea}th{font-weight:500}th:first-child,td:first-child{text-align:left}
+th:nth-child(4),td:nth-child(4){background:#fdf6ed;color:#984314}th:nth-child(5),td:nth-child(5){background:#e9f5f2;color:#065950}
+td:nth-child(5),td:nth-child(4){font-weight:650}tr.selected td:first-child{font-weight:700}
+#reading{color:#325561;font-size:13px;margin-top:9px}footer{padding:13px 0}a{color:#12686c}
+@media(max-width:940px){#maps{grid-template-columns:1fr}article{max-width:670px;margin:auto;width:100%}h1{font-size:29px}#scrub{position:sticky;top:0;z-index:1}#scrub span{display:none}}
+</style>
+<main>
+<header><div><h1>Prescribed Earth · 250 Ma to today</h1><p>One starting terrain, two water-loading rules</p></div>
+<nav><button data-pair="250 245">First 5 Myr</button><button data-pair="155 150">150 Ma</button>
+<button data-pair="40 25">South America</button><button data-pair="30 15">Australia</button><button data-pair="30 0">Today</button></nav></header>
+<div id="scrub"><button id="older" aria-label="Five million years older">←</button><span>250 Ma</span><input id="time" type="range" aria-label="Map date" min="0" max="50" value="45"><span>Today</span><button id="younger" aria-label="Five million years younger">→</button><output id="date"></output></div>
+<div id="maps"></div>
+<div class="row tools"><div id="key"></div><label>Highlight sites &nbsp;<select id="focus" aria-label="Highlighted lowland"><option value="-1">None</option><option value="0">Australia</option><option value="1">Amazon</option><option value="2">Paraná</option><option value="3">Europe</option></select></label></div>
+<section>
+<div class="row"><h2 id="title">Ground movement</h2><nav><label>Measure from <select id="start"></select></label><select id="mode" aria-label="Displacement measurement"><option>Mean · native grid</option><option>Mean · 1° maps</option><option>Paired median · native grid</option></select></nav></div>
+<div class="scroll"><table><thead><tr><th>Modern lowlands</th><th>Earth · Miller</th><th>Earth · Haq</th><th>Original</th><th>Continuous</th><th>Continuous − original</th><th>Sites</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="reading"></p></section>
+<footer><div class="notes"><span id="hover">Hover for terrain height relative to sea. Click a map to enlarge it.</span><span>Scroll over the timeline or use ← and → to move by 5 Myr.</span></div>
+<p style="margin:9px 0">The Earth panel uses PALEOMAP aligned through Africa. Each simulation follows the same prescribed stages. Maps show raw heights above each world's own sea. The table follows the same modern sites along each world's paths, weighted by modern area. Negative means down. The Australian contrast uses north minus south across 25° S. The displacement calculation uses raw terrain, including inland depressions.</p>
+<a href="intervals.csv">Selected movements</a> · <a href="heights.csv">Raw and marine heights</a> · <a href="coverage.csv">Tracking</a> · <a href="geography-native.csv">Native geography</a> · <a href="checks.csv">Run checks</a> · <a href="../earth-mechanism-227/index.html">42 Ma replay</a></footer>
+</main>
+<script>
+const data=__PAYLOAD__, $=id=>document.getElementById(id), time=$('time'), start=$('start')
+const names=['Australia','Amazon','Paraná','European plain','Australia · north','Australia · south','Australia · north − south']
+const fmt=v=>v==null?'—':(Math.round(v)>0?'+':'')+Math.round(v).toString().replace('-','−')+' m'
+$('maps').innerHTML=['Earth reconstruction','Original · lagged','Continuous loading'].map((title,i)=>
+ '<article><div class="row"><h3>'+title+'</h3><small id="land'+i+'"></small></div><canvas id="map'+i+'" width="1080" height="540" aria-label="'+title+'"></canvas></article>').join('')
+const stops=[[-11000,'#081831'],[-6000,'#163459'],[-3500,'#246195'],[-1000,'#4997b5'],[-200,'#85ccda'],[0,'#afdfdf'],[1,'#60884e'],[200,'#97ae61'],[500,'#d0c078'],[1000,'#d29a60'],[2500,'#a56345'],[4500,'#81594e'],[6500,'#e6ddcf'],[9000,'#ffffff']]
+$('key').innerHTML='Terrain · m '+[1,3,4,6,8,9,10,12].map(i=>'<span><i style="background:'+stops[i][1]+'"></i>'+stops[i][0]+'</span>').join('')
+const rgb=stops.map(([v,s])=>[1,3,5].map(j=>parseInt(s.slice(j,j+2),16)))
+const colors=new Uint8ClampedArray(24001*4)
+for(let v=-12000;v<=12000;v++){
+ const h=Math.max(-11000,Math.min(9000,v)), k=Math.max(1,stops.findIndex(([a])=>a>=h)), f=(h-stops[k-1][0])/(stops[k][0]-stops[k-1][0])
+ const j=4*(v+12000);for(let c=0;c<3;c++)colors[j+c]=rgb[k-1][c]*(1-f)+rgb[k][c]*f
+ colors[j+3]=255
+}
+const maps=[0,1,2].map(i=>$('map'+i)), loaded=new Map(), N=360*180
+async function unpack(t){
+ if(loaded.has(t))return loaded.get(t)
+ const bytes=Uint8Array.from(atob(data.frames[t/5].blob),c=>c.charCodeAt(0))
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))
+ const a=new Int16Array(await new Response(stream).arrayBuffer())
+ loaded.set(t,a);return a
+}
+const preview=document.createElement('canvas');preview.width=360;preview.height=180
+const ctx=preview.getContext('2d'), image=ctx.createImageData(360,180)
+function paint(a,i){
+ for(let n=0;n<N;n++){
+  let j=4*(12000+Math.max(-12000,Math.min(12000,a[i*N+n])))
+  for(let b=0;b<4;b++)image.data[4*n+b]=colors[j+b]
+ }
+ ctx.putImageData(image,0,0)
+ const c=maps[i].getContext('2d');c.drawImage(preview,0,0,1080,540)
+ const region=+$('focus').value, k=N*3+2*data.region.length*i
+ if(region>=0){
+  c.fillStyle='#fff98d';c.strokeStyle='#432808';c.lineWidth=1
+  data.region.forEach((r,n)=>{if(r===region&&a[k+2*n]>=0){c.beginPath();c.arc(a[k+2*n]*.3,a[k+2*n+1]*.3,2.7,0,2*Math.PI);c.fill();c.stroke()}})
+ }
+}
+let serial=0, displayed
+function table(t){
+ const old=+start.value, mode=$('mode').selectedIndex
+ $('title').textContent=t===250?'Initial state':'Ground movement · '+old+' → '+t+' Ma'
+ const rows=data.motion[old+'-'+t]
+ $('rows').innerHTML=!rows?'':rows.map((r,i)=>{
+  const k=[2,7,9][mode], a=r[k], b=r[k+1], gap=a==null||b==null?null:b-a
+  return '<tr class="'+(i===+$('focus').value?'selected':'')+'"><td>'+names[i]+'</td><td>'+fmt(mode===2?null:r[0])+'</td><td>'+fmt(mode===2?null:r[1])+'</td><td>'+fmt(a)+'</td><td>'+fmt(b)+'</td><td>'+fmt(gap)+'</td><td>'+(r[5]??'—')+'</td></tr>'
+ }).join('')
+ $('reading').textContent=t===250?'Move toward today to compare changes.':(mode===2?'Medians use individual paired ground changes. The Australian contrast and Earth estimates are reported for means only.':old>45?'Earth ground estimates are shown for the last 45 Myr. Earlier periods show the Australian contrast only, where a uniform sea-level change cancels.':'Earth columns use two alternative global sea corrections to reconstructed relative heights. They are estimates, not direct vertical measurements.')+' Positive differences indicate more uplift or less sinking under continuous loading.'
+}
+async function draw(){
+ const t=250-5*time.value, id=++serial, f=data.frames[t/5]
+ $('date').textContent=t+' Ma'
+ $('older').disabled=t===250;$('younger').disabled=t===0
+ const old=Math.min(250,Math.max(t+5,+start.value||40))
+ start.innerHTML=Array.from({length:(250-t)/5},(_,i)=>'<option value="'+(250-5*i)+'">'+(250-5*i)+' Ma</option>').join('')
+ start.value=old;start.disabled=t===250
+ document.querySelectorAll('[data-pair]').forEach(b=>b.classList.toggle('active',b.dataset.pair===old+' '+t))
+ table(t)
+ const a=await unpack(t);if(id!==serial)return
+ displayed=a
+ maps.forEach((m,i)=>{paint(a,i);$('land'+i).textContent=f.area[i].toFixed(1)+'% land'})
+}
+function move(n){time.stepUp(n);draw()}
+$('older').onclick=()=>move(-1);$('younger').onclick=()=>move(1)
+time.oninput=draw;time.onwheel=e=>{e.preventDefault();move(Math.sign(e.deltaY))}
+document.onkeydown=e=>{if(!['INPUT','SELECT'].includes(e.target.tagName)&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}}
+$('focus').onchange=start.onchange=$('mode').onchange=draw
+document.querySelectorAll('[data-pair]').forEach(b=>b.onclick=()=>{
+ const [s,t]=b.dataset.pair.split(' ').map(Number);time.value=(250-t)/5
+ start.innerHTML='<option value="'+s+'">'+s+'</option>';draw()
+})
+maps.forEach((c,i)=>{
+ c.onclick=()=>document.fullscreenElement?document.exitFullscreen():c.requestFullscreen()
+ c.onmousemove=e=>{
+  if(!displayed)return
+  const r=c.getBoundingClientRect(), scale=Math.min(r.width/360,r.height/180)
+  const x=Math.floor((e.clientX-r.left-r.width/2)/scale+180), y=Math.floor((e.clientY-r.top-r.height/2)/scale+90)
+  if(x<0||x>=360||y<0||y>=180)return
+  $('hover').textContent=(x-179.5)+'°, '+(89.5-y)+'°  ·  '+['Earth','Original','Continuous'].map((q,k)=>q+' '+fmt(displayed[k*N+y*360+x])).join('  /  ')
+ }
+ c.onmouseleave=()=>{$('hover').textContent='Hover for terrain height relative to sea. Click a map to enlarge it.'}
+})
+draw()
+</script></html>

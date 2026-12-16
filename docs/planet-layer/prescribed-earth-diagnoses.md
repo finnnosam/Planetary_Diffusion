@@ -2,6 +2,8 @@
 
 ## Following the land through time
 
+[Pass 228](journal/290_2026-12-15_pass-228.md) and the [full timeline](../../outputs/earth-history-228/index.html) compare the two loading rules from 250 Ma with persistent motion throughout the resolved stages. The South American vertical-motion benefit survives. Australia retains a large north–south error, and a merger creates a transient 98 km peak. [Next checks](follow-up-228.md).
+
 [Pass 227](journal/289_2026-12-15_pass-227.md) and the [controlled replay](../../outputs/earth-mechanism-227/index.html) trace the excess South American fall chiefly to how the simulation water-loads an evolving slab depression. The Australian north–south difference survives continuous loading and is mainly due to motion across a spatial gradient in the slab field. [Follow-up](follow-up-227.md).
 
 **Lead with signed ground change in metres.** [Pass 226](journal/288_2026-12-15_pass-226.md) and the [vertical motion timeline](../../outputs/earth-vertical-226/index.html) separate Earth estimates, simulated ground, height relative to sea and the sea correction. Focus on 40–25 Ma in South America and 30–15 Ma in northern Australia. Keep shoreline crossings as a secondary measure.

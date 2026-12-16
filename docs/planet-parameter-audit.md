@@ -500,3 +500,5 @@ distance references. No fitted rotation or change to solver settings.
 [Pass 226](planet-layer/journal/288_2026-12-15_pass-226.md) computes signed surface displacement with two Earth sea-level scenarios, including modern zero by definition. No model settings changed.
 
 [Pass 227](planet-layer/journal/289_2026-12-15_pass-227.md) varies only `mantle_water_rule` in the evolving 42 Ma replay. The mantle-only test advances existing parcels without further supply. The 100 m one-Myr jump count is diagnostic. No defaults changed.
+
+[Pass 228](planet-layer/journal/290_2026-12-15_pass-228.md) tests `mantle_water_rule=continuous` against `lagged` for the full 250 Myr of prescribed motion. Both use the pass 211 physical initial terrain, independent motion domains, material crossing and persistent velocity assignment. No production parameters changed.
