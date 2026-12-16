@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prescribed Earth · Lowland histories</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f3ee;color:#182f37;margin:24px auto;font:15px/1.45 system-ui;max-width:1160px;padding:0 16px}h1{font:35px Georgia;margin:5px 0 16px}h2{font-size:16px;margin:0 0 6px}small{font-size:13px;color:#53656b}section{padding:16px 20px;background:white;border:1px solid #dddcd6;border-radius:9px;margin:14px 0}
+button,select{font:inherit;color:inherit;border:1px solid #c7cfcf;background:white;border-radius:5px;padding:6px 10px;cursor:pointer}button:hover,button.on{background:#164955;color:white}select{font-weight:600;margin-right:auto}.bar,.stats,.maps{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.stats{margin:9px 0}.stats>div{flex:1;min-width:125px}.stats b{font-size:25px;display:block;font-variant-numeric:tabular-nums}.maps>div{flex:1;text-align:center;min-width:200px}canvas{max-width:100%;height:255px;image-rendering:pixelated;object-fit:contain}#graph{width:100%;display:block;cursor:crosshair;touch-action:pan-y}input{width:100%;accent-color:#17685e}a{color:#00675c}#era{font-size:20px;min-width:145px}p{margin:6px 0}.head{letter-spacing:1.6px;font-size:12px;font-weight:700;color:#256959}
+</style>
+<div class="head">PRESCRIBED EARTH &nbsp; / &nbsp; 250 MILLION YEARS</div>
+<h1>How far did the lowlands fall?</h1>
+<div class="bar"><select id="region" aria-label="Region"></select><button id="five">Largest 5 Myr fall</button><button id="one">Largest 1 Myr fall</button><button id="long">Largest sustained fall</button><button id="all">250 Ma to today</button></div>
+<section>
+<div class="bar"><b id="era"></b><small id="count"></small></div>
+<div class="stats" id="stats"></div>
+<div><b style="color:#085f57">━ Default ground</b> &nbsp; <b style="color:#b95928">━ Continuous loading</b> &nbsp; <b style="color:#527398">┄ Default sea</b> &nbsp; <small>Metres on the model datum · fixed sites for the curves</small></div>
+<svg id="graph" viewBox="0 0 1080 225"></svg>
+<input id="slider" type="range" aria-label="Move interval through time" min="0">
+<small>Scroll on the chart or drag the slider to move the selected interval. The broad event uses the largest peak-to-trough drop with a 25 m reversal. The five-million-year screen requires 50 m of loss and a falling majority. Europe shows its maximum below that threshold.</small>
+</section>
+<section>
+<div class="bar"><h2 style="margin-right:auto">The selected sites on today's map</h2><button id="plain">Show the central plain to 500 m</button></div>
+<div class="maps"><div>Earth today<sup> 1°</sup><br><canvas id="real"></canvas></div><div>Default today<sup> 1°</sup><br><canvas id="sim"></canvas></div><div>Ground change at selected sites<br><canvas id="delta"></canvas></div></div>
+<small>Blue is below sea level. Green and tan are higher land. The right map places moving sites at their modern locations. <b style="color:#ad352d">Red means lowering</b> and <b style="color:#006459">teal means rising</b>. Colour saturates at ±<span id="limit"></span> m. Hover for metres.</small>
+<p id="hint"></p>
+</section>
+<small>Modern PALEOMAP dry land up to 200 m, with wider North American samples listed separately. Interval statistics use paired sites and modern area weights. Broad events keep the full-history sample. The continuous rule is experimental. <a href="selected.csv">Results</a> · <a href="windows.csv">All windows</a> · <a href="reference.csv">Earth comparisons</a> · <a href="budget.csv">Replay terms</a></small>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id), L=data.tracks.lagged,C=data.tracks.continuous;
+let r,o,y,mode,span,curves,values;
+const fmt=v=>(Math.round(v)>0?'+':'')+Math.round(v)+' m';
+for(const n of Object.keys(data.regions))$('region').add(new Option(({Parana:'Paraná','Central 500':'Central North America ≤500 m','Central all':'Central North America · all dry land'})[n]||n,n));
+$('region').value='North America';
+function mean(arr,k){let a=0,w=0;arr.forEach((v,i)=>{if(k[i]){a+=r.w[i]*v;w+=r.w[i]}});return a/w}
+function height(tr,t){return r.ids.map(i=>tr.h[t][i]/10)}
+function set(kind){
+ mode=kind;r=data.regions[$('region').value];[o,y]=r.picks[kind]||[250,0];span=o-y;
+ $('slider').max=250-span;
+ curves=[L,C].map(tr=>tr.h.map((_,t)=>mean(height(tr,t),r.fixed))).concat([L.sea]);
+ for(const [id,m] of Object.entries({five:'5 Myr',one:'1 Myr',long:'episode 25',all:'all'}))$(id).className=kind===m?'on':'';
+ draw()
+}
+function draw(){
+ $('slider').value=250-o;
+ const k=r.ids.map((id,i)=>mode==='episode 25'?r.fixed[i]:L.h[o][id]!==-999999&&C.h[o][id]!==-999999);
+ const diff=tr=>r.ids.map((id,i)=>k[i]?(tr.h[y][id]-tr.h[o][id])/10:null);
+ values=diff(L);
+ $('era').textContent=o+' → '+y+' Ma';
+ $('count').textContent=k.filter(Boolean).length+' of '+k.length+' sites · '+span+' million years';
+ $('stats').innerHTML=[['Default ground',fmt(mean(values,k))],['Area falling',mean(values.map(v=>v<0?100:0),k).toFixed(1)+'%'],['Default sea',fmt(L.sea[y]-L.sea[o])],['Continuous ground',fmt(mean(diff(C),k))]].map(([s,v])=>'<div><small>'+s+'</small><b>'+v+'</b></div>').join('');
+ const step=250,lo=Math.floor(Math.min(...curves.flat())/step)*step,hi=Math.ceil(Math.max(...curves.flat())/step)*step;
+ const X=t=>65+4*(250-t),Y=v=>12+175*(hi-v)/(hi-lo);
+ let svg='<rect x="'+X(o)+'" y="8" width="'+4*span+'" height="182" fill="#ffedbd"/>';
+ for(let v=lo;v<=hi;v+=hi-lo>1750?500:250)svg+='<path d="M65 '+Y(v)+'h1000" stroke="#dbe3e1"/><text x="55" y="'+(Y(v)+5)+'" text-anchor="end">'+v+'</text>';
+ for(let t=0;t<=250;t+=25)svg+='<text x="'+X(t)+'" y="211" text-anchor="middle">'+t+'</text>';
+ curves.forEach((c,i)=>{svg+='<polyline stroke="'+['#085f57','#b95928','#527398'][i]+'" stroke-width="2.5" fill="none" '+(i===2?'stroke-dasharray="6 4"':'')+' points="'+c.map((v,t)=>X(t)+','+Y(v)).join(' ')+'"/>'});
+ for(const t of [o,y])svg+='<circle cx="'+X(t)+'" cy="'+Y(curves[0][t])+'" r="4" fill="#164955"/>';
+ $('graph').innerHTML=svg;
+ const limit=span>20?1200:span>1?350:150;
+ $('limit').textContent=limit;
+ const d=Array(r.width*r.height).fill(null);r.ix.forEach((j,i)=>d[j]=values[i]);
+ for(const [i,id] of ['real','sim','delta'].entries()){
+  const cv=$(id);cv.width=r.width;cv.height=r.height;
+  const ctx=cv.getContext('2d');
+  r.maps[0].forEach((v,j)=>{
+   const z=i===2?v:r.maps[i][j];
+   let color=z< -1200?'#1d4167':z< -650?'#365f88':z< -400?'#4e7ca1':z< -200?'#739eb9':z<=0?'#b4dce6':z<=200?'#9fc99c':z<=500?'#c1d49d':z<=1500?'#d9c297':'#ac906f';
+   if(i===2){color=z<=0?'#d4e0ea':'#e8e6dd';if(d[j]!=null){const f=Math.min(1,Math.abs(d[j])/limit);color='rgb('+(d[j]<0?[162,24,31]:[0,102,97]).map(v=>Math.round(255*(1-f)+v*f)).join(',')+')'}}
+   ctx.fillStyle=color;ctx.fillRect(j%r.width,Math.floor(j/r.width),1,1)
+  });
+  cv.onmousemove=e=>{const b=cv.getBoundingClientRect(),scale=Math.min(b.width/r.width,b.height/r.height),x=Math.floor((e.clientX-b.x-b.width/2)/scale+r.width/2),y=Math.floor((e.clientY-b.y-b.height/2)/scale+r.height/2),j=x+y*r.width;
+   if(x>=0&&x<r.width&&y>=0&&y<r.height)$('hint').textContent=(r.bounds[0]+x+.5)+'° longitude, '+(r.bounds[1]-y-.5)+'° latitude · Earth '+fmt(r.maps[0][j])+' · Default '+fmt(r.maps[1][j])+' · '+(d[j]==null?'Outside paired sample':'Ground change '+fmt(d[j]))}
+ }
+ $('hint').textContent='Modern Earth sample mean '+r.ref+' m above sea level.'
+}
+function move(v){o=Math.min(250,Math.max(span,250-Math.round(v)));y=o-span;draw()}
+$('slider').oninput=e=>move(+e.target.value);
+$('graph').onwheel=e=>{e.preventDefault();move(250-o+Math.sign(e.deltaY))};
+$('graph').onclick=e=>{const b=$('graph').getBoundingClientRect();move(((e.clientX-b.left)*1080/b.width-65)/4-span/2)};
+$('region').onchange=()=>set(mode);
+$('plain').onclick=()=>{$('region').value='Central 500';set('5 Myr')};
+$('five').onclick=()=>set('5 Myr');$('one').onclick=()=>set('1 Myr');$('long').onclick=()=>set('episode 25');$('all').onclick=()=>set('all');
+set('5 Myr')
+</script></html>

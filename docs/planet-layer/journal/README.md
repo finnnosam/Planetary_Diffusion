@@ -299,3 +299,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [288_2026-12-15_pass-226.md](288_2026-12-15_pass-226.md) | Pass 226 (15 Dec). Compared signed land motion in metres using matched sites, two sea histories and regional differences. |
 | [289_2026-12-15_pass-227.md](289_2026-12-15_pass-227.md) | Pass 227 (15 Dec). Isolated moving slab loads and tested continuous water loading in a 42 Ma replay. |
 | [290_2026-12-15_pass-228.md](290_2026-12-15_pass-228.md) | Pass 228 (15 Dec). Full 250 Myr prescribed comparison of continuous and lagged mantle water loading. |
+| [291_2026-12-15_pass-229.md](291_2026-12-15_pass-229.md) | Pass 229 (15 Dec). Central North America and the largest ground losses across five prescribed lowlands. |

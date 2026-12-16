@@ -35,9 +35,9 @@ def position(g,record,key):
     return key,xyz
 
 
-def trace(arm,start=0):
+def trace(arm,start=0,*,points=POINTS,destination=OUT):
     g = CubeSphere(217)
-    with np.load(POINTS) as p:
+    with np.load(points) as p:
         site,xyz,cells = p['site'],p['xyz'],p['cells']
     modern = nearest_nodes(g,xyz)
     n = len(site)
@@ -74,7 +74,7 @@ def trace(arm,start=0):
                 print(arm,t,int(live.sum()),flush=True)
     assert not np.any(np.diff((out['key'][start:]>=0).astype(int),axis=0)>0)
     if not start:
-        np.savez_compressed(OUT/(arm+'-tracks.npz'),**out)
+        np.savez_compressed(destination/(arm+'-tracks.npz'),**out)
     return out
 
 
