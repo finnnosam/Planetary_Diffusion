@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lowland displacement · Water and slab tests</title>
+<style>
+body{font:15px/1.5 system-ui;color:#223a40;background:#f3f5f2;margin:0}main{max-width:1130px;margin:3vh auto;padding:0 18px}
+h1,h2{font:normal 34px Georgia;margin:0}h2{font-size:23px}
+nav,header{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:15px 0}
+header{background:#e1ece9;padding:12px 15px;border-radius:7px}input{flex:1;min-width:150px;accent-color:#156765}
+button{border:1px solid #adc7c4;background:white;border-radius:6px;padding:7px 12px;cursor:pointer}
+p{margin:10px 0}#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+section{background:white;border:1px solid #d1dbda;border-radius:9px;padding:14px}
+b{font-size:25px}svg{display:block;width:100%;margin:8px auto}
+aside,footer,table{font-size:14px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:4px 0;border-top:1px solid #e1e6e5;text-align:right}th{text-align:left;font-weight:400}
+aside{background:#f1f6f5;padding:8px;margin:9px 0;border-radius:5px}footer{margin:16px 0}a{color:#18665f}
+@media(max-width:900px){#cards{grid-template-columns:1fr}section{max-width:485px;margin:auto}}
+</style>
+<main><h1>What drove the lowlands down?</h1>
+<p>Each chart starts at zero. Negative values mean sinking. In Australia the measure is northern minus southern motion, so a negative value means the north fell farther. The windows start at different geological dates.</p>
+<header><label for="t">Elapsed time</label><input id="t" type="range" min="0" max="15" value="15"><strong id="elapsed"></strong><button id="end">Full interval</button></header>
+<nav><span style="color:#ac4316">━ Original simulation</span><span style="color:#006d74">━ Continuous water loading</span><span style="color:#74539b">┄ Slab relief removed on fixed surfaces</span></nav>
+<div id="cards"></div>
+<footer>Changes in metres, weighted by modern lowland area. The orange and teal curves come from evolving simulations. The dashed curve retains the original geological history and removes the direct slab height term at each date. Its thermal response adjusts. The table splits the original displacement into additive terms. The water row includes both slab and thermal loading. Removing all water effects would also remove real physical loading.<p>Earth estimates refer to the full 15 Myr only. South America uses the Miller and Haq corrections. The uniform sea contribution cancels in Australia's north–south difference.</p>
+<a href="contributions.csv">Full budget</a> · <a href="steps.csv">One-Myr steps</a> · <a href="source.csv">Slab sources</a> · <a href="inheritance.csv">Slab supply test</a> · <a href="../earth-vertical-226/index.html">Earth comparison</a></footer></main>
+<script>
+const data=__PANELS__, t=document.getElementById('t'), fmt=v=>(Math.round(v)>0?'+':'')+Math.round(v).toString().replace('-','−')+' m'
+const colors=['#ac4316','#006d74','#74539b'], lines=['ground','run_ground','no_slab']
+function draw(){
+ const j=Number(t.value)
+ document.getElementById('elapsed').textContent=j+' Myr'
+ document.getElementById('cards').innerHTML=data.map((p,i)=>{
+ const x=u=>43+17*u,y=z=>50-z*.39
+ const svg='<svg viewBox="0 0 320 222" font-size="11" fill="#385961">'+
+ [100,0,-100,-200,-300].map(z=>'<text x="37" y="'+(y(z)+4)+'" text-anchor="end">'+z+'</text><path d="M43 '+y(z)+'h255" stroke="'+(z?'#e2e8e7':'#8aabab')+'"/>').join('')+
+ [0,5,10,15].map(u=>'<text x="'+x(u)+'" y="212" text-anchor="middle">'+(p.start-u)+' Ma</text>').join('')+
+ '<path d="M'+x(j)+' 9v184" stroke="#799295" stroke-dasharray="3 2"/>'+
+ lines.map((k,n)=>'<polyline points="'+p[k].map((v,u)=>x(u)+','+y(v)).join(' ')+'" stroke="'+colors[n]+'" fill="none" stroke-width="2.5" '+(n===2?'stroke-dasharray="5 4"':'')+'/><circle cx="'+x(j)+'" cy="'+y(p[k][j])+'" r="4" fill="'+colors[n]+'"/>').join('')+'</svg>'
+ const row=(k,v)=>'<tr><th>'+k+'</th><td>'+fmt(v)+'</td></tr>'
+ return '<section><h2>'+['Amazon','Paraná','Australia · north − south'][i]+'</h2>'+p.start+' → '+(p.start-j)+' Ma<br><b style="color:'+colors[0]+'">'+fmt(p.ground[j])+'</b> original<br><b style="color:'+colors[1]+'">'+fmt(p.run_ground[j])+'</b> continuous'+svg+
+ '<aside>Earth over 15 Myr &nbsp; <strong>'+p.earth.map(fmt).join(' / ')+'</strong></aside><table>'+row('Without slab relief',p.no_slab[j])+'</table><p><strong>Original ground change</strong></p><table>'+
+ row('Crust, flexure and sediment',p.base[j])+row('Slab response in air',p.air[j])+row('Water contribution',p.wet_extra[j]+p.thermal_extra[j])+row('Thermal change in air',p.dry_thermal[j])+row('Plume swell',p.swell[j])+'</table></section>'
+ }).join('')
+}
+t.oninput=draw;t.onwheel=e=>{e.preventDefault();t.stepUp(Math.sign(e.deltaY));draw()}
+document.getElementById('end').onclick=()=>{t.value=15;draw()};draw()
+</script></html>

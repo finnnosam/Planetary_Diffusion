@@ -2,6 +2,8 @@
 
 ## Following the land through time
 
+[Pass 227](journal/289_2026-12-15_pass-227.md) and the [controlled replay](../../outputs/earth-mechanism-227/index.html) trace the excess South American fall chiefly to how the simulation water-loads an evolving slab depression. The Australian north–south difference survives continuous loading and is mainly due to motion across a spatial gradient in the slab field. [Follow-up](follow-up-227.md).
+
 **Lead with signed ground change in metres.** [Pass 226](journal/288_2026-12-15_pass-226.md) and the [vertical motion timeline](../../outputs/earth-vertical-226/index.html) separate Earth estimates, simulated ground, height relative to sea and the sea correction. Focus on 40–25 Ma in South America and 30–15 Ma in northern Australia. Keep shoreline crossings as a secondary measure.
 
 [Pass 225](journal/287_2026-12-15_pass-225.md) and the [Earth comparison](../../outputs/earth-observed-225/index.html) place the simulated losses alongside shelf subsidence in northern Australia, the western Amazon wetlands and the Laguna Paiva sea in Argentina. Large depth errors predate these events. Check the ground history as well as the timing of marine deposition.
