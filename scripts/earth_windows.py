@@ -40,6 +40,7 @@ def water(sim):
 
 def start(root=ROOT):
     sim, meta = forced._restore_driver(root)
+    sim.network_rule = 'nearest'  # Rebuild the archived pass 206 history.
     hosts = dict(zip(meta['initial_ids'], sim.plates, strict=True))
     sim.complete_host_search = True
     return sim, hosts, forced.rotations(meta['initial_ids'])

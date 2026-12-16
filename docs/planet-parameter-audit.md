@@ -490,3 +490,5 @@ distance references. No fitted rotation or change to solver settings.
 [Pass 221](planet-layer/journal/283_2026-12-15_pass-221.md) uses a 5 km motion mismatch per 1 Myr step for event detection, with 10 and 20 km checks. Half a cell sets the experimental switch and persistence margins. No default parameter changed.
 
 [Pass 222](planet-layer/journal/284_2026-12-15_pass-222.md) retains the half-cell switch and persistence margins from pass 221 for the 85 Ma replay. The 250 and 1,000 km thresholds classify results only. No default parameter changed.
+
+[Pass 223](planet-layer/journal/285_2026-12-15_pass-223.md) adopts `--network-rule persist` for prescribed Earth only. It uses half the local square root of cell area per one-Myr step as a numerical resolution margin. Retain `--network-rule nearest` for comparison. This changes the reconstruction driver only. Earth Start, water and solver parameters are unchanged.

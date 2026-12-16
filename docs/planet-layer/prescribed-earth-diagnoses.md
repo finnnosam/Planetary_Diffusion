@@ -2,6 +2,8 @@
 
 ## Following the land through time
 
+[Pass 223](journal/285_2026-12-15_pass-223.md) makes velocity-based assignment with persistence the default for new prescribed runs. Older checkpoints retain the nearest rigid plate rule. Keep the [transfer and rigid-block investigations](follow-up-222.md) open.
+
 [Pass 222](journal/284_2026-12-15_pass-222.md) traces [lost and newly inaccurate sites](../../outputs/earth-carriers-222/index.html) through transfers, burial and column creation. The 85 Ma replay reduces network motion error by 41%. It worsens modern Australian flooding and reverses most of the shorter trial’s Amazon improvement. See [next checks](follow-up-222.md).
 
 [Pass 221](journal/283_2026-12-15_pass-221.md) follows the [491 sites over 250 km out at 150 Ma](../../outputs/earth-divergence-221/index.html). Most first diverge in deforming networks. The 40 Ma persistence test improves motion but still loses paths. Read the matched distances and coverage together.

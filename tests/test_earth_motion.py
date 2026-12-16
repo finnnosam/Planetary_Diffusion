@@ -81,6 +81,7 @@ def test_topology_change_and_motion(tmp_path):
              velocity=np.empty((0, 3)), ids=[11, 22, 33], omega=[[0, 0, 0], [0, 0, .01], [0, .01, 0]])
     hosts, stats = drive(sim, dict(zip((11, 44), sim.plates)), tmp_path, 240)
     assert stats['retired'] == [[44, 22]]
+    assert stats['network_rule'] == 'persist'
     assert stats['created'] == [22, 33] and stats['transfer_km2'] > 0
     assert stats['mismatch_pct'] == 0 and stats['crust_delta_km3'] == 0
     assert not sim.events and len(sim.plates) == 3
@@ -274,6 +275,7 @@ def test_transfer_report_keeps_sign_date_and_magnitude_and_distinguishes_legacy(
                          crust_delta_km3=-64475. if age == 3 else 0., sediment_delta_km3=0.))
     rows[-1]['crust_delta_km3'] = 4.
     old = coverage(rows)
+    assert old['network_rule'] == 'nearest'
     assert 'unread_carried' not in old
     assert old['crust_delta_km3'] == dict(max_abs=64475., sum_abs=64479., signed_peak=-64475., peak_departure_ma=3)
     assert old['sediment_delta_km3']['peak_departure_ma'] is None
@@ -286,6 +288,16 @@ def test_transfer_report_keeps_sign_date_and_magnitude_and_distinguishes_legacy(
     assert new['crust_delta_km3']['peak_departure_ma'] == 1
     assert new['crust_delta_km3']['signed_peak'] == 4.
     assert new['sediment_delta_km3']['peak_departure_ma'] == 240
+    for row in rows[11:]:
+        row.update(network_rule='persist', network_changed_km2=1.)
+    rows[-1]['network_changed_km2'] = 20.
+    updated = coverage(rows)
+    assert updated['network_rule'] == 'persist'
+    assert updated['network_changed_km2']['peak_departure_ma'] == 1
+    rows[0]['network_rule'] = 'nearest'
+    with pytest.raises(ValueError, match='network rule'):
+        coverage(rows)
+    rows[0]['network_rule'] = 'persist'
     rows[-5]['sediment_delta_km3'] = float('nan')
     with pytest.raises(ValueError, match='Nonfinite prescribed transfer'):
         coverage(rows)
@@ -467,6 +479,7 @@ def test_prescribed_checkpoint_replays_topology_change_and_checks_inputs(tmp_pat
     monkeypatch.setattr(driver, 'restored', lambda *args: (fixture(), {}))
     other, lookup = driver.resume(root, 240)
     assert other.complete_host_search
+    assert other.network_rule == 'persist'
     assert other.carry_unread
     assert lookup[44] is other.plates[1]
     rows = [{} for _ in range(10)]
@@ -488,6 +501,11 @@ def test_prescribed_checkpoint_replays_topology_change_and_checks_inputs(tmp_pat
         (out/'history.jsonl').write_text('\n'.join(map(json.dumps, rows)))
     write()
     driver.verify(root, 'forced', 240, 239)
+    rows[-1].pop('network_rule')
+    write()
+    with pytest.raises(ValueError, match='network rule'):
+        driver.verify(root, 'forced', 240, 239)
+    rows[-1]['network_rule'] = 'persist'
     rows[-1].pop('complete_host_search')
     write()
     with pytest.raises(ValueError, match='host search'):
@@ -547,7 +565,10 @@ def test_prior_prescribed_restart_uses_recorded_lakes_only(tmp_path, monkeypatch
         del sim.p['lake_fill_rule']
     else:
         sim.p['lake_fill_rule'] = saved
-    driver.save_checkpoint(tmp_path, out, sim, {})
+    # This older snapshot predates both network policy and checkpoint stamping.
+    sim.host_keys = {}
+    driver.plate_checkpoint._write(sim, out/'restart-240.npz', driver._identity(tmp_path))
+    del sim.host_keys
     sim.t = -230.
     sim.p['te_m'] += 1.
     driver.save_checkpoint(tmp_path, out, sim, {})
@@ -559,6 +580,7 @@ def test_prior_prescribed_restart_uses_recorded_lakes_only(tmp_path, monkeypatch
 
     monkeypatch.setattr(driver, 'restored', rebuild)
     restored, _ = driver.resume(tmp_path, 240)
+    assert restored.network_rule == 'nearest'
     assert restored.p['lake_fill_rule'] == (saved or 'linear')
     with pytest.raises(ValueError, match='defaults'):
         driver.resume(tmp_path, 230)

@@ -144,7 +144,10 @@ const c=d.support?d.coverage.inherited:d.coverage;
 const mismatch=d.support?
  'Exposed material on a different plate than assigned averages '+c.mismatch_pct.mean.toFixed(1)+'% with the background field and '+d.coverage.slabs.mismatch_pct.mean.toFixed(1)+'% without it. ':
  c.mismatch_pct.mean.toFixed(1)+'% of exposed material by area remains on a different plate than assigned. ';
-$('quality').textContent='After 240 Ma, nearby rigid plates stand in for deforming regions and gaps across '+c.approximate_pct.mean.toFixed(1)+'% of the globe on average. '+mismatch+'Splits and mergers are approximate.';
+const assignment=c.network_rule==='persist'?
+ 'In deforming regions, local velocities guide the choice of plate. Small differences favor keeping the current motion. ':
+ 'Deforming regions use the nearest rigid plate. ';
+$('quality').textContent='After 240 Ma, nearby rigid plates stand in for deforming regions and gaps across '+c.approximate_pct.mean.toFixed(1)+'% of the globe on average. '+assignment+mismatch+'Splits and mergers are approximate.';
 if(d.support)$('quality').textContent+=' Both trajectories use the crust transfer from before the 80 Ma repair.';
 if(!d.support && c.complete_host_search===false)$('quality').textContent+=' This run used the earlier transfer search, which could miss vacant neighbours.';
 if(!d.support){

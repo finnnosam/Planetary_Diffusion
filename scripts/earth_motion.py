@@ -68,6 +68,10 @@ def coverage(rows):
     if len(searches) != 1:
         raise ValueError('Inconsistent prescribed host search')
     stats = dict(complete_host_search=searches.pop())
+    assignment = {r.get('network_rule', 'nearest') for r in stages}
+    if len(assignment) != 1 or ('network_rule' in rows[0] and rows[0]['network_rule'] not in assignment):
+        raise ValueError('Inconsistent prescribed network rule')
+    stats['network_rule'] = assignment.pop()
     carries = {'unread_carried' in r for r in stages}
     if len(carries) != 1:
         raise ValueError('Inconsistent prescribed handling of unread continental material')
@@ -83,6 +87,8 @@ def coverage(rows):
     if rule != 'domain':
         stats['crossing_rule'] = rule
     keys = ('approximate_pct', 'network_pct', 'missing_pct', 'mismatch_pct', 'transfer_km2')
+    if stats['network_rule'] == 'persist':
+        keys += ('network_changed_km2',)
     if domains.pop():
         keys += ('material_diff_pct',)
     if any('remnant_grids' in r for r in stages):
@@ -253,6 +259,8 @@ def poster(out, maps, labels=LABELS, support=False):
 
 
 def main():
+    from scripts.earth_forced import checkpoint_ages, NETWORK_RULES
+
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--out', type=Path)
@@ -263,6 +271,8 @@ def main():
     parser.add_argument('--checkpoints', nargs='+', type=int, default=[], metavar='MA',
                         help='Save optional prescribed restarts at these ages (240 to 1 Ma)')
     parser.add_argument('--workers', type=int, default=5, help='Parallel reconstruction workers')
+    parser.add_argument('--network-rule', choices=NETWORK_RULES,
+                        help='Prescribed motion only. Use persistent velocity assignment (default) or nearest rigid motion')
     add_coast_flag(parser)
     add_frame_flag(parser)
     parser.add_argument('--advect-domains', action='store_true',
@@ -274,7 +284,7 @@ def main():
     args = parser.parse_args()
     if args.report:
         if (args.slabs or args.checkpoints or args.separate_grids or args.advect_domains or args.reconcile_coasts
-                or args.relief_frame or args.crossing_rule or args.arm is not None):
+                or args.relief_frame or args.crossing_rule or args.network_rule or args.arm is not None):
             parser.error('Cannot change simulation options or save checkpoints in an existing report')
         compare(args.report, args.forced_folder or 'forced')
         return
@@ -286,7 +296,6 @@ def main():
     if root.exists() or args.workers < 1:
         parser.error('Use a new output directory and at least one worker')
     py = [sys.executable, '-u', '-m']
-    from scripts.earth_forced import checkpoint_ages
     try:
         ages = checkpoint_ages(args.checkpoints)
     except ValueError as exc:
@@ -313,6 +322,8 @@ def main():
             raise RuntimeError('Earth Start failed during initialization')
         subprocess.run([*py, 'scripts.earth_stages', root/'stages', '--workers', str(args.workers)], check=True)
         extra = ['--checkpoints', *map(str, ages)] if ages else []
+        if args.network_rule:
+            extra.extend(['--network-rule', args.network_rule])
         if args.separate_grids:
             extra.append('--separate-grids')
         if args.advect_domains:

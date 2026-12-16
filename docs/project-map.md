@@ -598,8 +598,13 @@ reads later terrain or seafloor ages during evolution.
 - `scripts/earth_stages.py` resolves every later one-Myr departure stage
   from Müller 2019 v2.0. `scripts/earth_forced.py` drives the existing solver
   and logs approximation and transfer errors in `forced/history.jsonl`.
-  The boundaries prescribe changes in plate membership. Deforming networks
-  use nearby rigid velocities. Overlapping material can remain on its old host.
+  The boundaries prescribe changes in plate membership. Overlapping material can remain on its old host.
+  Since [pass 223](planet-layer/journal/285_2026-12-15_pass-223.md), `scripts/earth_network.py`
+  uses the stage velocities to choose among bordering rigid motions in deforming regions.
+  The default is `--network-rule persist`. For historical comparisons, pass `--network-rule nearest`
+  to `Earth Motion.cmd` or `python -m scripts.earth_forced` on a fresh run.
+  Verification reads the checkpoint's rule, with nearest for older saves.
+  The pass 223 comparison script is `outputs/planet-calibration/precheck-p223-network/verify223.py`.
 - To prepare a separate prior, put `optimisation/1000_0_rotfile_MantleOpt.rot`
   and `Topologies/` from the [v1.2.4 plate archive](https://zenodo.org/records/13636799)
   under `data/Muller2022/`. Use the

@@ -16,13 +16,16 @@ from planet_tectonics.graphops import fill_label_gaps
 from scripts.earth_history import reduce_grid
 from scripts.earth_replay import prescribe, restored, rotations
 from scripts.plate_origins import erosion_peak, monitor
-from scripts import plate_checkpoint
+from scripts import earth_network, plate_checkpoint
 
 COLUMNS = ('thick', 'sed', 'rock', 'cold', 'arc_load')
 STATE = ('cont', 'born', 'orog', 'therm', 'slab', 'under')
+DEFAULT_NETWORK_RULE = 'persist'
+NETWORK_RULES = (DEFAULT_NETWORK_RULE, 'nearest')
 
 
-def load_stage(folder, age, g):
+def load_stage(folder, age, g, *, incumbent=None):
+    """Read nearest rigid labels, refining network motion when given departure hosts."""
     with np.load(folder/f'{age:03d}.npz') as d:
         ids, raw, omega = d['ids'], d['owner'], d['omega']
         net, v = d['network'], d['velocity']
@@ -31,13 +34,15 @@ def load_stage(folder, age, g):
                 or np.any((net < 0) | (net >= g.size)) or np.any(raw[net] >= 0)):
             raise ValueError('Invalid stage raster')
         missing = np.isin(raw, d['missing'])
-    # Network cells and missing stages inherit the nearest valid rigid motion.
-    labels = np.where(missing, -1, raw).astype(np.int64)
-    labels, _ = fill_label_gaps(labels, g.nbr, g.dist)
+    # Nearest rigid motion is also the fallback for missing and unreachable samples.
+    source = np.where(missing, -1, raw).astype(np.int64)
+    labels, _ = fill_label_gaps(source, g.nbr, g.dist)
     if np.any(labels < 0) or not np.array_equal(np.unique(labels), ids):
         raise ValueError('Incomplete rigid plate assignment')
     valid = np.isfinite(v).all(1)
     x = net[valid]
+    if incumbent is not None:
+        changed = earth_network.assign(g, labels, source >= 0, ids, omega, x, v[valid], incumbent)
     speed = np.cross(omega[np.searchsorted(ids, labels[x])], g.xyz[x])*g.radius/1e3
     a = g.area
     err = np.linalg.norm(speed-v[valid], axis=1)
@@ -45,6 +50,8 @@ def load_stage(folder, age, g):
                  approximate_pct=100*a[(raw < 0) | missing].sum()/a.sum(),
                  network_error_km_myr=np.average(err, weights=a[x]) if len(x) else None,
                  network_missing=len(net)-len(x))
+    if incumbent is not None:
+        stats.update(network_rule='persist', network_changed_km2=changed)
     return labels, dict(zip(ids.tolist(), omega, strict=True)), stats
 
 
@@ -212,7 +219,14 @@ def transfer(sim, hosts, labels, vectors):
 
 
 def drive(sim, hosts, folder, age):
-    labels, vectors, stats = load_stage(folder, age, sim.g)
+    rule = getattr(sim, 'network_rule', DEFAULT_NETWORK_RULE)
+    if rule == 'persist':
+        incumbent = earth_network.incumbents(sim, hosts)
+        labels, vectors, stats = load_stage(folder, age, sim.g, incumbent=incumbent)
+    elif rule == 'nearest':
+        labels, vectors, stats = load_stage(folder, age, sim.g)
+    else:
+        raise ValueError('Unknown prescribed network rule')
     domains = getattr(sim, 'advect_domains', False)
     if domains and hasattr(sim, 'material_owner'):
         # Transfers and welds address material, not the previous kinematic partition.
@@ -300,6 +314,7 @@ def save_checkpoint(root, out, sim, hosts):
     age = int(-sim.t)
     checkpoint_ages([age])
     state = copy.copy(sim)
+    state.network_rule = getattr(sim, 'network_rule', DEFAULT_NETWORK_RULE)
     state.complete_host_search = getattr(sim, 'complete_host_search', True)
     state.carry_unread = getattr(sim, 'carry_unread', True)
     state.host_keys = {key: plate.id for key, plate in hosts.items() if plate in sim.plates}
@@ -327,6 +342,8 @@ def resume(root, age, folder='forced'):
     sim.p.setdefault('backarc_strip', 'any')
     if sim.t != -age:
         raise ValueError('Checkpoint age differs')
+    # Histories predating velocity-based assignment used nearest rigid motion.
+    sim.network_rule = getattr(sim, 'network_rule', 'nearest')
     # Pre-pass-194 checkpoints stopped at the first rank with no winner.
     sim.complete_host_search = getattr(sim, 'complete_host_search', False)
     # Original histories could lose exposed material if a retiring plate
@@ -356,6 +373,8 @@ def verify(root, folder, age, until=0, *, observe=None, restart_folder=None):
         state = sim.state()
         row = dict(**monitor(sim, state), sea=float(state['sea_level_m']), **stats)
         expected = rows[250-t]
+        if t < age and row.get('network_rule', 'nearest') != expected.get('network_rule', 'nearest'):
+            raise ValueError(f'Restart differs at {t} Ma on network rule')
         if t < age and row.get('complete_host_search', False) != expected.get('complete_host_search', False):
             raise ValueError(f'Restart differs at {t} Ma on host search')
         if t < age and ('unread_carried' in row) != ('unread_carried' in expected):
@@ -396,13 +415,16 @@ def resolve_crossing_rule(advect_domains, flow_power, requested):
 
 
 def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, complete_host_search=True,
-        retain_parent_frame=False, advect_domains=False, crossing_rule=None):
+        retain_parent_frame=False, advect_domains=False, crossing_rule=None, network_rule=DEFAULT_NETWORK_RULE):
     from scripts.earth_drift import AGES
     from scripts.plate_origins import FIELDS
     if not 0 <= years <= 250 or not folder or Path(folder).name != folder or folder == '..':
         raise ValueError('Use 0 to 250 steps and a fresh subdirectory name')
     checkpoint_ages(checkpoints, years)
+    if network_rule not in NETWORK_RULES:
+        raise ValueError('Unknown prescribed network rule')
     sim, meta = _restore_driver(root)
+    sim.network_rule = network_rule
     sim.complete_host_search = complete_host_search
     rule = resolve_crossing_rule(advect_domains, sim.p['flow_power'], crossing_rule)
     if rule != 'domain':
@@ -432,6 +454,7 @@ def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, comple
             st = sim.state()
             row = dict(**monitor(sim, st), sea=float(st['sea_level_m']), **info)
             if not step:
+                row['network_rule'] = network_rule
                 if meta['changes']:
                     row['changes'] = meta['changes']
                 if 'params_effective' in meta:
@@ -457,6 +480,8 @@ if __name__ == '__main__':
     parser.add_argument('root', type=Path)
     parser.add_argument('--folder', default='forced')
     parser.add_argument('--years', type=int, default=250)
+    parser.add_argument('--network-rule', choices=NETWORK_RULES,
+                        help='Use persistent velocity assignment (default) or the original nearest rigid motion')
     parser.add_argument('--separate-grids', action='store_true',
                         help='Experimental. Retain unresolved crust on retiring grids and rotate by remaining area')
     parser.add_argument('--advect-domains', action='store_true',
@@ -470,10 +495,10 @@ if __name__ == '__main__':
     mode.add_argument('--verify-from', type=int, metavar='MA', help='Read-only replay from this age to 250 minus --years')
     args = parser.parse_args()
     if args.verify_from is not None:
-        if args.separate_grids or args.retain_parent_frame or args.advect_domains or args.crossing_rule:
-            parser.error('Replay uses the retirement policy stored in the checkpoint')
+        if args.separate_grids or args.retain_parent_frame or args.advect_domains or args.crossing_rule or args.network_rule:
+            parser.error('Replay uses the policies stored in the checkpoint')
         verify(args.root, args.folder, args.verify_from, 250-args.years)
     else:
         run(args.root, args.folder, args.years, args.checkpoints, separate_grids=args.separate_grids,
             retain_parent_frame=args.retain_parent_frame, advect_domains=args.advect_domains,
-            crossing_rule=args.crossing_rule)
+            crossing_rule=args.crossing_rule, network_rule=args.network_rule or DEFAULT_NETWORK_RULE)
