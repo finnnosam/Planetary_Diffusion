@@ -123,3 +123,4 @@ passes it explicitly while `PARAMS` still holds the old value (see the warning i
 | 15 Dec | Keep water and physics unchanged. Southern lowlands spend far too long underwater while Europe rarely floods. Track surface changes separately from the solved sea. | [278](journal/278_2026-12-15_pass-216.md) |
 | 15 Dec | Accept single-source merger links for the replay tracker. Exclude mixed and seam copies and stop on address reuse. Joint motion coverage at 150 Ma reaches 82.7%. | [279](journal/279_2026-12-15_pass-217.md) |
 | 15 Dec | Use common sites on both sides of the timeline and calculate distances against the visible reference. Keep the two reconstructions separate. | [280](journal/280_2026-12-15_pass-218.md) |
+| 15 Dec | Add Cao as a second shoreline check across whole intervals. Retain the original Müller motion sample and the native atlas values. No forcing change. | [281](journal/281_2026-12-15_pass-219.md) |

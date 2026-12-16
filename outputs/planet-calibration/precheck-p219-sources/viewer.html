@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moving land · Three reconstructions and prescribed Earth</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:16px 22px 30px;max-width:1400px;background:#091620;color:#e5eff4;font:14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.bar,article>div,footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}h1{font-size:24px;margin:0;font-weight:600;letter-spacing:-.5px}
+header{justify-content:space-between}a{color:#86dce1}button,select{background:#172e3e;border:1px solid #365365;padding:6px 8px;border-radius:6px;color:inherit;font:inherit;cursor:pointer}
+button:hover,select:hover{background:#204458}input{flex:1;accent-color:#f6c571;min-width:80px}
+p{margin:5px 0 10px;color:#b3c6d0}.bar{margin:10px 0}b{font-weight:600}output{font-weight:650;font-size:21px;min-width:88px;color:#f6c571}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}article{background:#102534;border-radius:9px;overflow:hidden;border:1px solid #254051}
+article>div{justify-content:space-between;padding:7px 12px;background:#172d3d}canvas{display:block;width:100%;cursor:crosshair}
+small,#coverage,#note{color:#b7cdd8;font-size:13px}#coverage{margin-left:auto}#readout{min-height:24px;margin:6px 0;color:#ffdb95}
+i{display:inline-block;height:10px;width:10px;border-radius:2px;margin-right:5px}footer{gap:15px;margin-top:10px}
+@media(max-width:760px){main{grid-template-columns:1fr}body{padding:10px}#coverage{margin-left:0}}
+</style>
+<header><h1>Moving land through Earth history</h1><small>Prescribed Earth &nbsp; / &nbsp; 250 million years &nbsp; / &nbsp; Pass 219</small></header>
+<p>Scroll over a map or use the arrow keys. Click a site to follow it. Hold <b>B</b> to blink the simulation over the other panels.</p>
+<section class="bar">
+<button id="older" aria-label="Older">◀</button><span>250</span><input type="range" min="0" max="50" value="20" id="age" aria-label="Time from 250 Ma to today"><span>0</span><button id="younger" aria-label="Younger">▶</button><output id="date"></output>
+<select id="region" aria-label="Modern selection"></select>
+<select id="view" aria-label="Position model"><option>Original paths · Africa aligned</option><option>Transfer both onto Müller</option><option>Modern site layout</option></select>
+</section>
+<section class="bar">
+<select id="sample" aria-label="Sampling"><option>Flooding · published layer order</option><option>Flooding · exclude overlaps</option><option selected>Motion · all paired sites</option></select>
+<select id="mode" aria-label="Height threshold"><option>Marine</option><option>Raw sea level</option></select>
+<span id="coverage"></span></section>
+<main id="maps">
+<article><div><b>PALEOMAP</b><span id="s0"></span></div><canvas width="1440" height="720"></canvas></article>
+<article><div><b id="cao">Cao</b><span id="s1"></span></div><canvas width="1440" height="720"></canvas></article>
+<article><div><b id="third"></b><span id="s2"></span></div><canvas width="1440" height="720"></canvas></article>
+<article><div><b>Simulation</b><span id="s3"></span></div><canvas width="1440" height="720"></canvas></article>
+</main>
+<footer id="legend"></footer>
+<div id="readout"></div>
+<p id="interval"></p><p id="note"></p><p id="audit"></p>
+<details><summary>How to read the maps and the missing sites</summary>
+<p>Dots represent modern dry 1° cell centres, weighted by modern cell area. Empty space is unsampled. The four lowland regions use modern elevations up to 200 m. All panels share one sample. Click a dot to see its modern location and its original separation from the simulation. The map view zooms together for regional selections.</p>
+<p>Original positions use each source’s own rotations, aligned through Africa to Müller 2019. Cao uses Matthews 2016 plate IDs for each interval. These can change between maps. The transferred view preserves each site’s historical class at the Müller position. Simulated columns keep their measured positions. Placing a reference on Müller cannot test independent motion accuracy.</p>
+<p>Flooding requires both surface heights and an unambiguous plate assignment. Cao maps span broad intervals, with land and mountains above shallow marine in publication order. Ice and missing classes are excluded. The strict option drops land–sea overlaps. Marine uses ocean-connected water for the two elevation grids. Raw uses terrain at or below sea level. Cao only distinguishes environments. At 0 Ma only PALEOMAP, Müller and simulation positions are available.</p>
+<p>Motion uses all common positions including buried columns. Distances are area-weighted means from the simulation. The pink points are over 250 km away. The threshold only changes the colour. Values here use displayed coordinates rounded to 0.01°. The CSVs retain full precision.</p>
+<p>Cao estimates maximum sea incursion over a whole interval. Its map cannot date a particular flood. The interval check counts each site once if wet at any 5 Myr sample, keeping only sites present throughout the bin. Brief inundations may be missed.</p>
+<p><a href="motion.csv">Motion by age</a> · <a href="intervals.csv">Interval flooding</a> · <a href="matched.csv">Matched flooding and distances</a> · <a href="excluded.csv">Excluded sites</a> · <a href="../earth-tracks-217/index.html">Original terrain timeline</a></p>
+<p>Derived site classifications and positions from <a href="https://bg.copernicus.org/articles/14/5425/2017/">Cao et al. (2017)</a> with Matthews et al. (2016) rotations, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="https://www.earthbyte.org/paleodem-resource-scotese-and-wright-2018/">Scotese &amp; Wright (2018)</a> · <a href="https://gplates.github.io/plate-model-manager/stable/plate_models.html#muller2019">Müller et al. (2019)</a>.</p></details>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id), canvases=[...document.querySelectorAll('canvas')];
+const wet='#58cdeb',dry='#d6bd86',extra='#ff786a',miss='#68a4ff',split='#ffcd58',agree='#486677';
+const names=['Modern land','Lowlands','Australia · low','Amazon · low','Paraná · low','Europe · low'];
+data.names.forEach((name,i)=>$('region').add(new Option(names[i]||name,i)));
+let selected=-1, cached=-1, frame, hits, blink=false;
+const lon=id=>id%360-179.5, lat=id=>89.5-Math.floor(id/360);
+const wrap=x=>((x+540)%360)-180, rad=Math.PI/180;
+function distance(x,y,u,v){
+ const h=Math.sin((y-v)*rad/2)**2+Math.cos(y*rad)*Math.cos(v*rad)*Math.sin((x-u)*rad/2)**2;
+ return 12742*Math.asin(Math.sqrt(Math.min(1,h)));
+}
+function render(){
+ const i=50-Number($('age').value), reg=$('region').selectedIndex, view=$('view').selectedIndex;
+ const check=$('sample').selectedIndex, motion=check===2, shift=$('mode').selectedIndex?4:6;
+ $('mode').disabled=motion;
+ if(cached!==i){frame=new Int16Array(Uint8Array.from(atob(data.frames[i]),c=>c.charCodeAt(0)).buffer);cached=i}
+ $('date').textContent=i*5+' Ma';
+ $('cao').textContent=i?'Cao · '+data.dates[i]+' Ma map':'Cao · no modern map';
+ $('third').textContent=motion?'Müller driver':'Flood differences · Müller sites';
+ const points=[], km=[0,0,0], water=[0,0,0,0], diff=[0,0,0], f=frame;
+ let area=0,cx=0,cy=0,sy=0;
+ for(let j=0;j<f.length;j+=11){
+  const id=f[j]+32768, state=f[j+2], w=data.bands[Math.floor(id/360)];
+  if(!(f[j+1]&(1<<reg)) || (!motion && ((state&8) || (i && (state&(check?6:4))))))continue;
+  const x=[],y=[],d=[];
+  for(let k=0;k<4;k++){x.push(f[j+3+k]/100);y.push(f[j+7+k]/100)}
+  for(let k=0;k<3;k++){d.push(distance(x[k],y[k],x[3],y[3]));km[k]+=w*d[k]}
+  if(view===1){x[0]=x[1]=x[2];y[0]=y[1]=y[2]}
+  if(view===2){x.fill(lon(id));y.fill(lat(id))}
+  const a=state>>shift&1,b=i?state&1:a,s=state>>(shift+1)&1;
+  const q=[a,b,0,s], code=a!==b?2:s!==a?s?0:1:3;
+  if(code<3)diff[code]+=w;
+  area+=w;
+  for(let k=0;k<4;k++)water[k]+=w*q[k];
+  cx+=w*Math.cos(x[2]*rad);cy+=w*Math.sin(x[2]*rad);sy+=w*y[2];
+  points.push({id,x,y,d,q,code});
+ }
+ const pct=v=>area?(v/area*100).toFixed(1)+'%':'—', gap=v=>area?(v/area).toFixed(1)+' km':'—';
+ $('coverage').textContent=points.length.toLocaleString()+' sites · '+(100*area/data.areas[reg]).toFixed(1)+'% of selected area';
+ const centre=reg>1&&area?Math.atan2(cy,cx)/rad:0, middle=reg>1&&area?sy/area:0;
+ let span=reg>1?16:180;
+ for(const p of points)for(let k=0;k<4;k++)if(i||k!==1)
+  span=Math.max(span,Math.abs(wrap(p.x[k]-centre))*1.08,Math.abs(p.y[k]-middle)*2.16);
+ const scale=720/Math.min(span,180), px=x=>720+scale*wrap(x-centre), py=y=>360-scale*(y-middle);
+ const focus=points.find(p=>p.id===selected);
+ hits=[];
+ for(let k=0;k<4;k++){
+  const ctx=canvases[k].getContext('2d'), missing=!i&&k===1;
+  hits[k]=[];
+  ctx.clearRect(0,0,1440,720);ctx.strokeStyle='#213b4a';ctx.lineWidth=1.3;
+  ctx.beginPath();
+  for(let x=-180;x<180;x+=30){ctx.moveTo(px(x),0);ctx.lineTo(px(x),720)}
+  for(let y=-90;y<=90;y+=30){ctx.moveTo(0,py(y));ctx.lineTo(1440,py(y))}
+  ctx.stroke();
+  const label=motion?(k===3?'Measured columns':gap(km[view===1?2:k])):k===2?pct(diff[0])+' extra · '+pct(diff[1])+' missed':pct(water[k])+' wet';
+  $('s'+k).textContent=missing?'Outside time range':label;
+  if(missing)continue;
+  const size=Math.min(14,scale*1.03);
+  for(const p of points){
+   const x=px(p.x[k]),y=py(p.y[k]);
+   ctx.fillStyle=motion?(k!==3 && p.d[view===1?2:k]>250?extra:dry):k===2?[extra,miss,split,agree][p.code]:p.q[k]?wet:dry;
+   ctx.fillRect(x-size/2,y-size/2,size,size);
+   hits[k].push([x,y,p.id]);
+  }
+  if(focus){ctx.strokeStyle='white';ctx.lineWidth=4;ctx.beginPath();ctx.arc(px(focus.x[k]),py(focus.y[k]),17,0,2*Math.PI);ctx.stroke()}
+ }
+ if(blink)for(let k=0;k<3;k++){
+  const ctx=canvases[k].getContext('2d');
+  ctx.clearRect(0,0,1440,720);ctx.drawImage(canvases[3],0,0);
+  hits[k]=hits[3];$('s'+k).textContent='Simulation overlay';
+ }
+ const legend=motion?[[dry,'Site'],[extra,'Over 250 km from simulation']]:[[dry,'Dry'],[wet,'Wet'],[extra,'Only simulation wet'],[miss,'Only simulation dry'],[split,'Sources disagree'],[agree,'Agreement']];
+ $('legend').innerHTML=legend.map(([color,label])=>'<span><i style="background:'+color+'"></i>'+label+'</span>').join('');
+ $('readout').textContent=selected<0?'Select any plotted site to follow its original positions.':('Modern '+lat(selected)+'° N, '+lon(selected)+'° E  ·  '+(focus?['PALEOMAP','Matthews','Müller'].map((n,k)=>n+' '+(!i&&k===1?'—':focus.d[k].toFixed(1)+' km')).join('  /  '):'Unavailable in this sample'));
+ $('note').textContent=(i?(motion?'Mean separation from the simulation. ':pct(diff[2])+' of matched area has conflicting historical classifications. '):'Present-day comparison uses PALEOMAP alone. ')+
+ ['Each reconstruction uses its own plate history, aligned through Africa.','Both historical sources use Müller positions by construction. Simulation motion is unchanged.','All points are shown at modern coordinates. Distances refer to original paths.'][view];
+ const bin=data.intervals.find(r=>+r.map_ma===data.dates[i]&&r.region===data.names[reg]&&+r.strict===check&&r.mode===(shift===4?'raw':'marine'));
+ const format=v=>v===''?'—':Number(v).toFixed(1)+'%';
+ $('interval').textContent=motion||!i?'':bin?'Cao estimates peak sea extent. Across '+Number(bin.older)+'–'+Number(bin.younger)+' Ma, the wet footprint covers '+format(bin.cao)+' in Cao, '+format(bin.atlas)+' in PALEOMAP and '+format(bin.sim)+' in the simulation. Matched coverage is '+format(bin.coverage)+'.':'Cao estimates peak sea extent. This interval extends beyond the run.';
+ const [total,cover,mean,lost,lostMean]=data.audit[i*data.names.length+reg];
+ $('audit').textContent=total?'Before requiring Cao or surface heights, '+total.toLocaleString()+' sites cover '+cover.toFixed(1)+'% of the area and average '+mean.toFixed(1)+' km from Müller.'+(lost?' The '+lost+' without a unique Matthews position average '+lostMean.toFixed(1)+' km.':''):'';
+ return {count:points.length,area,km,water,diff};
+}
+function step(n){$('age').value=Math.min(50,Math.max(0,+$('age').value+n));render()}
+$('older').onclick=()=>step(-1);$('younger').onclick=()=>step(1);
+for(const id of ['age','view','sample','mode','region'])$(id).oninput=render;
+document.addEventListener('keydown',e=>{if(e.target.tagName!=='SELECT'&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}});
+$('maps').addEventListener('wheel',e=>{if(!e.ctrlKey&&e.deltaY){e.preventDefault();step(Math.sign(e.deltaY))}},{passive:false});
+canvases.forEach((c,k)=>c.onclick=e=>{
+ const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*1440/r.width,y=(e.clientY-r.top)*720/r.height;
+ let best=32;selected=-1;
+ for(const [a,b,id] of hits[k]){const d=Math.hypot(x-a,y-b);if(d<best){best=d;selected=id}}
+ render();
+});
+document.addEventListener('keydown',e=>{
+ if(e.code==='KeyB'&&!blink&&!e.ctrlKey&&!e.metaKey&&!e.altKey){blink=true;render()}
+});
+function restore(){if(blink){blink=false;render()}}
+document.addEventListener('keyup',e=>{if(e.code==='KeyB')restore()});
+window.addEventListener('blur',restore);
+render();
+</script></html>

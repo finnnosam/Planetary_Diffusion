@@ -880,3 +880,5 @@ previous and recovered points and `coverage.csv` for agreement with Müller.
 [Pass 218](planet-layer/journal/280_2026-12-15_pass-218.md) updates the same
 viewer using `precheck-p216-tracks/pairs.py`. Select Müller for motion or
 PALEOMAP for relief. `point-pairs.csv` contains distances for the displayed pairs.
+
+[Pass 219](planet-layer/journal/281_2026-12-15_pass-219.md#reproduction) uses `outputs/planet-calibration/precheck-p219-sources/` and the revised Cao 2017 archive. Open `outputs/earth-sources-219/index.html` for original or transferred site positions. See `motion.csv`, `excluded.csv`, `matched.csv` and `intervals.csv` for the coverage audit, date samples and maximum sea extent.
