@@ -4,7 +4,7 @@
 *{box-sizing:border-box}body{margin:22px auto;padding:0 2.5vw;max-width:1560px;font:15px/1.45 system-ui;background:#f5f4f0;color:#1c343d}header,.row,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px}h1{margin:0;font:34px Georgia}h2{margin:0;font-size:16px}small,footer{color:#526169;font-size:13px}button,select{border:1px solid #b9c7c5;background:#fff;color:inherit;font:inherit;border-radius:6px;padding:6px 10px;cursor:pointer}button:hover,.active{background:#d9ede7;border-color:#278073}
 #scrub{background:#e2ebe9;padding:11px;border-radius:7px;margin:13px 0}input{flex:1;accent-color:#087768}output{min-width:75px;text-align:center;font-size:19px;font-weight:650}
 #maps,.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}article,section{background:white;border-radius:9px;border:1px solid #d4dcd9;padding:11px 13px;min-width:0}
-article{border-top:3px solid #465e8e}article:nth-child(2){border-top-color:#b8592f}article:last-child{border-top-color:#087768}canvas{width:100%;aspect-ratio:2;display:block;margin-top:9px;cursor:zoom-in}canvas:fullscreen{width:100vw;height:100vh;object-fit:contain;background:#182830;cursor:zoom-out}
+article{border-top:3px solid #465e8e}article:nth-child(2){border-top-color:#b8592f}article:last-child{border-top-color:#087768}canvas{image-rendering:pixelated;width:100%;aspect-ratio:2;display:block;margin-top:9px;cursor:zoom-in}canvas:fullscreen{margin:0;width:100vw;height:100vh;object-fit:contain;background:#182830;cursor:zoom-out}
 #key{font-size:12px;display:flex;gap:8px;flex-wrap:wrap}i{display:inline-block;width:11px;height:11px;margin-right:3px}.panels{grid-template-columns:1.5fr 1fr;margin:12px 0}svg{display:block;width:100%;cursor:crosshair;margin-top:9px}table{width:100%;text-align:right;font-variant-numeric:tabular-nums;border-collapse:collapse;white-space:nowrap;font-size:14px;margin:8px 0}th,td{padding:8px 6px;border-top:1px solid #e3e8e9}td:first-child,th:first-child{text-align:left}td:nth-child(3){color:#ac4b20}td:nth-child(4){color:#087768;font-weight:650}a{color:#075e58}p{margin:6px 0}.frame{overflow:auto}#hint{min-height:20px}footer{margin:14px 0}#mode{font-size:13px}
 @media(max-width:1020px){#maps,.panels{grid-template-columns:1fr}article{width:100%;max-width:640px;margin:auto}#scrub{position:sticky;top:0}#scrub small{display:none}}
 </style>
@@ -19,7 +19,7 @@ article{border-top:3px solid #465e8e}article:nth-child(2){border-top-color:#b859
 </section><section><h2>Largest original falls · same dates</h2><div class="frame"><table><thead><tr><th>Duration</th><th>Ma</th><th>Original</th><th>Revised</th><th>Sites</th></tr></thead><tbody id="events"></tbody></table></div>
 <small>Choose an interval to see its nearest end map. Ground changes use exact annual endpoints. The broad descent allows rebounds under 25 m. Europe’s five-million-year maximum falls below the 50 m screen.</small></section></div>
 <small id="hint">Scroll over the chart or time slider for five-million-year steps. Click a map for full screen.</small>
-<footer>Maps show elevation relative to each world's sea level. PALEOMAP is aligned through Africa. Both simulations start with the same terrain and water inventory. The revised solver limits radial flow at 660 km. Its independent gravity fit worsens, so it remains experimental.
+<footer>Equal-area Mollweide maps show 1° cells colored by elevation relative to each world's sea level. PALEOMAP is aligned through Africa. Both simulations start with the same terrain and water inventory. The revised solver limits radial flow at 660 km. Its independent gravity fit worsens, so it remains experimental.
 <p><a href="intervals.csv">Matched changes</a> · <a href="worst.csv">New maxima</a> · <a href="heights.csv">Raw and marine heights</a> · <a href="registered.csv">Geographic errors</a> · <a href="geoid.csv">Independent checks</a></p></footer>
 <script>
 const data=__DATA__,$=id=>document.getElementById(id),names=['Earth reconstruction','Original · open','Revised · partial'],colors=['#465e8e','#b8592f','#087768'],N=64800;
@@ -27,26 +27,82 @@ const name=n=>({Parana:'Paraná','Central 500':'Central North America ≤500 m',
 const fmt=v=>(Math.round(v)>0?'+':'')+Math.round(v)+' m';
 for(const n in data.groups)$('region').add(new Option(name(n),n));$('region').value='North America';
 $('maps').innerHTML=names.map((n,i)=>'<article><div class="row"><h2>'+n+'</h2><small id="area'+i+'"></small></div><canvas id="map'+i+'" width="1080" height="540" aria-label="'+n+'"></canvas></article>').join('');
-const stops=[[-11000,'#081831'],[-6000,'#163459'],[-3500,'#246195'],[-1000,'#4997b5'],[-200,'#85ccda'],[0,'#afdfdf'],[1,'#60884e'],[200,'#97ae61'],[500,'#d0c078'],[1000,'#d29a60'],[2500,'#a56345'],[4500,'#81594e'],[6500,'#e6ddcf'],[9000,'#ffffff']];
-$('key').innerHTML='Terrain · m '+[1,3,4,6,8,9,10,12].map(i=>'<span><i style="background:'+stops[i][1]+'"></i>'+stops[i][0]+'</span>').join('');
-const rgb=stops.map(x=>x[1].slice(1).match(/../g).map(v=>parseInt(v,16))),pal=new Uint8ClampedArray(24001*4);
-for(let v=-12000;v<=12000;v++){
- const h=Math.max(-11000,Math.min(9000,v)),k=Math.max(1,stops.findIndex(([a])=>a>=h)),f=(h-stops[k-1][0])/(stops[k][0]-stops[k-1][0]),j=(v+12000)*4;
- for(let i=0;i<3;i++)pal[j+i]=rgb[k-1][i]*(1-f)+rgb[k][i]*f;pal[j+3]=255
-}
-const screenMap=document.createElement('canvas');screenMap.width=360;screenMap.height=180;
-const ctx=screenMap.getContext('2d'),im=ctx.createImageData(360,180),cache=new Map();
+const bands=['≤ −4 km','−4 to −2','−2 to −0.2','Shelf','0–200 m','200–500','0.5–1 km','1–2','2–4','>4 km'];
+$('key').innerHTML=bands.map((b,i)=>'<span><i style="background:'+data.palette[i]+'"></i>'+b+'</span>').join('');
+const palette=data.palette.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));
+const cache=new Map(),hint=$('hint').textContent;
 let selected=null,serial=0,visible;
-function panel(i,a,r){
- const canvas=$('map'+i),c=canvas.getContext('2d');
- for(let j=0;j<N;j++){const v=4*(12000+Math.max(-12000,Math.min(12000,a[i*N+j])));for(let k=0;k<4;k++)im.data[4*j+k]=pal[v+k]}
- ctx.putImageData(im,0,0);c.drawImage(screenMap,0,0,1080,540);
- if($('dots').checked){const index=N*3+2*data.size*i;c.fillStyle='#ffe977';c.strokeStyle='#523e20';
- for(const j of r.ix){let k=index+2*j;if(a[k]<0)continue;c.beginPath();c.arc(a[k]*.3,a[k+1]*.3,2.7,0,2*Math.PI);c.fill();c.stroke()}}
- canvas.onclick=()=>document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen();
- canvas.onmousemove=e=>{const b=canvas.getBoundingClientRect(),s=Math.min(b.width/360,b.height/180),x=Math.floor((e.clientX-b.x-b.width/2)/s+180),y=Math.floor((e.clientY-b.y-b.height/2)/s+90);
- if(x>=0&&x<360&&y>=0&&y<180)$('hint').textContent=(x-179.5)+'°, '+(89.5-y)+'° · '+names.map((label,k)=>label+' '+fmt(a[k*N+y*360+x])).join(' / ')}
+
+// Each screen pixel addresses exactly one source cell. Share the inverse Mollweide
+// lookup across panels and dates. Rebuild at the display resolution on resize.
+let projection;
+function mollweide(h){
+ if(projection?.h===h)return projection;
+ const w=2*h,cells=new Int32Array(w*h).fill(-1);
+ for(let y=0;y<h;y++){
+  const v=1-2*(y+.5)/h,t=Math.asin(v),width=Math.cos(t);
+  const lat=Math.asin((2*t+Math.sin(2*t))/Math.PI);
+  const row=Math.floor(90-lat*180/Math.PI)*360;
+  for(let x=0;x<w;x++){
+   const u=(x+.5)/h-1;
+   if(u*u+v*v<=1)cells[y*w+x]=row+Math.floor(180+180*u/width)%360;
+  }
+ }
+ return projection={w,h,cells};
 }
+
+// Stored coordinates are tenths of a degree from the north-west corner.
+function projectSite(x,y,h){
+ const target=Math.PI*Math.cos(y*Math.PI/1800);
+ let lo=-Math.PI/2,hi=Math.PI/2;
+ for(let j=0;j<24;j++){
+  const t=(lo+hi)/2;
+  if(2*t+Math.sin(2*t)<target)lo=t;else hi=t;
+ }
+ const t=(lo+hi)/2;
+ return [h*(1+(x/1800-1)*Math.cos(t)),h*(1-Math.sin(t))/2];
+}
+function panel(i,a,r){
+ const canvas=$('map'+i),b=canvas.getBoundingClientRect();
+ const {w,h,cells}=mollweide(Math.max(1,Math.round(devicePixelRatio*Math.min(b.width/2,b.height))));
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ const c=canvas.getContext('2d'),im=c.createImageData(w,h);
+ c.imageSmoothingEnabled=false;
+ const codes=new Uint8Array(a.buffer,2*(N*3+6*data.size)+i*N,N);
+ for(let k=0;k<cells.length;k++){
+  const cell=cells[k];
+  if(cell<0)continue;
+  const rgb=palette[codes[cell]],j=4*k;
+  im.data[j]=rgb[0];im.data[j+1]=rgb[1];im.data[j+2]=rgb[2];im.data[j+3]=255;
+ }
+ c.putImageData(im,0,0);
+ if($('dots').checked){
+  const index=N*3+2*data.size*i,d=Math.max(1,Math.round(w/540)),sites=[];
+  for(const j of r.ix){
+   const k=index+2*j;
+   if(a[k]>=0)sites.push(projectSite(a[k],a[k+1],h).map(Math.floor));
+  }
+  // Outline the entire group first so nearby markers cannot erase each other.
+  c.fillStyle='#523e20';
+  for(const [x,y] of sites)c.fillRect(x-d,y-d,2*d+1,2*d+1);
+  c.fillStyle='#ffe977';
+  for(const [x,y] of sites)c.fillRect(x-d+1,y-d+1,2*d-1,2*d-1);
+ }
+ canvas.onclick=()=>document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen();
+ canvas.onmouseleave=()=>{$('hint').textContent=hint};
+ canvas.onmousemove=e=>{
+  const box=canvas.getBoundingClientRect(),scale=Math.min(box.width/w,box.height/h);
+  const x=Math.floor((e.clientX-box.left-box.width/2)/scale+w/2);
+  const y=Math.floor((e.clientY-box.top-box.height/2)/scale+h/2);
+  const cell=x>=0&&x<w&&y>=0&&y<h?cells[y*w+x]:-1;
+  $('hint').textContent=cell<0?hint:(cell%360-179.5)+'°, '+(89.5-Math.floor(cell/360))+'° · '+
+    names.map((label,k)=>label+' '+fmt(a[k*N+cell])).join(' / ');
+ };
+}
+const resize=new ResizeObserver(entries=>{
+ if(visible)for(const {target} of entries)panel(+target.id.slice(3),visible,data.groups[$('region').value]);
+});
+for(let i=0;i<3;i++)resize.observe($('map'+i));
 function plot(r,t){
  const mode=$('mode').selectedIndex,lines=mode?r.relative:r.ground,span=mode?5:1;
  const lo=Math.floor(Math.min(...lines.flat(),0)/250)*250,hi=Math.ceil(Math.max(...lines.flat(),1)/250)*250;
