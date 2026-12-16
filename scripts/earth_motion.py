@@ -76,6 +76,12 @@ def coverage(rows):
     domains = {r.get('advect_domains', False) for r in stages}
     if len(domains) != 1:
         raise ValueError('Inconsistent prescribed motion domains')
+    rules = {r.get('crossing_rule', 'domain') for r in stages}
+    if len(rules) != 1:
+        raise ValueError('Inconsistent prescribed crossing rule')
+    rule = rules.pop()
+    if rule != 'domain':
+        stats['crossing_rule'] = rule
     keys = ('approximate_pct', 'network_pct', 'missing_pct', 'mismatch_pct', 'transfer_km2')
     if domains.pop():
         keys += ('material_diff_pct',)
@@ -261,12 +267,14 @@ def main():
     add_frame_flag(parser)
     parser.add_argument('--advect-domains', action='store_true',
                         help='Experimental prescribed kinematics with independent material grids')
+    parser.add_argument('--crossing-rule', choices=('domain', 'material', 'burial'),
+                        help='With physical domains use material pairs by default, burial for all steps, domain for pass 214')
     parser.add_argument('--separate-grids', action='store_true',
                         help='Experimental. Keep extra material grids on retirement in the prescribed run')
     args = parser.parse_args()
     if args.report:
         if (args.slabs or args.checkpoints or args.separate_grids or args.advect_domains or args.reconcile_coasts
-                or args.relief_frame or args.arm is not None):
+                or args.relief_frame or args.crossing_rule or args.arm is not None):
             parser.error('Cannot change simulation options or save checkpoints in an existing report')
         compare(args.report, args.forced_folder or 'forced')
         return
@@ -288,13 +296,16 @@ def main():
         options.extend(['--reconcile-coasts', args.reconcile_coasts])
     if args.relief_frame:
         options.extend(['--relief-frame', args.relief_frame])
+    changes = {}
     if args.arm is not None:
         from scripts.earth_start import parameters
         try:
-            parameters(args.arm)
+            changes = parameters(args.arm)
         except ValueError as exc:
             parser.error(str(exc))
         options.extend(['--arm', args.arm])
+    if args.crossing_rule and (not args.advect_domains or changes.get('flow_power') != 'physical'):
+        parser.error('--crossing-rule requires --advect-domains and --arm flow_power=physical')
     with subprocess.Popen([*py, 'scripts.earth_start', '--out', root, *options]) as free:
         while free.poll() is None and not (root/'initial.json').exists():
             time.sleep(1)
@@ -306,6 +317,8 @@ def main():
             extra.append('--separate-grids')
         if args.advect_domains:
             extra.append('--advect-domains')
+        if args.crossing_rule:
+            extra.extend(['--crossing-rule', args.crossing_rule])
         subprocess.run([*py, 'scripts.earth_forced', root, *extra], check=True)
         if free.wait():
             raise RuntimeError('Free simulation failed')

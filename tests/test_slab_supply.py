@@ -156,3 +156,74 @@ def test_generated_physical_restart_keeps_pending_entries_and_mass(tmp_path):
         np.testing.assert_array_equal(a.mantle.flow.h_air, b.mantle.flow.h_air)
         np.testing.assert_array_equal(a.state()['elevation_m'], b.state()['elevation_m'])
     assert np.any(a.mantle.flow.h_air)
+
+@pytest.mark.parametrize('rule, expected', [('domain', 0), ('material', 1), ('burial', 1)])
+def test_motion_domain_can_hide_the_actual_overriding_grid(rule, expected):
+    sim, plate, _ = _case()
+    sim.crossing_rule = rule
+    sim.material_owner = sim.owner.copy()
+    sim.owner[0] = plate.id
+    sim._crossing_aliases = {}
+    _step(sim, plate, True, True)
+    assert sim.slab_supply['matched'] == expected
+
+
+def test_crossing_rejects_wrong_host_even_when_motion_label_looks_valid():
+    sim, plate, _ = _case()
+    sim.crossing_rule = 'material'
+    sim.material_owner = np.full(sim.g.size, 3)
+    sim._crossing_aliases = {}
+    _step(sim, plate, True, True)
+    assert sim.slab_supply['matched'] == 0
+
+
+@pytest.mark.parametrize('rule, expected', [('material', 0), ('burial', 1)])
+def test_crossing_between_first_burial_and_consumption(rule, expected):
+    sim, plate, n = _case()
+    sim.crossing_rule = rule
+    sim.material_owner = sim.owner.copy()
+    sim.owner[0] = plate.id
+    for step in range(1, 5):
+        sim.trench[n] = step in (2, 3)
+        sim._crossing_aliases = {}
+        _step(sim, plate, True, step == 4)
+        assert sim.mantle.flow.record.size == (expected if step == 4 else 0)
+    assert sim.slab_supply.get('while_hidden', 0) == expected
+    if expected:
+        assert sim.mantle.flow.record.born[0] == 2.
+
+
+def test_crossing_uses_aliases_at_front_date_and_keeps_raster_address():
+    sim, plate, n = _case()
+    sim.crossing_rule = 'burial'
+    sim.material_owner = np.full(sim.g.size, 9)
+    sim.owner[n] = 7
+    sim._crossing_aliases = {plate.id: 7, 9: 2}
+    _step(sim, plate, False, False)
+    sim.trench[n] = False
+    sim._crossing_aliases = {}
+    _step(sim, plate, True, False)
+    assert sim._slab_pending[0].tolist() == [plate.id*sim.g.size]
+    sim._crossing_aliases = {}
+    _step(sim, plate, True, True)
+    assert sim.slab_supply['last_free'] == 1
+
+
+@pytest.mark.parametrize('change', ['exposed', 'younger', 'other_grid'])
+def test_intermediate_crossing_requires_same_continuously_buried_column(change):
+    sim, plate, n = _case()
+    sim.crossing_rule = 'burial'
+    sim.material_owner = sim.owner.copy()
+    for step in range(1, 5):
+        sim.trench[n] = step == 2
+        sim._crossing_aliases = {}
+        if step == 3:
+            if change == 'younger':
+                plate.born[0] += 1
+            if change == 'other_grid':
+                plate.id = 8
+                sim._crossing_aliases = {8: 1}
+        _step(sim, plate, step != 3 or change != 'exposed', step == 4)
+        if step == 2:
+            assert sim._slab_pending is not None
+    assert sim.slab_supply['matched'] == sim.mantle.flow.record.size == 0

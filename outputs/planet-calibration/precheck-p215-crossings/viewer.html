@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prescribed Earth · Where oceanic crust sinks</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f5ee;color:#18394a;max-width:1550px;margin:auto;font:16px/1.45 system-ui;padding:2.3vw}h1{font:normal clamp(27px,3vw,42px) Georgia;margin:5px 0 12px}
+h2{font-size:18px;margin:2px}p{margin:10px 0}small,footer,.key{font-size:14px;color:#4d6470}a{color:#146968}
+header,.bar,.row,.key{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}
+.bar{border-block:1px solid #c0cdca;padding:12px 0;margin-top:12px}button,select{font:inherit;color:inherit;border:1px solid #acbdba;background:#fff;border-radius:6px;padding:6px 11px;cursor:pointer}
+button:disabled{opacity:.4}input{flex:1;min-width:100px;cursor:pointer;accent-color:#057970}output{min-width:76px;font-size:19px;font-weight:bold;text-align:center}
+#panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}article,section{background:white;border:1px solid #dae3de;border-radius:9px;margin:12px 0;padding:12px;text-align:center}canvas{width:100%;image-rendering:pixelated;display:block;margin:10px 0}b{display:block}
+.key{justify-content:center}i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+#stack{position:relative;max-width:940px;margin:14px auto;cursor:pointer}#stack canvas{margin:0}#stack canvas+canvas{position:absolute;inset:0}
+#chart{width:100%;display:block;font:14px system-ui;cursor:pointer}#notes{background:#e4eee7;border-left:4px solid #188374;padding:10px 14px}
+[hidden]{display:none!important}
+@media(max-width:800px){#panels{grid-template-columns:1fr}article{margin:4px 0}.bar{position:sticky;top:0;background:#f6f5ee;z-index:1}.bar small{display:none}button,select{font-size:14px}#chart{font-size:22px}}
+</style>
+<header><div><small>PRESCRIBED EARTH &nbsp; / &nbsp; 250 MILLION YEARS</small><h1>Where oceanic crust sinks</h1></div>
+<select id="mode" aria-label="New simulation"><option value="burial">Check throughout burial</option><option value="material" selected>Check at entry and removal</option></select></header>
+<div class="row"><select id="frame" aria-label="Earth orientation"><option value="aligned">Earth aligned via Africa</option><option value="raw">Original PALEOMAP</option></select>
+<select id="view" aria-label="Compare maps"><option value="panels">Side by side</option><option value="old">Previous / new</option><option value="earth">Earth / new</option><option value="test">Entry and removal / throughout burial</option></select>
+<small>All simulations use the same prescribed motion and unscaled slab response.</small></div>
+<div class="bar"><button id="older" aria-label="Older">←</button><output id="age"></output><button id="younger" aria-label="Younger">→</button>
+<small>250 Ma</small><input type="range" id="time" aria-label="Elapsed millions of years" min="0" max="250"><small>Today</small><button id="play">Play</button></div>
+<div id="panels"></div>
+<section id="layers" hidden><div class="row"><span id="left"></span><input type="range" min="0" max="100" value="100" id="alpha" aria-label="Upper layer opacity"><span id="right"></span>
+<button id="flip">Switch layer</button><button id="auto">Auto blink</button></div><div id="stack"></div><b id="visible"></b></section>
+<div class="key" id="scale"></div><p id="notes"></p>
+<section id="series"><header><h2>What changed over time?</h2><select id="metric" aria-label="Chart metric">
+<option value="located">Removed thermal mass matched to trenches (%)</option>
+<option value="input">Cumulative slab input (10²¹ kg)</option><option value="rms">Slab relief (m RMS)</option>
+<option value="land">Dry land on the native grid (%)</option><option value="peak">Highest point after erosion (m)</option><option value="sea">Sea level (m)</option></select></header>
+<svg id="chart" viewBox="0 0 1160 205" role="img" aria-label="Simulation histories"></svg>
+<div class="key" id="legend"></div><p id="explain"></p></section>
+<p>Both experiments leave some removed oceanic material unmatched. The entry and removal run reaches 8,673 m. The continuous check reaches 11,025 m at 39 Ma, above the 8,850 m limit. Neither run met the slab coverage or sustained relief checks.</p>
+<footer>Use the arrow keys, click the chart or scroll on the time slider. Maps show height above each sea on a fixed 1° grid. Overlap is twice shared dry area divided by the sum of both dry areas.
+The Earth display uses the rotations of Africa in PaleoAtlas v3 and Müller et al. (2019). The original coordinates remain available.
+<p>All runs inherit the same first ten million years. The previous run (pass 214 physical trial) uses the motion assignment to identify the overriding plate. Both new runs use the grid that actually covers the descending material.
+Each deposit requires a local closing trench with the correct pair and confirmed loss of the descending oceanic column. A missed match contributes no mass.</p>
+<a href="@@LINK@@">Scotese &amp; Wright (2018) PALEOMAP</a> regridded and coloured under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+<a href="history.csv">Histories</a> · <a href="terrain.csv">Raw and marine terrain</a> · <a href="endpoint.csv">Lowlands</a> · <a href="boundaries.csv">Boundaries</a> · <a href="summary.json">Run checks</a> · <a href="../earth-motion-214/index.html">Pass 214</a></footer>
+<script>
+const data=@@DATA@@;
+const $=id=>document.getElementById(id),frames=data.frames;
+const names={previous:'Previous · pass 214',material:'Entry and removal',burial:'Throughout burial',earth:'Earth',e3:'Reconstructed flux'};
+const ink={previous:'#ac4720',material:'#5957ad',burial:'#007467',earth:'#17364a',e3:'#69747e'};
+const palette=data.colors.map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)));
+let index=frames.length-1,play,auto;
+function badge(color,name){return '<span><i style="background:'+color+'"></i>'+name+'</span>'}
+$('scale').innerHTML=['≤ −4 km','−4 to −2','−2 to −0.2','Shelf','0–200 m','200–500','0.5–1 km','1–2','2–4','> 4 km'].map((v,k)=>badge(data.colors[k],v)).join('');
+function map(key){
+ const f=frames[index],src=atob(key==='earth'?f[$('frame').value]:f[key].map);
+ const c=document.createElement('canvas');c.width=360;c.height=180;c.setAttribute('aria-label',names[key]);
+ const ctx=c.getContext('2d'),rgba=ctx.createImageData(360,180);
+ for(let k=0;k<src.length;k++){rgba.data.set(palette[src.charCodeAt(k)],4*k);rgba.data[4*k+3]=255}
+ ctx.putImageData(rgba,0,0);return c
+}
+function opacity(){
+ const n=Number($('alpha').value);$('stack').lastChild.style.opacity=n/100;
+ $('visible').textContent=(n===100?'':$('left').textContent+' '+(100-n)+'%  ')+(n===0?'':$('right').textContent+' '+n+'%')
+}
+function chart(t,mode){
+ if(!data.series.previous){$('series').hidden=true;return}
+ const k=$('metric').value,lines={};
+ for(const a of ['previous','material','burial'])lines[a]=data.series[a].map(r=>r[k]);
+ if(k==='input')lines.e3=data.e3;
+ const vals=Object.values(lines).flat().filter(v=>v!==null),bottom=Math.min(0,...vals),top=Math.max(...vals),x=i=>74+4.22*i,y=v=>166-145*(v-bottom)/(top-bottom||1);
+ const fmt=v=>v==null?'—':v.toFixed(k==='input'?2:k==='located'||k==='land'?1:0);
+ let s='';
+ for(let i=0;i<=4;i++){const v=bottom+(top-bottom)*i/4,Y=y(v);s+='<path stroke="#dce5e5" d="M74 '+Y+'H1129"/><text x="65" y="'+(Y+5)+'" text-anchor="end">'+fmt(v)+'</text>'}
+ for(let i=0;i<=250;i+=50)s+='<text x="'+x(i)+'" y="191" text-anchor="middle">'+(i===250?'Today':250-i+' Ma')+'</text>';
+ for(const [a,vs] of Object.entries(lines)){
+  let d='',move=true;
+  vs.forEach((v,i)=>{if(v==null){move=true;return}d+=(move?'M':'L')+x(i)+' '+y(v);move=false});
+  s+='<path d="'+d+'" fill="none" stroke="'+ink[a]+'" stroke-width="'+(a===mode?2.8:1.7)+'" opacity="'+(a===mode||a==='previous'?1:.68)+'"/>'
+ }
+ s+='<path stroke="#17364a" stroke-dasharray="4 3" d="M'+x(250-t)+' 10V170"/>';
+ $('chart').innerHTML=s;
+ $('legend').innerHTML=Object.entries(lines).map(([a,v])=>badge(ink[a],names[a]+'  '+fmt(v[250-t]))).join('');
+ $('explain').textContent=k==='located'?'Each point is the fraction of that step’s removed thermal mass linked to a local converging trench. A high fraction alone cannot establish that every loss represents subduction.':k==='input'?'The separate E3 estimate uses reconstructed convergence and ocean ages. It shares plate inputs with these runs and has gaps in coverage.':'The chart uses every one-million-year step. Map dates are less frequent.'
+}
+function show(i){
+ index=Math.max(0,Math.min(frames.length-1,i));
+ const f=frames[index],t=f.age,view=$('view').value,mode=view==='test'?'burial':$('mode').value,aligned=$('frame').value==='aligned';
+ $('time').value=250-t;$('age').textContent=t?t+' Ma':'Today';$('older').disabled=!index;$('younger').disabled=index===frames.length-1;
+ $('mode').disabled=view==='test';$('panels').hidden=view!=='panels';$('layers').hidden=view==='panels';
+ $('panels').replaceChildren();
+ if(view==='panels'){
+ for(const a of ['earth','previous',mode]){
+  const card=document.createElement('article'),h=document.createElement('h2'),b=document.createElement('b');
+  h.textContent=names[a];h.style.color=ink[a];b.textContent=a==='earth'?(aligned?'Reference adjusted by '+f.angle.toFixed(1)+'°':'Native atlas coordinates'):f[a][aligned?'overlap':'native'].toFixed(1)+'% dry land overlap';
+  card.append(h,map(a),b);$('panels').append(card)
+ }}else{
+ const base=view==='test'?'material':view==='earth'?'earth':'previous';
+ $('left').textContent=names[base];$('right').textContent=names[mode];$('stack').replaceChildren(map(base),map(mode));opacity()
+ }
+ $('notes').textContent='Boundary length more than 250 km from the same-age reconstruction is '+f.previous.far.toFixed(2)+'% in pass 214 and '+f[mode].far.toFixed(2)+'% with the selected rule. Some plate changes appear one step later in the solver.';
+ chart(t,mode)
+}
+function stop(){clearInterval(play);clearInterval(auto);play=auto=null;$('play').textContent='Play';$('auto').textContent='Auto blink'}
+function step(n){stop();show(index+n)}
+function seek(v){stop();const d=f=>Math.abs(f.age-250+v);show(frames.reduce((a,f,i)=>d(f)<d(frames[a])?i:a,0))}
+$('time').oninput=()=>seek(Number($('time').value));$('time').onwheel=e=>{e.preventDefault();step(Math.sign(e.deltaY))};
+$('chart').onclick=e=>{const r=$('chart').getBoundingClientRect();seek(((e.clientX-r.left)*1160/r.width-74)/4.22)};
+$('older').onclick=()=>step(-1);$('younger').onclick=()=>step(1);
+document.onkeydown=e=>{if(e.target.id!=='alpha'&&e.target.tagName!=='SELECT'&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}};
+$('play').onclick=()=>{if(play)return stop();stop();if(index===frames.length-1)show(0);$('play').textContent='Pause';play=setInterval(()=>{show(index+1);if(index===frames.length-1)stop()},900)};
+for(const key of ['view','mode','frame','metric'])$(key).onchange=()=>step(0);
+function flip(){$('alpha').value=Number($('alpha').value)>50?0:100;opacity()}
+$('auto').onclick=()=>{if(auto)return stop();stop();$('auto').textContent='Stop blink';auto=setInterval(flip,700)};
+$('flip').onclick=$('stack').onclick=()=>{stop();flip()};$('alpha').oninput=()=>{stop();opacity()};
+show(index);
+</script></html>

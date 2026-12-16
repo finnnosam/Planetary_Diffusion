@@ -239,6 +239,9 @@ def drive(sim, hosts, folder, age):
         departure = ids[np.searchsorted(keys, labels)]
         aliases = {pl.id: primary[assigned[pl.id]] for pl in sim.plates}
         sim._departure_domains = departure, rotations, aliases
+        if getattr(sim, 'crossing_rule', 'domain') != 'domain':
+            sim._crossing_aliases = {i: k for i, k in aliases.items() if i != k}
+            moved['crossing_rule'] = sim.crossing_rule
     sim.step()
     if domains:
         moved.update(advect_domains=True,
@@ -361,6 +364,8 @@ def verify(root, folder, age, until=0, *, observe=None, restart_folder=None):
             raise ValueError(f'Restart differs at {t} Ma on parent frame')
         if t < age and row.get('advect_domains', False) != expected.get('advect_domains', False):
             raise ValueError(f'Restart differs at {t} Ma on motion domains')
+        if t < age and row.get('crossing_rule') != expected.get('crossing_rule'):
+            raise ValueError(f'Restart differs at {t} Ma on crossing rule')
         if 'before_erosion' in expected:
             row.update(erosion_peak(sim, state))
         for key, value in row.items():
@@ -378,8 +383,20 @@ def verify(root, folder, age, until=0, *, observe=None, restart_folder=None):
     print(f'Verified {age-until} prescribed steps from {age} through {until} Ma')
 
 
+def resolve_crossing_rule(advect_domains, flow_power, requested):
+    # Only a fresh physical run with the experimental partition has two identities.
+    independent = advect_domains and flow_power == 'physical'
+    if requested is None:
+        return 'material' if independent else 'domain'
+    if requested == 'domain':
+        return requested
+    if requested not in ('material', 'burial') or not independent:
+        raise ValueError('Material crossings require advected domains and physical slab supply')
+    return requested
+
+
 def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, complete_host_search=True,
-        retain_parent_frame=False, advect_domains=False):
+        retain_parent_frame=False, advect_domains=False, crossing_rule=None):
     from scripts.earth_drift import AGES
     from scripts.plate_origins import FIELDS
     if not 0 <= years <= 250 or not folder or Path(folder).name != folder or folder == '..':
@@ -387,6 +404,9 @@ def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, comple
     checkpoint_ages(checkpoints, years)
     sim, meta = _restore_driver(root)
     sim.complete_host_search = complete_host_search
+    rule = resolve_crossing_rule(advect_domains, sim.p['flow_power'], crossing_rule)
+    if rule != 'domain':
+        sim.crossing_rule = rule
     if advect_domains:
         sim.advect_domains = True
     if retain_parent_frame or advect_domains:
@@ -441,6 +461,8 @@ if __name__ == '__main__':
                         help='Experimental. Retain unresolved crust on retiring grids and rotate by remaining area')
     parser.add_argument('--advect-domains', action='store_true',
                         help='Retain parent grids and transport prescribed motion domains independently of material')
+    parser.add_argument('--crossing-rule', choices=('domain', 'material', 'burial'),
+                        help='With physical domains use material pairs by default, burial for all steps, domain for pass 214')
     parser.add_argument('--retain-parent-frame', action='store_true',
                         help='Experimental. Keep the dominant donor grid when an ocean plate retires into a new ID')
     mode = parser.add_mutually_exclusive_group()
@@ -448,9 +470,10 @@ if __name__ == '__main__':
     mode.add_argument('--verify-from', type=int, metavar='MA', help='Read-only replay from this age to 250 minus --years')
     args = parser.parse_args()
     if args.verify_from is not None:
-        if args.separate_grids or args.retain_parent_frame or args.advect_domains:
+        if args.separate_grids or args.retain_parent_frame or args.advect_domains or args.crossing_rule:
             parser.error('Replay uses the retirement policy stored in the checkpoint')
         verify(args.root, args.folder, args.verify_from, 250-args.years)
     else:
         run(args.root, args.folder, args.years, args.checkpoints, separate_grids=args.separate_grids,
-            retain_parent_frame=args.retain_parent_frame, advect_domains=args.advect_domains)
+            retain_parent_frame=args.retain_parent_frame, advect_domains=args.advect_domains,
+            crossing_rule=args.crossing_rule)

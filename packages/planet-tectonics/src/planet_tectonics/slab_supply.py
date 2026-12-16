@@ -67,11 +67,27 @@ def _front(sim):
     return i, sim.owner[i], sim.b_other[i], sim.conv_rate[i], sim.b_normal[i]
 
 
+def _motion_ids(ids, aliases):
+    if not aliases:
+        return ids
+    lookup = np.arange(int(ids.max(initial=0))+1, dtype=np.int64)
+    for grid, motion in aliases.items():
+        if grid < lookup.size:
+            lookup[grid] = motion
+    return lookup[ids]
+
+
 def finish(sim):
     """Commit only verified crossings. Hidden sites remain provisional until actual consumption."""
     g, p = sim.g, sim.p
     last = getattr(sim, '_slab_front', None)
     front = sim._slab_front = _front(sim)
+    rule = getattr(sim, 'crossing_rule', 'domain')
+    material = rule != 'domain' and hasattr(sim, 'material_owner')
+    last_aliases = getattr(sim, '_front_aliases', None)
+    if material:
+        sim._front_aliases = sim._crossing_aliases
+        del sim._crossing_aliases
     old = getattr(sim, '_slab_pending', None)
     losses = sim._slab_losses
     del sim._slab_losses, sim._slab_rotation
@@ -81,7 +97,9 @@ def finish(sim):
     if not losses:
         return
     down, site, born, node, previous, gone, fresh = (np.concatenate(x) for x in zip(*losses, strict=True))
-    over = sim.owner[node]
+    # Burial is decided on the physical rasters. A motion domain can
+    # still belong to the descending plate at the overlap point.
+    over = (sim.material_owner if material else sim.owner)[node]
     key = down*g.size+site
     cell = np.full(key.size, -1, dtype=np.int64)
     speed = np.zeros(key.size)
@@ -97,15 +115,24 @@ def finish(sim):
         for field, prior in zip((cell, speed, direction, entry, source), saved, strict=True):
             field[i] = prior[j]
 
-    for kind, table, at, eligible in ((1, last, previous, fresh), (2, front, node, fresh),
-                                       (3, front, node, gone)):
+    checks = [(1, last, previous, fresh), (2, front, node, fresh)]
+    if material and rule == 'burial':
+        checks.append((4, front, node, ~fresh & ~gone))
+    checks.append((3, front, node, gone))
+    for kind, table, at, eligible in checks:
         if table is None:
             continue
         i = np.flatnonzero(eligible & (cell < 0) & (at >= 0))
         if not i.size:
             continue
         cells, donor, host, rate, normal = table
-        hit, dist, reach = match_trenches(g, at[i], down[i], over[i], cells, donor, host, rate, p['dt_myr'])
+        # Match by the motion pair at this date. Never coalesce
+        # material addresses in the pending ledger.
+        lo, hi = down[i], over[i]
+        if material:
+            aliases = last_aliases if kind == 1 else sim._front_aliases
+            lo, hi = _motion_ids(lo, aliases), _motion_ids(hi, aliases)
+        hit, dist, reach = match_trenches(g, at[i], lo, hi, cells, donor, host, rate, p['dt_myr'])
         ok = dist <= reach
         i, j = i[ok], hit[ok]
         cell[i], speed[i], direction[i], source[i] = cells[j], rate[j], normal[j], kind
@@ -127,5 +154,7 @@ def finish(sim):
                            removed_m2=float(area[gone].sum()), matched_m2=float(area[accepted].sum()),
                            last_free=int((source[accepted] == 1).sum()), first_hidden=int((source[accepted] == 2).sum()),
                            at_removal=int((source[accepted] == 3).sum()))
+    if material and rule == 'burial':
+        sim.slab_supply['while_hidden'] = int((source[accepted] == 4).sum())
     sim.mantle.flow.record.deposit(g.xyz[cell[accepted]], direction[accepted], delivered,
                                    speed[accepted], entry[accepted])

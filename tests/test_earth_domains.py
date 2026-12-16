@@ -61,3 +61,25 @@ def test_report_cannot_change_prescribed_history(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, 'argv', ['earth_motion', '--report', str(tmp_path), '--advect-domains'])
     with pytest.raises(SystemExit):
         earth_motion.main()
+
+@pytest.mark.parametrize('options', [['--advect-domains'], ['--arm', 'flow_power=physical'],
+                                     ['--report', 'prior']])
+def test_material_crossings_require_new_physical_domains(monkeypatch, options):
+    monkeypatch.setattr(sys, 'argv', ['earth_motion', '--crossing-rule', 'burial', *options])
+    with pytest.raises(SystemExit):
+        earth_motion.main()
+
+
+def test_reject_mixed_crossing_histories():
+    with pytest.raises(ValueError, match='crossing rule'):
+        earth_motion.coverage([{}]*12 + [dict(crossing_rule='burial')])
+
+def test_only_fresh_physical_domains_change_the_crossing_default():
+    from scripts.earth_forced import resolve_crossing_rule
+    assert resolve_crossing_rule(True, 'physical', None) == 'material'
+    assert resolve_crossing_rule(True, 'physical', 'domain') == 'domain'
+    assert resolve_crossing_rule(True, 'physical', 'burial') == 'burial'
+    assert resolve_crossing_rule(False, 'physical', None) == 'domain'
+    assert resolve_crossing_rule(True, 'measured', None) == 'domain'
+    with pytest.raises(ValueError, match='physical'):
+        resolve_crossing_rule(True, 'measured', 'material')

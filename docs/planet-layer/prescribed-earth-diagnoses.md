@@ -9,6 +9,12 @@ coordinates. Switching the Earth reference changes the apparent
 position of the lowlands. The new boundary experiment separately
 changes where the solver places trenches and ridges.
 
+[Pass 215](journal/277_2026-12-15_pass-215.md) fixes a plate
+identification error in the physical trial. The [updated timeline](../../outputs/earth-crossings-215/index.html)
+shows why improved trench matching can worsen flooding. The
+Australian and South American results below retain their original
+simulation settings.
+
 ## Fresh comparison after removing random relief
 
 [Pass 211](journal/273_2026-12-14_pass-211.md) reran prescribed Earth from

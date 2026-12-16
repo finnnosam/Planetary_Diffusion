@@ -572,6 +572,16 @@ birth and uses the transported plate assignment for the boundary solver.
 After 240 Ma check `material_plate_id` separately from `plate_id` in its
 snapshots. Use the saved policy for checkpoint verification.
 
+[Pass 215](planet-layer/journal/277_2026-12-15_pass-215.md)
+compares [two full physical runs](../outputs/earth-crossings-215/index.html)
+against the pass 214 physical control. With `--advect-domains` and
+`--arm flow_power=physical`, new runs identify the two actual material
+grids and match them to a nearby closing trench. Use
+`--crossing-rule domain` to reproduce pass 214 or
+`--crossing-rule burial` to also check during continuous burial.
+Both the physical response and transported boundaries remain experimental.
+Only confirmed removals feed the mantle.
+
 `Earth Motion.cmd --out outputs/earth-motion-example` starts a new paired
 250 Myr diagnostic. Use `--workers 3` to reduce concurrent reconstruction
 workers. `Earth Motion.cmd --report outputs/earth-motion-example` rebuilds
