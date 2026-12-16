@@ -26,7 +26,11 @@ Three parts:
    dynamic topography and the free-slip surface velocity at the nodes, degrees 1..lmax (31: the Earth models'
    truncation).
 
-Nothing here is fitted: the viscosity and the slab kinematics are Earth measurements, the mass is the planet's own
+The default interface transmits the open Stokes flow. The optional 'partial' approximation adds a balancing
+sheet at 660 km following Čadek & Fleitout (2003). Their inferred mass exchange depends on the model. The sheet
+changes the flow response only. The kinematic slab record still crosses 660 km at its specified speed.
+
+The viscosity and slab kinematics use Earth constraints. Slab mass comes from the planet's own
 age-depth curve. With flow_power 'physical', slab_supply replaces the rate-times-length source with confirmed
 oceanic area lost on the downgoing plate. Both its surface stress and velocity come directly from the kernels.
 
@@ -172,13 +176,24 @@ class FlowKernels:
     its pressure at the CMB radius has no l >= 1 part and the boundary moves by sigma_rr / (drho_c g); a dense sheet
     pushes it down, -> -1 for a sheet at the CMB, -> 0 at the surface)."""
 
-    def __init__(self, radius_m, load_radii_m, base_frac, eta, lmax, cmb_m=CMB_RADIUS_M):
+    def __init__(self, radius_m, load_radii_m, base_frac, eta, lmax, cmb_m=CMB_RADIUS_M,
+                 *, interface='open'):
+        if interface not in ('open', 'partial'):
+            raise ValueError(f'Unknown mantle interface {interface!r}')
         self.a, self.c, self.lmax = float(radius_m), float(cmb_m), int(lmax)
         tops = np.append(base_frac[1:]*radius_m, radius_m)
         self.tops, self.eta = tops, np.asarray(eta, np.float64)
         self.r = np.asarray(load_radii_m, np.float64)
         J = len(self.r)
         self.KH = np.zeros((lmax+1, J)); self.KV = np.zeros((lmax+1, J)); self.KC = np.zeros((lmax+1, J))
+        self.interface_load = None
+        radii = self.r
+        if interface == 'partial':
+            self.transition = self.a-Z_660_M
+            if self.transition <= self.c:
+                raise ValueError('660 km transition must lie above the CMB')
+            self.interface_load = np.zeros_like(self.KH)
+            radii = np.append(self.r, self.transition)
         for l in range(1, lmax+1):
             dec = []
             for et in self.eta:
@@ -186,13 +201,29 @@ class FlowKernels:
                 dec.append((w.real, W.real, np.linalg.inv(W.real)))
             Pac = self._between(dec, self.a, self.c)
             M = Pac[np.ix_([0, 3], [1, 2])]
-            for j, ri in enumerate(self.r):
+            if self.interface_load is not None:
+                radial = np.empty(J+1)
+                to_transition = self._between(dec, self.transition, self.c)[0]
+            for j, ri in enumerate(radii):
                 s = self._between(dec, self.a, ri)@np.array([0., 0., ri*G/ETA0, 0.])
                 Vc, Rc = np.linalg.solve(M, -s[[0, 3]])
                 Xa = Pac@np.array([0., Vc, Rc, 0.])+s
-                self.KH[l, j] = -Xa[2]*ETA0/self.a/G
-                self.KV[l, j] = Xa[1]
-                self.KC[l, j] = Rc*ETA0/self.c/G
+                response = (-Xa[2]*ETA0/self.a/G, Xa[1], Rc*ETA0/self.c/G)
+                if j < J:
+                    self.KH[l, j], self.KV[l, j], self.KC[l, j] = response
+                if self.interface_load is not None:
+                    # Propagate the CMB solution to 660 km, crossing only deeper loads.
+                    radial[j] = to_transition[1]*Vc+to_transition[2]*Rc
+                    if ri < self.transition:
+                        radial[j] += self._between(dec, self.transition, ri)[0, 2]*ri*G/ETA0
+            if self.interface_load is not None:
+                # Čadek & Fleitout (2003), eqs. 14–15. The last unit sheet acts at
+                # the transition itself. Superpose its solution to retain 1/3 of
+                # the open radial velocity, leaving tangential traction continuous.
+                sheet = -(2./3.)*radial[:-1]/radial[-1]
+                self.interface_load[l] = sheet
+                for kernel, correction in zip((self.KH, self.KV, self.KC), response):
+                    kernel[l] += sheet*correction
 
     def _between(self, dec, r2, r1):
         """Propagator from r1 up to r2 through the viscosity layers."""
@@ -228,6 +259,8 @@ class FlowKernels:
         k = 4*np.pi*GRAV_CONST/((2*L+1.)*G)                       # N = k * (radius x surface density) x geometry
         ra = self.r[None, :]/a
         load_a = self.r[None, :]*ra**(L+1)                       # r_j (r_j/a)^(l+1): sheet seen from the surface
+        if self.interface_load is not None:
+            load_a += self.interface_load*self.transition*(self.transition/a)**(L+1)
         if not self_grav:
             KN = k*(load_a+a*self.KH+c*self.KC*(c/a)**(L+1))
             KN[0] = 0.
@@ -235,6 +268,8 @@ class FlowKernels:
         if rho_top is None:
             raise ValueError('self_grav needs rho_top')
         load_c = self.r[None, :]*(c/self.r[None, :])**L          # sheet seen from the CMB (inside it)
+        if self.interface_load is not None:
+            load_c += self.interface_load*self.transition*(c/self.transition)**L
         KN = np.zeros_like(self.KH); KHs = np.zeros_like(self.KH)
         for l in range(1, self.lmax+1):
             kl = k[l, 0]; q = (c/a)**(l+1); p = (c/a)**l
@@ -455,7 +490,8 @@ class MantleFlow:
         vf = p.get('viscosity_file') or DATA/'mantle'/'visc.sh08'
         base, eta = read_viscosity(vf)
         self.radii = load_radii(graph.radius, self.z_cut)
-        self.kernels = FlowKernels(graph.radius, self.radii, base, eta, self.lmax)
+        self.kernels = FlowKernels(graph.radius, self.radii, base, eta, self.lmax,
+                                   interface=p.get('mantle_interface', 'open'))
         sa = p.get('slab_alpha', 'thermo')
         if sa == 'thermo':                                # the slab's own thermodynamics (SLB2011, pass 51)
             self.factor = thermo_ratio((graph.radius-self.radii)/1e3)

@@ -35,7 +35,9 @@ def position(g,record,key):
     return key,xyz
 
 
-def trace(arm,start=0,*,points=POINTS,destination=OUT):
+def trace(arm,start=0,*,points=POINTS,destination=OUT,history=OUT,cache=CACHE,map_column=None):
+    if map_column is None:
+        map_column = ARMS.index(arm)+1
     g = CubeSphere(217)
     with np.load(points) as p:
         site,xyz,cells = p['site'],p['xyz'],p['cells']
@@ -46,7 +48,7 @@ def trace(arm,start=0,*,points=POINTS,destination=OUT):
                sea=np.full(251,np.nan),exact=np.zeros((251,n),bool),
                site=site,stop=np.zeros(n,'u1'))
     for t in range(start,251):
-        with np.load(OUT/arm/f'{t:03}.npz') as d:
+        with np.load(history/arm/f'{t:03}.npz') as d:
             if t<250:
                 reader = d['reader'].cumsum()
             if t==start:
@@ -60,8 +62,8 @@ def trace(arm,start=0,*,points=POINTS,destination=OUT):
             out['sea'][t] = d['sea'].item()
             if t%5==0:
                 ix = bins(pos[live]) if t else cells[live]
-                with np.load(CACHE/f'{t:03}.npz') as maps:
-                    out['raw'][t,live],out['marine'][t,live] = maps['z'][:,ARMS.index(arm)+1,:][:,ix]
+                with np.load(cache/f'{t:03}.npz') as maps:
+                    out['raw'][t,live],out['marine'][t,live] = maps['z'][:,map_column,:][:,ix]
             if t<250:
                 out['exact'][t,live] = reader[j]==key[live]
                 key,why = backward(key,d)

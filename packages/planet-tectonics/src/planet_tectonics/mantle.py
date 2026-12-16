@@ -58,7 +58,7 @@ PARAMS = {
     'lip_volume_km3': (5e5, 4e6), 'lip_radius_km': 600., 'lip_duration_myr': 2.,
     'rho_mantle': 3300., 'rho_water': 1030., 'threads': None,
     'slab_dip_deg': 58., 'lm_sink_mm_yr': 12., 'flow_z_cut_km': 300., 'flow_lmax': 31, 'viscosity_file': None,
-    'slab_alpha': 'thermo', 'flow_power': 'flow', 'flow_placed': 'all',
+    'slab_alpha': 'thermo', 'flow_power': 'flow', 'flow_placed': 'all', 'mantle_interface': 'open',
 }
 
 

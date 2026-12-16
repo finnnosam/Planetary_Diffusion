@@ -20,8 +20,8 @@ def pixels(positions):
     return np.where(np.isfinite(xy),xy*10,-1).round().astype('<i2')
 
 
-def pack(t,paths,a):
-    with np.load(CACHE/f'{t:03}.npz') as d:
+def pack(t,paths,a,*,cache=CACHE):
+    with np.load(cache/f'{t:03}.npz') as d:
         maps = np.vstack((d['earth_display'].reshape(1,-1),d['z'][0,1:]))
         # Preserve the side of zero after rounding for the palette.
         values = np.where(maps>0,np.maximum(1,np.rint(maps)),np.rint(maps))
@@ -30,7 +30,7 @@ def pack(t,paths,a):
         pos = np.stack([pixels(p[t//5]) for p in paths])
         blob = encode(np.concatenate([v.ravel(),pos.ravel()]))
         return dict(blob=blob,area=[round(m['land_pct'],2) for m in json.loads(
-                    (CACHE/f'{t:03}.json').read_text()) if m['grid']=='1deg' and m['mode']=='raw'],
+                    (cache/f'{t:03}.json').read_text()) if m['grid']=='1deg' and m['mode']=='raw'],
                     sea=[round(float(s),2) for s in d['sea'][1:]])
 
 

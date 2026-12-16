@@ -17,9 +17,9 @@ OUT = OUTPUTS/'earth-history-228'
 ARMS = ('lagged','continuous')
 
 
-def run(arm):
+def run(arm, *, destination=OUT, configure=None, diagnostics=None):
     assert arm in ARMS
-    out = OUT/arm
+    out = destination/arm
     sim,hosts,short = win.start(ROOT)
     sim.network_rule = forced.DEFAULT_NETWORK_RULE
     sim.advect_domains = True
@@ -28,6 +28,8 @@ def run(arm):
     assert sim.network_rule=='persist' and sim.p['flow_power']=='physical'
     assert sim.p['mantle_water_rule']=='lagged' and sim.g.n==217
     sim.p['mantle_water_rule'] = arm
+    if configure is not None:
+        configure(sim)
     sim.__class__ = Record
     original = slab_supply.collect
 
@@ -55,6 +57,8 @@ def run(arm):
                        digest=win.digest(st), **info)
             if age<250:
                 row.update(forced.erosion_peak(sim,st))
+            if diagnostics is not None:
+                row.update(diagnostics(sim))
             plates = sorted(sim.plates,key=lambda p:p.id)
             if age%5==0:
                 extra.update(cont=np.packbits(st['continental']))

@@ -88,7 +88,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         if self.p['mantle']:
             mp = {k: self.p[k] for k in ('rho_mantle', 'rho_water', 'threads', 'slab_dip_deg',
                                          'lm_sink_mm_yr', 'flow_z_cut_km', 'flow_lmax', 'viscosity_file',
-                                         'slab_alpha', 'flow_power', 'flow_placed')}
+                                         'slab_alpha', 'flow_power', 'flow_placed', 'mantle_interface')}
             plumes = np.random.default_rng([seed, 7])
             # Keep the hotspot stream at its historical 250 Ma offset (ten sets of 960 normal draws).
             plumes.standard_normal(9600)

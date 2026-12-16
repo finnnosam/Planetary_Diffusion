@@ -304,6 +304,9 @@ def _restore_driver(root):
         if ('backarc_strip' not in info['params_effective'] and 'backarc_strip' not in changes
                 and expected.get('backarc_strip') == 'any'):
             del expected['backarc_strip']
+        if ('mantle_interface' not in info['params_effective'] and 'mantle_interface' not in changes
+                and expected.get('mantle_interface') == 'open'):
+            del expected['mantle_interface']
         if info['params_effective'] != expected:
             raise ValueError('Effective parameters differ from Earth Start')
         meta['params_effective'] = info['params_effective']
@@ -336,10 +339,14 @@ def resume(root, age, folder='forced'):
         # Match old snapshots exactly on every other setting. This
         # exception is local to unmodified pre-strip Earth histories.
         prior += tuple({k: v for k, v in p.items() if k != 'backarc_strip'} for p in (sim.p, *prior))
+    if ('mantle_interface' not in meta.get('params_effective', meta['changes'])
+            and sim.p.get('mantle_interface') == 'open'):
+        prior += tuple({k: v for k, v in p.items() if k != 'mantle_interface'} for p in (sim.p, *prior))
     plate_checkpoint._read(root/folder/f'restart-{age:03}.npz', sim.g.n, sim.seed, sim.p['threads'],
                            _identity(root), sim, prior_params=prior)
     sim.p.setdefault('lake_fill_rule', 'linear')
     sim.p.setdefault('backarc_strip', 'any')
+    sim.p.setdefault('mantle_interface', 'open')
     if sim.t != -age:
         raise ValueError('Checkpoint age differs')
     # Histories predating velocity-based assignment used nearest rigid motion.

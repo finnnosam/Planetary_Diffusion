@@ -2,6 +2,8 @@
 
 ## Following the land through time
 
+[Pass 230](journal/292_2026-12-15_pass-230.md) and the [revised timeline](../../outputs/earth-sinking-230/index.html) test resistance to mantle flow at 660 km. Lowland height errors fall across all five regions and central North America re-emerges. The Australian interior remains too low. The predicted mantle pattern and gravity field deteriorate, so the new option stays experimental. [Next checks](follow-up-230.md).
+
 [Pass 229](journal/291_2026-12-15_pass-229.md) adds central North America and ranks the [largest drops in all five regions](../../outputs/earth-lowlands-229/index.html) over 250 Myr. Australia falls 302 m during 145–140 Ma. North America falls 216 m during 121–116 Ma inside a 1,179 m descent. An abrupt model hotspot expiry drives much of the Amazon's 103–102 Ma step. [Next checks](follow-up-229.md).
 
 [Pass 228](journal/290_2026-12-15_pass-228.md) and the [full timeline](../../outputs/earth-history-228/index.html) compare the two loading rules from 250 Ma with persistent motion throughout the resolved stages. The South American vertical-motion benefit survives. Australia retains a large north–south error, and a merger creates a transient 98 km peak. [Next checks](follow-up-228.md).

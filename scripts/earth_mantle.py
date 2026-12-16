@@ -163,8 +163,9 @@ def inherit(mantle, path):
         np.testing.assert_allclose(r.total_mass()+r.exited_kg, r.deposited_kg, rtol=1.e-11)
         flow.update()
         reference = flow
-        if mantle.p['flow_power'] != 'measured':
-            reference = MantleFlow(mantle.g, dict(mantle.p, flow_power='measured'))
+        # Saved prior heights use the original open-interface measured response.
+        if mantle.p['flow_power'] != 'measured' or mantle.p.get('mantle_interface', 'open') != 'open':
+            reference = MantleFlow(mantle.g, dict(mantle.p, flow_power='measured', mantle_interface='open'))
             reference.record = r
             reference.update()
         np.testing.assert_allclose(reference.h_air, data['h_air'], atol=1e-6)

@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lowland histories · Prescribed Earth</title>
+<style>
+*{box-sizing:border-box}body{margin:22px auto;padding:0 2.5vw;max-width:1560px;font:15px/1.45 system-ui;background:#f5f4f0;color:#1c343d}header,.row,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px}h1{margin:0;font:34px Georgia}h2{margin:0;font-size:16px}small,footer{color:#526169;font-size:13px}button,select{border:1px solid #b9c7c5;background:#fff;color:inherit;font:inherit;border-radius:6px;padding:6px 10px;cursor:pointer}button:hover,.active{background:#d9ede7;border-color:#278073}
+#scrub{background:#e2ebe9;padding:11px;border-radius:7px;margin:13px 0}input{flex:1;accent-color:#087768}output{min-width:75px;text-align:center;font-size:19px;font-weight:650}
+#maps,.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}article,section{background:white;border-radius:9px;border:1px solid #d4dcd9;padding:11px 13px;min-width:0}
+article{border-top:3px solid #465e8e}article:nth-child(2){border-top-color:#b8592f}article:last-child{border-top-color:#087768}canvas{width:100%;aspect-ratio:2;display:block;margin-top:9px;cursor:zoom-in}canvas:fullscreen{width:100vw;height:100vh;object-fit:contain;background:#182830;cursor:zoom-out}
+#key{font-size:12px;display:flex;gap:8px;flex-wrap:wrap}i{display:inline-block;width:11px;height:11px;margin-right:3px}.panels{grid-template-columns:1.5fr 1fr;margin:12px 0}svg{display:block;width:100%;cursor:crosshair;margin-top:9px}table{width:100%;text-align:right;font-variant-numeric:tabular-nums;border-collapse:collapse;white-space:nowrap;font-size:14px;margin:8px 0}th,td{padding:8px 6px;border-top:1px solid #e3e8e9}td:first-child,th:first-child{text-align:left}td:nth-child(3){color:#ac4b20}td:nth-child(4){color:#087768;font-weight:650}a{color:#075e58}p{margin:6px 0}.frame{overflow:auto}#hint{min-height:20px}footer{margin:14px 0}#mode{font-size:13px}
+@media(max-width:1020px){#maps,.panels{grid-template-columns:1fr}article{width:100%;max-width:640px;margin:auto}#scrub{position:sticky;top:0}#scrub small{display:none}}
+</style>
+<header><div><h1>Lowlands over 250 million years</h1><small>Prescribed Earth &nbsp; / &nbsp; Mantle flow across the 660 km transition</small></div>
+<nav><select id="region" aria-label="Lowland"></select><button id="wide">Central plain to 500 m</button><button id="today">Today</button></nav></header>
+<div class="row" id="scrub"><button id="back" aria-label="Older">←</button><small>250 Ma</small><input type="range" id="time" aria-label="Map age" min="0" max="50" value="50"><small>Today</small><button id="next" aria-label="Younger">→</button><output id="date"></output></div>
+<div id="maps"></div>
+<div class="row" style="margin-top:10px"><div id="key"></div><label><input type="checkbox" id="dots"> Show tracked sites</label></div>
+<div class="panels"><section>
+<div class="row"><h2 id="heading"></h2><select id="mode" aria-label="Graph height reference"><option>Ground on model datum</option><option>Height above sea · 1° maps</option></select></div>
+<svg id="graph" viewBox="0 0 720 217"></svg><small id="caption"></small>
+</section><section><h2>Largest original falls · same dates</h2><div class="frame"><table><thead><tr><th>Duration</th><th>Ma</th><th>Original</th><th>Revised</th><th>Sites</th></tr></thead><tbody id="events"></tbody></table></div>
+<small>Choose an interval to see its nearest end map. Ground changes use exact annual endpoints. The broad descent allows rebounds under 25 m. Europe’s five-million-year maximum falls below the 50 m screen.</small></section></div>
+<small id="hint">Scroll over the chart or time slider for five-million-year steps. Click a map for full screen.</small>
+<footer>Maps show elevation relative to each world's sea level. PALEOMAP is aligned through Africa. Both simulations start with the same terrain and water inventory. The revised solver limits radial flow at 660 km. Its independent gravity fit worsens, so it remains experimental.
+<p><a href="intervals.csv">Matched changes</a> · <a href="worst.csv">New maxima</a> · <a href="heights.csv">Raw and marine heights</a> · <a href="registered.csv">Geographic errors</a> · <a href="geoid.csv">Independent checks</a></p></footer>
+<script>
+const data=__DATA__,$=id=>document.getElementById(id),names=['Earth reconstruction','Original · open','Revised · partial'],colors=['#465e8e','#b8592f','#087768'],N=64800;
+const name=n=>({Parana:'Paraná','Central 500':'Central North America ≤500 m','Central all':'Central North America · all dry land'})[n]||n;
+const fmt=v=>(Math.round(v)>0?'+':'')+Math.round(v)+' m';
+for(const n in data.groups)$('region').add(new Option(name(n),n));$('region').value='North America';
+$('maps').innerHTML=names.map((n,i)=>'<article><div class="row"><h2>'+n+'</h2><small id="area'+i+'"></small></div><canvas id="map'+i+'" width="1080" height="540" aria-label="'+n+'"></canvas></article>').join('');
+const stops=[[-11000,'#081831'],[-6000,'#163459'],[-3500,'#246195'],[-1000,'#4997b5'],[-200,'#85ccda'],[0,'#afdfdf'],[1,'#60884e'],[200,'#97ae61'],[500,'#d0c078'],[1000,'#d29a60'],[2500,'#a56345'],[4500,'#81594e'],[6500,'#e6ddcf'],[9000,'#ffffff']];
+$('key').innerHTML='Terrain · m '+[1,3,4,6,8,9,10,12].map(i=>'<span><i style="background:'+stops[i][1]+'"></i>'+stops[i][0]+'</span>').join('');
+const rgb=stops.map(x=>x[1].slice(1).match(/../g).map(v=>parseInt(v,16))),pal=new Uint8ClampedArray(24001*4);
+for(let v=-12000;v<=12000;v++){
+ const h=Math.max(-11000,Math.min(9000,v)),k=Math.max(1,stops.findIndex(([a])=>a>=h)),f=(h-stops[k-1][0])/(stops[k][0]-stops[k-1][0]),j=(v+12000)*4;
+ for(let i=0;i<3;i++)pal[j+i]=rgb[k-1][i]*(1-f)+rgb[k][i]*f;pal[j+3]=255
+}
+const screenMap=document.createElement('canvas');screenMap.width=360;screenMap.height=180;
+const ctx=screenMap.getContext('2d'),im=ctx.createImageData(360,180),cache=new Map();
+let selected=null,serial=0,visible;
+function panel(i,a,r){
+ const canvas=$('map'+i),c=canvas.getContext('2d');
+ for(let j=0;j<N;j++){const v=4*(12000+Math.max(-12000,Math.min(12000,a[i*N+j])));for(let k=0;k<4;k++)im.data[4*j+k]=pal[v+k]}
+ ctx.putImageData(im,0,0);c.drawImage(screenMap,0,0,1080,540);
+ if($('dots').checked){const index=N*3+2*data.size*i;c.fillStyle='#ffe977';c.strokeStyle='#523e20';
+ for(const j of r.ix){let k=index+2*j;if(a[k]<0)continue;c.beginPath();c.arc(a[k]*.3,a[k+1]*.3,2.7,0,2*Math.PI);c.fill();c.stroke()}}
+ canvas.onclick=()=>document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen();
+ canvas.onmousemove=e=>{const b=canvas.getBoundingClientRect(),s=Math.min(b.width/360,b.height/180),x=Math.floor((e.clientX-b.x-b.width/2)/s+180),y=Math.floor((e.clientY-b.y-b.height/2)/s+90);
+ if(x>=0&&x<360&&y>=0&&y<180)$('hint').textContent=(x-179.5)+'°, '+(89.5-y)+'° · '+names.map((label,k)=>label+' '+fmt(a[k*N+y*360+x])).join(' / ')}
+}
+function plot(r,t){
+ const mode=$('mode').selectedIndex,lines=mode?r.relative:r.ground,span=mode?5:1;
+ const lo=Math.floor(Math.min(...lines.flat(),0)/250)*250,hi=Math.ceil(Math.max(...lines.flat(),1)/250)*250;
+ const X=t=>60+2.59*(250-t),Y=v=>10+173*(hi-v)/(hi-lo);
+ let svg='';
+ if(selected)svg+='<rect fill="#feebc1" x="'+X(selected.older)+'" y="5" width="'+2.59*(selected.older-selected.younger)+'" height="180"/>';
+ for(let v=lo;v<=hi;v+=hi-lo>1650?500:250)svg+='<path d="M60 '+Y(v)+'h648" stroke="'+(v?'#dce4e5':'#77939a')+'"/><text x="50" y="'+(Y(v)+5)+'" text-anchor="end">'+v+'</text>';
+ for(let v=0;v<=250;v+=25)svg+='<text x="'+X(v)+'" y="206" text-anchor="middle">'+v+'</text>';
+ svg+='<path d="M'+X(t)+' 5v179" stroke="#173342" stroke-dasharray="3 3"/>';
+ let legend=[];
+ lines.forEach((line,j)=>{const i=j+1-mode,y=line[t/span];
+ svg+='<polyline points="'+line.map((v,k)=>X(k*span)+','+Y(v)).join(' ')+'" fill="none" stroke-width="2.6" stroke="'+colors[i]+'"/><circle cx="'+X(t)+'" cy="'+Y(y)+'" r="4" fill="'+colors[i]+'"/>';
+ legend.push('<b style="color:'+colors[i]+'">'+names[i]+' '+fmt(y)+'</b>')});
+ $('graph').innerHTML=svg;$('caption').innerHTML=legend.join(' &nbsp; ')+'<br>'+(mode?'Paired sites at each map date, relative to sea level.':r.n+' sites with uninterrupted histories. Sea level changes are excluded.');
+}
+async function draw(){
+ const t=250-5*$('time').value,id=++serial,r=data.groups[$('region').value],f=data.frames[t/5];
+ $('heading').textContent=name($('region').value)+' · m';$('date').textContent=t+' Ma';plot(r,t);
+ $('events').innerHTML=r.events.map((e,i)=>'<tr><td><button data-i="'+i+'" class="'+(e===selected?'active':'')+'">'+(e.kind==='episode 25'?'Broad':e.kind)+'</button></td><td>'+e.older+'–'+e.younger+'</td><td>'+fmt(e.open_ground)+'</td><td>'+fmt(e.partial_ground)+'</td><td>'+e.sites+'</td></tr>').join('');
+ document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{selected=r.events[b.dataset.i];$('time').value=50-Math.round(selected.younger/5);draw()});
+ if(!cache.has(t)){
+ const stream=new Blob([Uint8Array.from(atob(f.blob),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'));
+ cache.set(t,new Int16Array(await new Response(stream).arrayBuffer()))}
+ if(serial!==id)return;visible=cache.get(t);
+ for(let i=0;i<3;i++){$('area'+i).textContent=f.area[i].toFixed(1)+'% land';panel(i,visible,r)}
+}
+function move(delta){$('time').stepUp(delta);draw()}
+$('back').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('time').oninput=$('dots').onchange=$('mode').onchange=draw;
+$('region').onchange=()=>{selected=null;draw()};$('wide').onclick=()=>{$('region').value='Central 500';$('dots').checked=true;selected=null;draw()};$('today').onclick=()=>{$('time').value=50;selected=null;draw()};
+$('time').onwheel=$('graph').onwheel=e=>{e.preventDefault();move(Math.sign(e.deltaY))};
+$('graph').onclick=e=>{const b=$('graph').getBoundingClientRect();$('time').value=Math.round(((e.clientX-b.x)*720/b.width-60)/12.95);draw()};
+draw()
+</script></html>
