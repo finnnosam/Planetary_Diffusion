@@ -1,0 +1,7 @@
+# After the ocean inventory trace
+
+Start with [pass 236](journal/298_2026-12-16_pass-236.md), [its timeline](../../outputs/earth-inventory-236/index.html) and [the first split](../../outputs/earth-inventory-236/branch.csv). Keep [earlier work](follow-up-235.md).
+
+1. Reproduce the 229 → 228 Ma competition for two vacancies on grid 7. Track both 95274 and 95275, their reader 95492 and the cells already occupying the target. Check the exact eligibility, relative motion, contact and burial each step. Measure how much of the displaced material is visible in world space before adding any new grid support. Repeat across high-contribution East Asian paths, including grid 3 and grid 2 remnants. The dates alone cannot decide who should descend.
+2. Test an ocean remap in which representation of existing floor can expand across grid sites while material flux follows the swept surface and actual ridge production. Separate ordinary new coverage from reoccupying vacated locations. Check rigid-motion and spreading controls first. Preserve coverage, measure cooling by formation cohort and avoid resetting all activations or reducing the area of every later loss. Include Earth Start and development seeds.
+3. Recheck physical trench supply, wrong-way polarity, floor age, global removal and the 80–75 Ma pulse together. Use the pass 235 polarity comparison independently. Only a coupled history can establish what happens to gravity, mantle relief and signed lowland elevation.
