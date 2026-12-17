@@ -309,3 +309,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [298_2026-12-16_pass-236.md](298_2026-12-16_pass-236.md) | Pass 236 (16 Dec). Trace oceanic age and finite area through plate transfers, fills and confirmed losses. |
 | [299_2026-12-16_pass-237.md](299_2026-12-16_pass-237.md) | Pass 237 (16 Dec). Prevent copied ocean activations, check back-rotated coverage and replay slab supply with and without reference polarity. |
 | [300_2026-12-16_pass-238.md](300_2026-12-16_pass-238.md) | Pass 238 (16 Dec). Measure exposed ocean area before burial and compare coupled slab and arc flux in the Andes and worldwide. |
+| [301_2026-12-16_pass-239.md](301_2026-12-16_pass-239.md) | Pass 239 (16 Dec). Follow Andean ocean transfers, copied grid addresses and trenches masked by overriding continental crust. |
