@@ -311,3 +311,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [300_2026-12-16_pass-238.md](300_2026-12-16_pass-238.md) | Pass 238 (16 Dec). Measure exposed ocean area before burial and compare coupled slab and arc flux in the Andes and worldwide. |
 | [301_2026-12-16_pass-239.md](301_2026-12-16_pass-239.md) | Pass 239 (16 Dec). Follow Andean ocean transfers, copied grid addresses and trenches masked by overriding continental crust. |
 | [302_2026-12-16_pass-240.md](302_2026-12-16_pass-240.md) | Pass 240 (16 Dec). Use measured ocean coverage and closing contacts beneath continental cover. Verify the two Andean groups and a full prescribed Earth trajectory. |
+| [303_2026-12-16_pass-241.md](303_2026-12-16_pass-241.md) | Pass 241 (16 Dec). Trace the ocean inventory gap and test two western Pacific polarity choices against reconstructed trenches, mapped ages and lowland histories. |
