@@ -305,3 +305,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [294_2026-12-16_pass-232.md](294_2026-12-16_pass-232.md) | Pass 232 (16 Dec). Fixed-load gravity budget, observed transition depths and the 660 km speed change. |
 | [295_2026-12-16_pass-233.md](295_2026-12-16_pass-233.md) | Pass 233 (16 Dec). Coupled 85 Ma sinking and horizontal flow replays, geoid attribution and East Asian source timing. |
 | [296_2026-12-16_pass-234.md](296_2026-12-16_pass-234.md) | Pass 234 (16 Dec). Traced the East Asian slab pulse to burial and isolated reversed subduction during prescribed grid transfers. |
+| [297_2026-12-16_pass-235.md](297_2026-12-16_pass-235.md) | Pass 235 (16 Dec). Local and pair-wide prescribed polarity replays and weighted ocean-floor age provenance through grid fills. |

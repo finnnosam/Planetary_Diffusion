@@ -134,3 +134,4 @@ passes it explicitly while `PARAMS` still holds the old value (see the warning i
 | 16 Dec | Keep pass 231. No uniform blockage meets both checks on prescribed loads. Test deep transport. | [294](journal/294_2026-12-16_pass-232.md) |
 | 16 Dec | Keep pass 231. In 85 Ma prescribed replays the depth profile increases middle loading and horizontal drift fails to recover long-wave relief. | [295](journal/295_2026-12-16_pass-233.md) |
 | 16 Dec | Keep pass 231. Direction and transfer trials correct regional paths but leave different supply biases and little gravity benefit. | [296](journal/296_2026-12-16_pass-234.md) |
+| 16 Dec | Keep pass 231. Consistent polarity restores trench flux in two prescribed windows but gravity remains poor. Trace reuse of old ocean ages before adopting. | [297](journal/297_2026-12-16_pass-235.md) |

@@ -48,7 +48,7 @@ def trench():
 
 def ledger(folder=OUT,first=250,last=25):
     rows = {}
-    for start in (250,100,85):
+    for start in ((42,) if first==42 else (250,100,85)):
         path = folder/f'replay-{start}.jsonl'
         if not path.exists():
             continue
