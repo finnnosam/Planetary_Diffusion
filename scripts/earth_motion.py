@@ -80,6 +80,11 @@ def coverage(rows):
     domains = {r.get('advect_domains', False) for r in stages}
     if len(domains) != 1:
         raise ValueError('Inconsistent prescribed motion domains')
+    for key, label in [('retain_continents', 'retirement'), ('conserve_refills', 'refill')]:
+        rules = {r.get(key, False) for r in stages}
+        if len(rules) != 1:
+            raise ValueError(f'Inconsistent continental {label} rule')
+        stats[key] = rules.pop()
     rules = {r.get('crossing_rule', 'domain') for r in stages}
     if len(rules) != 1:
         raise ValueError('Inconsistent prescribed crossing rule')
@@ -258,15 +263,25 @@ def poster(out, maps, labels=LABELS, support=False):
     plt.close(fig)
 
 
+def motion_parameters(arm):
+    """Match both trajectories, leaving standalone Earth Start and generated planets unchanged."""
+    from scripts.earth_start import parameters
+    changes = parameters(arm) if arm is not None else {}
+    changes.setdefault('flow_power', 'physical')
+    if changes['flow_power'] == 'physical':
+        changes.setdefault('mantle_interface', 'partial')
+    return changes
+
+
 def main():
-    from scripts.earth_forced import checkpoint_ages, NETWORK_RULES
+    from scripts.earth_forced import checkpoint_ages, NETWORK_RULES, resolve_domains
 
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--out', type=Path)
     mode.add_argument('--report', type=Path)
     parser.add_argument('--forced-folder', help='With --report, read a named sibling replay into its own atlas')
-    parser.add_argument('--arm', help='Apply the same Earth Start parameter overrides to both trajectories')
+    parser.add_argument('--arm', help='Override both trajectories (default flow_power=physical,mantle_interface=partial)')
     add_prior_flags(parser)
     parser.add_argument('--checkpoints', nargs='+', type=int, default=[], metavar='MA',
                         help='Save optional prescribed restarts at these ages (240 to 1 Ma)')
@@ -275,15 +290,19 @@ def main():
                         help='Prescribed motion only. Use persistent velocity assignment (default) or nearest rigid motion')
     add_coast_flag(parser)
     add_frame_flag(parser)
-    parser.add_argument('--advect-domains', action='store_true',
-                        help='Experimental prescribed kinematics with independent material grids')
+    parser.add_argument('--advect-domains', action=argparse.BooleanOptionalAction,
+                        help='Transport motion domains independently (default for physical partial flow)')
     parser.add_argument('--crossing-rule', choices=('domain', 'material', 'burial'),
                         help='With physical domains use material pairs by default, burial for all steps, domain for pass 214')
-    parser.add_argument('--separate-grids', action='store_true',
-                        help='Experimental. Keep extra material grids on retirement in the prescribed run')
+    retirement = parser.add_mutually_exclusive_group()
+    retirement.add_argument('--weld-continents', action='store_true',
+                            help='Reproduce the earlier forced welds on continental retirement')
+    retirement.add_argument('--separate-grids', action='store_true',
+                            help='Experimental. Keep extra material grids on all retirements')
     args = parser.parse_args()
     if args.report:
-        if (args.slabs or args.checkpoints or args.separate_grids or args.advect_domains or args.reconcile_coasts
+        if (args.slabs or args.checkpoints or args.separate_grids or args.weld_continents
+                or args.advect_domains is not None or args.reconcile_coasts
                 or args.relief_frame or args.crossing_rule or args.network_rule or args.arm is not None):
             parser.error('Cannot change simulation options or save checkpoints in an existing report')
         compare(args.report, args.forced_folder or 'forced')
@@ -300,21 +319,20 @@ def main():
         ages = checkpoint_ages(args.checkpoints)
     except ValueError as exc:
         parser.error(str(exc))
-    options = ['--slabs', args.slabs] if args.slabs else []
+    try:
+        changes = motion_parameters(args.arm)
+    except ValueError as exc:
+        parser.error(str(exc))
+    options = ['--arm', ','.join(f'{k}={v}' for k, v in changes.items())]
+    if args.slabs:
+        options.extend(['--slabs', args.slabs])
     if args.reconcile_coasts:
         options.extend(['--reconcile-coasts', args.reconcile_coasts])
     if args.relief_frame:
         options.extend(['--relief-frame', args.relief_frame])
-    changes = {}
-    if args.arm is not None:
-        from scripts.earth_start import parameters
-        try:
-            changes = parameters(args.arm)
-        except ValueError as exc:
-            parser.error(str(exc))
-        options.extend(['--arm', args.arm])
-    if args.crossing_rule and (not args.advect_domains or changes.get('flow_power') != 'physical'):
-        parser.error('--crossing-rule requires --advect-domains and --arm flow_power=physical')
+    domains = resolve_domains(changes, args.advect_domains)
+    if args.crossing_rule and (not domains or changes['flow_power'] != 'physical'):
+        parser.error('--crossing-rule requires advected domains and physical slab supply')
     with subprocess.Popen([*py, 'scripts.earth_start', '--out', root, *options]) as free:
         while free.poll() is None and not (root/'initial.json').exists():
             time.sleep(1)
@@ -326,8 +344,10 @@ def main():
             extra.extend(['--network-rule', args.network_rule])
         if args.separate_grids:
             extra.append('--separate-grids')
-        if args.advect_domains:
-            extra.append('--advect-domains')
+        if args.weld_continents:
+            extra.append('--weld-continents')
+        if args.advect_domains is not None:
+            extra.append('--advect-domains' if domains else '--no-advect-domains')
         if args.crossing_rule:
             extra.extend(['--crossing-rule', args.crossing_rule])
         subprocess.run([*py, 'scripts.earth_forced', root, *extra], check=True)

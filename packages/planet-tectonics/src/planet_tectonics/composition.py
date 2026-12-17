@@ -907,13 +907,17 @@ class CompositionMixin:
             if hole.any():
                 hs = src[hole]
                 pl.mask[hole] = True
-                if p['claim_rule'] == 'coverage':        # pass 143: the refill takes its crust from its source
+                # Prescribed host transfers can enclose an empty cell even
+                # under nearest claims. Copying a full continental column
+                # into it would manufacture crust and sediment.
+                share = p['claim_rule'] == 'coverage' or getattr(self, 'conserve_refills', False)
+                if share:
                     hn = np.flatnonzero(hole); us = np.unique(src[hn])
                     v0 = float((pl.thick[us].astype(np.float64)*a[us]*pl.cont[us]).sum())
                     s0 = float((pl.sed[us].astype(np.float64)*a[us]*pl.cont[us]).sum())
                 for arr in (pl.cont, pl.thick, pl.born, pl.orog, pl.sed, pl.slab, pl.therm, pl.rock, pl.cold, pl.arc_load):
                     arr[hole] = arr[hs]
-                if p['claim_rule'] == 'coverage':
+                if share:
                     spread_columns(pl, hn, src[hn], a)
                     both = np.concatenate([us, hn])
                     self.ledger['holes'] += float((pl.thick[both].astype(np.float64)*a[both]*pl.cont[both]).sum())-v0

@@ -145,16 +145,20 @@ def transfer(sim, hosts, labels, vectors):
             continue
         into = _successor(sim, pl, labels)
         dst = host[into]
-        # Diagnostic only. A retiring ocean grid can otherwise displace
+        # A retiring ocean grid can otherwise displace
         # the frame of a much larger continental donor at plate birth.
         policy = getattr(sim, 'parent_frame', None)
         empty = not dst.mask.any()
         preserve = (empty and policy in ('weld', 'retain') and not (pl.mask & pl.cont).any()
                     and not np.array_equal(pl.Q, dst.Q))
+        # A reconstruction ID ending does not imply crustal shortening.
+        # Move exposed columns one-to-one below. Unmatched continental
+        # material keeps its own frame under the successor's rotation.
+        keep_crust = getattr(sim, 'retain_continents', False) and (pl.mask & pl.cont).any()
         if empty and not preserve:
             sim.plates.remove(dst)
             host[into] = pl
-        elif separate or (preserve and policy == 'retain'):
+        elif separate or keep_crust or (preserve and policy == 'retain'):
             remnants[pl.id] = into
         else:
             sim.merge(dst, pl)
@@ -210,6 +214,10 @@ def transfer(sim, hosts, labels, vectors):
         stats['complete_host_search'] = True
     if getattr(sim, 'parent_frame', None):
         stats['parent_frame'] = sim.parent_frame
+    if getattr(sim, 'retain_continents', False):
+        stats['retain_continents'] = True
+    if getattr(sim, 'conserve_refills', False):
+        stats['conserve_refills'] = True
     if getattr(sim, 'carry_unread', True):
         stats['unread_carried'] = sum(e.get('unread_carried', 0) for e in sim.events[first_event:])
     if track:
@@ -388,6 +396,10 @@ def verify(root, folder, age, until=0, *, observe=None, restart_folder=None):
             raise ValueError(f'Restart differs at {t} Ma on unread continental material')
         if t < age and row.get('parent_frame') != expected.get('parent_frame'):
             raise ValueError(f'Restart differs at {t} Ma on parent frame')
+        if t < age and row.get('retain_continents', False) != expected.get('retain_continents', False):
+            raise ValueError(f'Restart differs at {t} Ma on continental retirement')
+        if t < age and row.get('conserve_refills', False) != expected.get('conserve_refills', False):
+            raise ValueError(f'Restart differs at {t} Ma on continental refills')
         if t < age and row.get('advect_domains', False) != expected.get('advect_domains', False):
             raise ValueError(f'Restart differs at {t} Ma on motion domains')
         if t < age and row.get('crossing_rule') != expected.get('crossing_rule'):
@@ -410,7 +422,7 @@ def verify(root, folder, age, until=0, *, observe=None, restart_folder=None):
 
 
 def resolve_crossing_rule(advect_domains, flow_power, requested):
-    # Only a fresh physical run with the experimental partition has two identities.
+    # Only a physical run with transported domains can use independent material crossings.
     independent = advect_domains and flow_power == 'physical'
     if requested is None:
         return 'material' if independent else 'domain'
@@ -421,8 +433,34 @@ def resolve_crossing_rule(advect_domains, flow_power, requested):
     return requested
 
 
+def resolve_domains(params, requested):
+    if requested is not None:
+        return requested
+    return params['flow_power'] == 'physical' and params.get('mantle_interface') == 'partial'
+
+
+def configure_motion(sim, *, separate_grids=False, weld_continents=False, retain_parent_frame=False,
+                     advect_domains=None, crossing_rule=None):
+    """Set fresh-run policies only. Checkpoint restores keep their original rules."""
+    advect_domains = resolve_domains(sim.p, advect_domains)
+    rule = resolve_crossing_rule(advect_domains, sim.p['flow_power'], crossing_rule)
+    if rule != 'domain':
+        sim.crossing_rule = rule
+    if advect_domains:
+        sim.advect_domains = True
+        if not (separate_grids or weld_continents):
+            sim.retain_continents = True
+            sim.conserve_refills = True
+    if retain_parent_frame or advect_domains:
+        sim.parent_frame = 'retain'
+    if separate_grids:
+        sim.separate_grids = True
+        sim.follow_material = True
+
+
 def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, complete_host_search=True,
-        retain_parent_frame=False, advect_domains=False, crossing_rule=None, network_rule=DEFAULT_NETWORK_RULE):
+        retain_parent_frame=False, advect_domains=None, crossing_rule=None, network_rule=DEFAULT_NETWORK_RULE,
+        weld_continents=False):
     from scripts.earth_drift import AGES
     from scripts.plate_origins import FIELDS
     if not 0 <= years <= 250 or not folder or Path(folder).name != folder or folder == '..':
@@ -433,16 +471,9 @@ def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, comple
     sim, meta = _restore_driver(root)
     sim.network_rule = network_rule
     sim.complete_host_search = complete_host_search
-    rule = resolve_crossing_rule(advect_domains, sim.p['flow_power'], crossing_rule)
-    if rule != 'domain':
-        sim.crossing_rule = rule
-    if advect_domains:
-        sim.advect_domains = True
-    if retain_parent_frame or advect_domains:
-        sim.parent_frame = 'retain'
-    if separate_grids:
-        sim.separate_grids = True
-        sim.follow_material = True
+    configure_motion(sim, separate_grids=separate_grids, weld_continents=weld_continents,
+                     retain_parent_frame=retain_parent_frame, advect_domains=advect_domains,
+                     crossing_rule=crossing_rule)
     out = root/folder
     out.mkdir(exist_ok=False)
     short = rotations(meta['initial_ids'])
@@ -489,10 +520,13 @@ if __name__ == '__main__':
     parser.add_argument('--years', type=int, default=250)
     parser.add_argument('--network-rule', choices=NETWORK_RULES,
                         help='Use persistent velocity assignment (default) or the original nearest rigid motion')
-    parser.add_argument('--separate-grids', action='store_true',
-                        help='Experimental. Retain unresolved crust on retiring grids and rotate by remaining area')
-    parser.add_argument('--advect-domains', action='store_true',
-                        help='Retain parent grids and transport prescribed motion domains independently of material')
+    retirement = parser.add_mutually_exclusive_group()
+    retirement.add_argument('--weld-continents', action='store_true',
+                            help='Reproduce the earlier forced welds on continental retirement')
+    retirement.add_argument('--separate-grids', action='store_true',
+                            help='Experimental. Retain unresolved crust on retiring grids and rotate by remaining area')
+    parser.add_argument('--advect-domains', action=argparse.BooleanOptionalAction,
+                        help='Transport motion domains independently (default for physical partial flow)')
     parser.add_argument('--crossing-rule', choices=('domain', 'material', 'burial'),
                         help='With physical domains use material pairs by default, burial for all steps, domain for pass 214')
     parser.add_argument('--retain-parent-frame', action='store_true',
@@ -502,10 +536,12 @@ if __name__ == '__main__':
     mode.add_argument('--verify-from', type=int, metavar='MA', help='Read-only replay from this age to 250 minus --years')
     args = parser.parse_args()
     if args.verify_from is not None:
-        if args.separate_grids or args.retain_parent_frame or args.advect_domains or args.crossing_rule or args.network_rule:
+        if (args.separate_grids or args.weld_continents or args.retain_parent_frame
+                or args.advect_domains is not None or args.crossing_rule or args.network_rule):
             parser.error('Replay uses the policies stored in the checkpoint')
         verify(args.root, args.folder, args.verify_from, 250-args.years)
     else:
         run(args.root, args.folder, args.years, args.checkpoints, separate_grids=args.separate_grids,
             retain_parent_frame=args.retain_parent_frame, advect_domains=args.advect_domains,
+            weld_continents=args.weld_continents,
             crossing_rule=args.crossing_rule, network_rule=args.network_rule or DEFAULT_NETWORK_RULE)

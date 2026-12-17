@@ -301,3 +301,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [290_2026-12-15_pass-228.md](290_2026-12-15_pass-228.md) | Pass 228 (15 Dec). Full 250 Myr prescribed comparison of continuous and lagged mantle water loading. |
 | [291_2026-12-15_pass-229.md](291_2026-12-15_pass-229.md) | Pass 229 (15 Dec). Central North America and the largest ground losses across five prescribed lowlands. |
 | [292_2026-12-15_pass-230.md](292_2026-12-15_pass-230.md) | Pass 230 (15 Dec). Tested partial mantle flow across 660 km on the full prescribed history and independent Earth loads. |
+| [293_2026-12-16_pass-231.md](293_2026-12-16_pass-231.md) | Pass 231 (16 Dec). Adopted partial flow for Earth Motion and corrected two sources of transient peaks in prescribed transfers. |

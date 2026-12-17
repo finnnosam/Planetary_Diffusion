@@ -2,6 +2,8 @@
 
 ## Following the land through time
 
+[Pass 231](journal/293_2026-12-16_pass-231.md) adopts partial flow for Earth Motion and fixes continental stacking at plate retirement and duplication when filling enclosed grid gaps. Compare the [adopted run](../../outputs/earth-handover-231/shared/index.html) with the original open interface. The [peak record](../../outputs/earth-handover-231/shared/spikes.csv) separates the effects of the two transfer fixes under identical partial flow. Some temporary peaks still reach tens of kilometres before erosion. [Next checks](follow-up-231.md).
+
 [Pass 230](journal/292_2026-12-15_pass-230.md) and the [revised timeline](../../outputs/earth-sinking-230/index.html) test resistance to mantle flow at 660 km. Lowland height errors fall across all five regions and central North America re-emerges. The Australian interior remains too low. The predicted mantle pattern and gravity field deteriorate, so the new option stays experimental. [Next checks](follow-up-230.md).
 
 [Pass 229](journal/291_2026-12-15_pass-229.md) adds central North America and ranks the [largest drops in all five regions](../../outputs/earth-lowlands-229/index.html) over 250 Myr. Australia falls 302 m during 145–140 Ma. North America falls 216 m during 121–116 Ma inside a 1,179 m descent. An abrupt model hotspot expiry drives much of the Amazon's 103–102 Ma step. [Next checks](follow-up-229.md).

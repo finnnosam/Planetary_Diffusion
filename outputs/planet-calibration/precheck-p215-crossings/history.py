@@ -28,7 +28,8 @@ def run(rule):
                         supply=supply))
         return original(sim, st)
     with patch.object(forced,'monitor',observe):
-        forced.run(root, folder, checkpoints=(200, 85, 40, 6, 2), advect_domains=True, crossing_rule=rule)
+        forced.run(root, folder, checkpoints=(200, 85, 40, 6, 2), advect_domains=True, crossing_rule=rule,
+                   weld_continents=True)
     (root/folder/'response.json').write_text(json.dumps(log, allow_nan=False))
 
 

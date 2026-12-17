@@ -62,7 +62,7 @@ def test_report_cannot_change_prescribed_history(tmp_path, monkeypatch):
     with pytest.raises(SystemExit):
         earth_motion.main()
 
-@pytest.mark.parametrize('options', [['--advect-domains'], ['--arm', 'flow_power=physical'],
+@pytest.mark.parametrize('options', [['--advect-domains', '--arm', 'flow_power=measured'], ['--no-advect-domains'],
                                      ['--report', 'prior']])
 def test_material_crossings_require_new_physical_domains(monkeypatch, options):
     monkeypatch.setattr(sys, 'argv', ['earth_motion', '--crossing-rule', 'burial', *options])
@@ -73,6 +73,29 @@ def test_material_crossings_require_new_physical_domains(monkeypatch, options):
 def test_reject_mixed_crossing_histories():
     with pytest.raises(ValueError, match='crossing rule'):
         earth_motion.coverage([{}]*12 + [dict(crossing_rule='burial')])
+    with pytest.raises(ValueError, match='retirement rule'):
+        earth_motion.coverage([{}]*12 + [dict(retain_continents=True)])
+    with pytest.raises(ValueError, match='refill rule'):
+        earth_motion.coverage([{}]*12 + [dict(conserve_refills=True)])
+
+
+def test_motion_default_and_historical_controls():
+    from scripts.earth_forced import configure_motion
+    defaults = earth_motion.motion_parameters(None)
+    assert defaults == dict(flow_power='physical', mantle_interface='partial')
+    assert earth_motion.motion_parameters('mantle_water_rule=continuous') == dict(
+        defaults, mantle_water_rule='continuous')
+    sim = SimpleNamespace(p=defaults)
+    configure_motion(sim)
+    assert sim.advect_domains and sim.retain_continents and sim.parent_frame == 'retain'
+    assert sim.crossing_rule == 'material' and sim.conserve_refills
+    control = SimpleNamespace(p=earth_motion.motion_parameters('mantle_interface=open'))
+    configure_motion(control, advect_domains=True, weld_continents=True)
+    assert control.p['mantle_interface'] == 'open' and control.crossing_rule == 'material'
+    assert not hasattr(control, 'retain_continents')
+    old = SimpleNamespace(p=earth_motion.motion_parameters('flow_power=measured'))
+    configure_motion(old)
+    assert vars(old) == dict(p=dict(flow_power='measured'))
 
 def test_only_fresh_physical_domains_change_the_crossing_default():
     from scripts.earth_forced import resolve_crossing_rule

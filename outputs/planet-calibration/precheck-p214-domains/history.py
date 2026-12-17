@@ -21,7 +21,8 @@ def run(mode, folder):
                         supply=getattr(sim,'slab_supply',{})))
         return original(sim, st)
     with patch.object(forced, 'monitor', observe):
-        forced.run(root, folder, checkpoints=(200, 40, 2), advect_domains=True, crossing_rule='domain')
+        forced.run(root, folder, checkpoints=(200, 40, 2), advect_domains=True, crossing_rule='domain',
+                   weld_continents=True)
     (root/folder/'response.json').write_text(json.dumps(log,allow_nan=False))
 
 

@@ -132,6 +132,70 @@ def test_retiring_grid_at_plate_birth(policy, continental, inherit):
         assert sim.remnants == {old.id: 33} and stats['remnant_grids'] == 1
 
 
+def test_retirement_does_not_stack_continents_into_occupied_cells():
+    from scripts.earth_forced import configure_motion, transfer
+
+    sim = fixture(changes=dict(flow_power='physical', mantle_interface='partial'))
+    configure_motion(sim)
+    dst, src = sim.plates
+    # A retiring patch above a full plate. None of its neighbours can accept a column.
+    patch = sim.owner == src.id
+    dst.mask[:] = dst.cont[:] = True
+    src.mask[:] = src.cont[:] = patch
+    for p in (dst, src):
+        p.thick[:] = 35000.
+        p.sed[:] = 200.
+    labels = np.full(sim.g.size, 11)
+    hosts, info = transfer(sim, {11: dst, 22: src}, labels, {11: None})
+    assert info['retain_continents'] and info['retired'] == [[22, 11]]
+    assert sim.remnants == {src.id: 11} and not sim.events
+    assert info['crust_delta_km3'] == info['sediment_delta_km3'] == 0
+    np.testing.assert_array_equal(src.mask, patch)
+    np.testing.assert_array_equal(dst.thick, 35000.)
+    np.testing.assert_array_equal(dst.sed, 200.)
+    # The next stage can accept the same material without doubling its thickness.
+    dst.mask[patch] = dst.cont[patch] = False
+    _, info = transfer(sim, hosts, labels, {11: None})
+    assert src not in sim.plates and not sim.remnants
+    assert info['crust_delta_km3'] == info['sediment_delta_km3'] == 0
+    assert dst.mask.all() and dst.cont.all()
+    np.testing.assert_array_equal(dst.thick, 35000.)
+
+
+@pytest.mark.parametrize('weld', [False, True])
+def test_prescribed_refill_under_another_grid_does_not_clone_crust(weld):
+    from scripts.earth_forced import configure_motion
+
+    sim = fixture(changes=dict(flow_power='physical', mantle_interface='partial'))
+    configure_motion(sim, weld_continents=weld)
+    plate, other = sim.plates
+    g = sim.g
+    j = np.argmax(g.xyz @ np.array([.8, .5, .1]))
+    src = g.nbr[j, 0]
+    assert plate.mask[g.nbr[j]].all() and plate.cont[src]
+    plate.mask[j] = plate.cont[j] = False
+    other.mask[j] = True
+    other.cont[j] = False
+    other.thick[j] = 7000.
+    other.born[j] = other.therm[j] = -300.
+    values = dict(thick=71500., sed=350., rock=100., cold=3000., arc_load=500.)
+    for key, v in values.items():
+        getattr(plate,key)[src] = v
+    sim._forward_cache = {}
+    idx, claimed = sim._claims()
+    sim._world_from(idx, claimed)
+    assert sim.owner[j] == other.id
+    z = np.zeros(g.size)
+    sim._update_rasters(z, idx, z.copy(), z.copy())
+    assert plate.mask[j] and plate.cont[j]
+    cells = [src, j]
+    for key, v in values.items():
+        column = getattr(plate,key)[cells]
+        assert column[0] == column[1]
+        area = g.area[cells].sum() if weld else g.area[src]
+        assert column @ g.area[cells] == pytest.approx(v*area, rel=1.e-6)
+
+
 def test_retirement_follows_remaining_area_and_retries_vacancies():
     from scripts.earth_forced import transfer
 
@@ -330,7 +394,7 @@ def test_motion_arm_is_shared_and_cannot_change_water(tmp_path, monkeypatch):
     from scripts import earth_forced as driver, earth_motion as motion
 
     def capture(command):
-        assert command[-2:] == ['--arm', 'lake_fill_rule=exact']
+        assert command[-2:] == ['--arm', 'lake_fill_rule=exact,flow_power=physical,mantle_interface=partial']
         raise RuntimeError('Intercept free trajectory')
 
     monkeypatch.setattr(motion.subprocess, 'Popen', capture)

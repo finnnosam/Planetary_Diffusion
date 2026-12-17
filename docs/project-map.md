@@ -566,20 +566,32 @@ Africa’s rotation in both models. Statistics and the printable comparison
 retain native coordinates. This display choice is independent of
 `--relief-frame`, which changes the 250 Ma inversion.
 
-`Earth Motion.cmd --advect-domains --out outputs/earth-motion-domains`
-tests the new prescribed driver. It preserves the donor grid at plate
+[Pass 231](planet-layer/journal/293_2026-12-16_pass-231.md) adopts partial flow at
+660 km with physical slab supply for both members of a fresh `Earth Motion.cmd`
+pair. Standalone Earth Start and generated worlds keep their own defaults.
+The prescribed driver preserves the donor grid at plate
 birth and uses the transported plate assignment for the boundary solver.
 After 240 Ma check `material_plate_id` separately from `plate_id` in its
 snapshots. Use the saved policy for checkpoint verification.
+
+On retirement, continental columns move to vacant sites. Remaining material
+keeps its own grid under the successor's rotation. Enclosed continental gaps
+share their source's volume. The low-level `scripts.earth_forced` driver
+inherits physics from the selected start. For fresh runs with physical partial
+flow it enables `--advect-domains` automatically. Use these controls for comparisons.
+
+- `--weld-continents` restores the pass 230 handovers and refills.
+- `--arm mantle_interface=open --advect-domains --weld-continents` restores
+  the pass 228 physical control with lagged water.
+- `--arm flow_power=measured --no-advect-domains` restores the earlier launcher defaults.
 
 [Pass 215](planet-layer/journal/277_2026-12-15_pass-215.md)
 compares [two full physical runs](../outputs/earth-crossings-215/index.html)
 against the pass 214 physical control. With `--advect-domains` and
 `--arm flow_power=physical`, new runs identify the two actual material
 grids and match them to a nearby closing trench. Use
-`--crossing-rule domain` to reproduce pass 214 or
+`--crossing-rule domain` for the pass 214 crossing rule or
 `--crossing-rule burial` to also check during continuous burial.
-Both the physical response and transported boundaries remain experimental.
 Only confirmed removals feed the mantle.
 
 `Earth Motion.cmd --out outputs/earth-motion-example` starts a new paired
@@ -647,7 +659,8 @@ reads later terrain or seafloor ages during evolution.
   cells and chooses its rotation by remaining exposed area. It can
   more than double the number of grids. The atlas reports the
   maximum number of extra grids. Checkpoint verification reads
-  the saved policy automatically. The default still welds.
+  the saved policy automatically. The pass 231 default keeps continental
+  grids on their main successor and still welds retiring ocean-only grids.
   [Pass 176](planet-layer/journal/237_2026-12-12_pass-176.md)
   describes the replays and isolated collision deposits in
   `outputs/planet-calibration/precheck-p176-retirement/`.
