@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earth through time · PALEOMAP</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#132e44;--muted:#51697a;--green:#086c60;--line:#cbd6d4;--paper:#f7f6f1}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1660px;margin:auto;padding:clamp(12px,2vh,26px) 3vw 12px;background:var(--paper)}
+main:fullscreen{max-width:none;width:100%;overflow:auto}
+header,nav,.row,.date,.tools,#legend,.key,button{display:flex;align-items:center}
+header,.row{justify-content:space-between;gap:12px}
+h1{font:normal clamp(26px,2.5vw,42px)/1.15 Georgia,serif;margin:0;letter-spacing:-.025em}
+.tools,nav{gap:8px}
+button,select{background:white;border:1px solid #b7c9c8;color:var(--ink);font:inherit;border-radius:7px;height:36px;padding:0 12px;cursor:pointer}
+button{justify-content:center;gap:6px}
+button:hover:enabled,select:hover{border-color:var(--green);color:var(--green)}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid #c28441;outline-offset:3px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav{margin-top:14px;border:1px solid #d3dfdb;border-radius:12px;background:#e6eeeb;padding:11px 14px;gap:12px}
+#play{background:var(--green);color:#fff;border:0;width:90px}
+#play:hover{background:#055649;color:white}
+#play svg{fill:currentColor;stroke:none}
+#prev,#next,#full{width:36px;padding:0}
+.track{flex:1;min-width:50px;padding:0 7px}
+#time{accent-color:var(--green);display:block;margin:0;width:100%;cursor:pointer;height:24px}
+.ticks{display:flex;justify-content:space-between;position:relative;height:18px;margin:0 8px;color:var(--muted);font-size:12px}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span:first-child{transform:translateX(-20%)}
+.ticks span:last-child{transform:translateX(-80%)}
+.date{gap:14px}
+.row{margin:14px 0 8px;flex-wrap:wrap}
+select{font-size:18px;font-weight:650;min-width:125px}
+#period{font:normal clamp(20px,1.75vw,28px) Georgia,serif}
+#land{color:var(--green);font-weight:600}
+#readout{color:var(--muted);font-size:14px;text-align:center}
+figure{margin:0}
+canvas{display:block;width:min(100%,max(670px,calc((100vh - 305px) * 2)));aspect-ratio:2;height:auto;margin:auto;cursor:crosshair;image-rendering:pixelated}
+#legend{justify-content:center;gap:7px 15px;flex-wrap:wrap;margin:14px 0 12px;font-size:13px}
+.key{gap:5px;white-space:nowrap}
+.key i{width:15px;height:15px;border-radius:2px;box-shadow:inset 0 0 0 1px #11223314}
+footer{border-top:1px solid var(--line);padding:10px 0 0;display:flex;justify-content:space-between;gap:6px 20px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+a{color:var(--green)}
+@media(max-width:880px){
+ #readout{order:3;width:100%;font-size:12px}
+ #legend{gap:5px 10px;font-size:12px}
+ .row{gap:6px}.date{gap:8px}#period{font-size:18px}
+}
+@media(max-width:620px){
+ main{padding:12px}header{gap:6px}h1{font-size:24px}
+ nav{padding:8px;gap:6px;flex-wrap:wrap}#play{width:76px}
+ .track{flex-basis:100%;order:2;padding:0 8px}
+ .ticks span:nth-child(even){display:none}
+ .tools{gap:4px}button,select{font-size:14px;padding:0 8px}
+ #land{font-size:13px}select{min-width:90px}#period{font-size:17px}
+ #legend{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr);grid-auto-flow:column;margin:14px auto;width:fit-content;gap:5px 22px}
+ footer{font-size:12px}
+}
+</style>
+<main id="atlas">
+<header>
+<h1>Earth through time</h1>
+<div class="tools">
+<button id="today">Today</button>
+<button id="full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+</div>
+</header>
+<nav aria-label="Time controls">
+<button id="prev" aria-label="Older map" title="Older map (←)"><svg viewBox="0 0 24 24"><path d="m11 5-7 7 7 7M4 12h16"/></svg></button>
+<button id="play"><svg viewBox="0 0 24 24"><path id="symbol" d="M6 3v18l15-9z"/></svg><span id="action">Play</span></button>
+<button id="next" aria-label="Younger map" title="Younger map (→)"><svg viewBox="0 0 24 24"><path d="m13 5 7 7-7 7M20 12H4"/></svg></button>
+<div class="track">
+<input id="time" type="range" min="0" step="1" aria-label="Geological time">
+<div class="ticks" aria-hidden="true"></div>
+</div>
+</nav>
+<div class="row">
+<div class="date"><select id="when" aria-label="Jump to a map age"></select><span id="period"></span></div>
+<output id="readout">Point at the map for elevation</output>
+<span id="land"></span>
+</div>
+<figure>
+<canvas id="world" width="1440" height="720" role="img" aria-label="Earth elevation in Mollweide projection"></canvas>
+<figcaption id="legend" aria-label="Elevation relative to sea level"></figcaption>
+</figure>
+<footer>
+<div>Scroll over the map or timeline, or use ← →. Space plays or pauses. Ma means millions of years ago.</div>
+<div>1° Mollweide · <a href="@@SOURCE@@">Scotese &amp; Wright, PALEOMAP (2018)</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div>
+<div>Past elevations and coastlines are reconstructions. Older geography is less certain. Each map uses the original coordinates and its own sea level.</div>
+</footer>
+</main>
+<script>
+'use strict';
+const {frames,palette,cuts}=@@ATLAS@@;
+const $=id=>document.getElementById(id), canvas=$('world'), ctx=canvas.getContext('2d');
+const time=$('time'),when=$('when'),last=frames.length-1, hint=$('readout').textContent;
+const colors=palette.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));
+const labels=['≤ −4 km','−4 to −2 km','−2 to −0.2 km','Shelf to 0 m','0–200 m','200–500 m','0.5–1 km','1–2 km','2–4 km','> 4 km'];
+labels.forEach((name,i)=>{
+ const key=document.createElement('span'),chip=document.createElement('i');
+ key.className='key';chip.style.background=palette[i];key.append(chip,name);$('legend').append(key);
+});
+time.max=last;
+frames.forEach((f,i)=>{
+ when.add(new Option(f.age+' Ma',i));
+ if(f.age%90===0){
+  const tick=document.createElement('span');
+  tick.style.left=100*i/last+'%';tick.textContent=f.age===0?'Today':f.age===540?'540 Ma':f.age;
+  document.querySelector('.ticks').append(tick);
+ }
+});
+let index=last, timer, lookup, image, values, cursor;
+const bands=new Uint8Array(65536);
+for(let i=0;i<bands.length;i++){
+ let k=0;while(k<cuts.length && i-32768>cuts[k]) k++;
+ bands[i]=k;
+}
+function resize(){
+ const w=Math.max(2,Math.round(canvas.getBoundingClientRect().width*devicePixelRatio)),h=Math.round(w/2);
+ if(lookup && canvas.width===w && canvas.height===h)return;
+ canvas.width=w;canvas.height=h;
+ image=ctx.createImageData(w,h);lookup=new Int32Array(w*h).fill(-1);
+ // Inverse Mollweide at each display pixel. Keep a fixed central meridian.
+ for(let y=0;y<h;y++){
+  const v=1-2*(y+.5)/h,theta=Math.asin(v),c=Math.cos(theta);
+  const lat=Math.asin((2*theta+Math.sin(2*theta))/Math.PI)*180/Math.PI;
+  const row=Math.min(179,Math.floor(90-lat));
+  for(let x=0;x<w;x++){
+   const u=(2*(x+.5)/w-1)/c;
+   if(Math.abs(u)<=1)lookup[y*w+x]=row*360+Math.min(359,Math.floor((1+u)*180));
+  }
+ }
+ show(index);
+}
+function heights(frame){
+ if(!frame.values){
+  const bytes=Uint8Array.from(atob(frame.grid),c=>c.charCodeAt(0));
+  const data=new DataView(bytes.buffer);
+  frame.values=Int16Array.from({length:64800},(_,i)=>data.getInt16(i*2,true));
+ }
+ return frame.values;
+}
+function show(n){
+ index=Math.min(last,Math.max(0,n));
+ const f=frames[index];values=heights(f);
+ const data=image.data;
+ for(let i=0;i<lookup.length;i++){
+  const j=lookup[i];if(j<0)continue;
+  const color=colors[bands[values[j]+32768]],p=i*4;
+  data[p]=color[0];data[p+1]=color[1];data[p+2]=color[2];data[p+3]=255;
+ }
+ ctx.putImageData(image,0,0);
+ time.value=when.value=index;
+ time.setAttribute('aria-valuetext',f.age+' Ma, '+f.period);
+ $('period').textContent=f.period;$('land').textContent=f.land.toFixed(1)+'% land';
+ canvas.setAttribute('aria-label','Earth at '+f.age+' Ma, '+f.period+', '+f.land+'% above sea level');
+ $('prev').disabled=index===0;$('next').disabled=index===last;
+ readout();
+}
+function readout(){
+ let j=-1;
+ if(cursor){
+  const rect=canvas.getBoundingClientRect();
+  const x=Math.floor((cursor.x-rect.left)*canvas.width/rect.width);
+  const y=Math.floor((cursor.y-rect.top)*canvas.height/rect.height);
+  if(x>=0&&x<canvas.width&&y>=0&&y<canvas.height)j=lookup[y*canvas.width+x];
+ }
+ const coord=(v,pos,neg)=>Math.abs(v)+'°'+(v<0?neg:pos);
+ const m=values[j];
+ $('readout').textContent=j<0?hint:coord(89.5-Math.floor(j/360),'N','S')+'   '+coord(j%360-179.5,'E','W')+'  ·  '+(m>0?'+':'')+m.toLocaleString('en-US')+' m';
+}
+function pause(){
+ clearInterval(timer);timer=null;$('action').textContent='Play';$('symbol').setAttribute('d','M6 3v18l15-9z');
+}
+function jump(n){pause();show(n)}
+function play(){
+ if(timer){pause();return}
+ if(index===last)show(0);
+ $('action').textContent='Pause';$('symbol').setAttribute('d','M5 4h5v16H5zM14 4h5v16h-5z');
+ timer=setInterval(()=>{show(index+1);if(index===last)pause()},650);
+}
+time.oninput=()=>jump(+time.value);
+when.onchange=()=>jump(+when.value);
+$('prev').onclick=()=>jump(index-1);$('next').onclick=()=>jump(index+1);
+$('today').onclick=()=>jump(last);$('play').onclick=play;
+canvas.onpointermove=canvas.onpointerdown=e=>{cursor={x:e.clientX,y:e.clientY};readout()};
+canvas.onpointerleave=()=>{cursor=null;readout()};
+if(!document.fullscreenEnabled)$('full').style.display='none';
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('atlas').requestFullscreen();
+document.onfullscreenchange=()=>{$('full').title=document.fullscreenElement?'Exit full screen':'Full screen';$('full').setAttribute('aria-label',$('full').title)};
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey||e.target===when)return;
+ const targets={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:last};
+ if(Object.hasOwn(targets,e.key)){e.preventDefault();jump(targets[e.key])}
+ else if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();if(!e.repeat)play()}
+});
+let delta=0,lastWheel=0;
+function wheel(e){
+ if(e.ctrlKey||e.metaKey)return;
+ e.preventDefault();
+ const now=performance.now();
+ if(now-lastWheel>160)delta=0;
+ delta+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*(e.deltaMode?40:1);
+ lastWheel=now;
+ if(Math.abs(delta)>=40){jump(index+Math.sign(delta));delta=0}
+}
+for(const element of [canvas,document.querySelector('nav')])element.addEventListener('wheel',wheel,{passive:false});
+resize();new ResizeObserver(resize).observe(canvas);
+</script>
+</html>

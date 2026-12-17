@@ -443,6 +443,12 @@ In `outputs/planet-calibration/precheck-p168-arc/`, pass the development sweep p
 Use `arc_maps.py` with either sweep for maps or both for a paired chart. `bounds.py 2001`
 replays the column that ran out of crust.
 
+For the [Earth-only atlas](../outputs/earth-atlas/index.html), run
+`.venv\Scripts\python.exe -m scripts.earth_atlas` from the project root.
+The standalone file embeds all 109 original 1° PALEOMAP dates from 540 Ma to
+today in their native frame, including 390.5 and 385.2 Ma. It uses the same
+cell averages and elevation bands as Earth History. No simulation files are needed.
+
 Pass 169 (12 Dec, [journal 230](planet-layer/journal/230_2026-12-12_pass-169.md)).
 `Earth History.cmd` builds `outputs/earth-history/index.html` and `comparison.png` with
 `scripts/earth_history.py`, the adjacent HTML template and `scripts/earth_drift.py`.
