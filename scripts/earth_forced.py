@@ -22,6 +22,7 @@ COLUMNS = ('thick', 'sed', 'rock', 'cold', 'arc_load')
 STATE = ('cont', 'born', 'orog', 'therm', 'slab', 'under')
 DEFAULT_NETWORK_RULE = 'persist'
 NETWORK_RULES = (DEFAULT_NETWORK_RULE, 'nearest')
+CONTACT_RULES = ('raster', 'trench', 'transform', 'geometry', 'continuity', 'junction')
 
 
 def load_stage(folder, age, g, *, incumbent=None):
@@ -183,6 +184,14 @@ def transfer(sim, hosts, labels, vectors):
             moves.append((src, byid[k], live[pid == k]))
     complete = getattr(sim, 'complete_host_search', True)
     on_move = getattr(sim, '_on_host_move', None)
+    if getattr(sim, '_seam_reads', None):
+        from scripts.earth_contacts import transfer_reads
+        observer = on_move
+
+        def on_move(src, old, dst, new):
+            transfer_reads(sim._seam_reads, src.id, old, dst.id, new)
+            if observer is not None:
+                observer(src, old, dst, new)
     moved = sum(change_host(g, src, dst, nodes, target, world[dst.id], complete_search=complete, on_move=on_move)
                 for src, dst, nodes in moves)
     sim.plates = [pl for pl in sim.plates if pl.mask.any()]
@@ -261,10 +270,19 @@ def drive(sim, hosts, folder, age):
         departure = ids[np.searchsorted(keys, labels)]
         aliases = {pl.id: primary[assigned[pl.id]] for pl in sim.plates}
         sim._departure_domains = departure, rotations, aliases
+        contact_rule = getattr(sim, 'contact_rule', 'raster')
+        if contact_rule != 'raster':
+            from scripts.earth_contacts import Contacts
+            sim._contacts = Contacts(sim, age, primary, rotations, departure, aliases, contact_rule)
         if getattr(sim, 'crossing_rule', 'domain') != 'domain':
             sim._crossing_aliases = {i: k for i, k in aliases.items() if i != k}
             moved['crossing_rule'] = sim.crossing_rule
-    sim.step()
+    try:
+        sim.step()
+    finally:
+        if hasattr(sim, '_contacts'):
+            moved.update(contact_rule=contact_rule, **sim._contacts.stats)
+            del sim._contacts
     if domains:
         moved.update(advect_domains=True,
                      material_diff_pct=100*sim.g.area[sim.owner != sim.material_owner].sum()/sim.g.area.sum())
@@ -404,6 +422,8 @@ def verify(root, folder, age, until=0, *, observe=None, restart_folder=None):
             raise ValueError(f'Restart differs at {t} Ma on motion domains')
         if t < age and row.get('crossing_rule') != expected.get('crossing_rule'):
             raise ValueError(f'Restart differs at {t} Ma on crossing rule')
+        if t < age and row.get('contact_rule', 'raster') != expected.get('contact_rule', 'raster'):
+            raise ValueError(f'Restart differs at {t} Ma on contact rule')
         if 'before_erosion' in expected:
             row.update(erosion_peak(sim, state))
         for key, value in row.items():
@@ -439,17 +459,27 @@ def resolve_domains(params, requested):
     return params['flow_power'] == 'physical' and params.get('mantle_interface') == 'partial'
 
 
-def configure_motion(sim, *, separate_grids=False, weld_continents=False, retain_parent_frame=False,
-                     advect_domains=None, crossing_rule=None):
-    """Set fresh-run policies only. Checkpoint restores keep their original rules."""
-    advect_domains = resolve_domains(sim.p, advect_domains)
+def resolve_contacts(params, domains, standard_hosts, crossing_rule, contact_rule):
+    """Use the same validation for the launcher and the prescribed driver."""
     # Pair the measured surface with incoming contacts on the standard
     # prescribed trajectory. Retain the historical comparison modes.
-    if (crossing_rule is None and advect_domains and resolve_domains(sim.p, None)
-            and not (separate_grids or weld_continents)
-            and sim.p.get('claim_rule', 'nearest') in ('nearest', 'footprint')):
+    if (crossing_rule is None and domains and resolve_domains(params, None) and standard_hosts
+            and params.get('claim_rule', 'nearest') in ('nearest', 'footprint')):
         crossing_rule = 'incoming'
-    rule = resolve_crossing_rule(advect_domains, sim.p['flow_power'], crossing_rule)
+    rule = resolve_crossing_rule(domains, params['flow_power'], crossing_rule)
+    if contact_rule != 'raster' and (contact_rule not in CONTACT_RULES or rule != 'incoming' or not standard_hosts):
+        raise ValueError('Contact geometry requires incoming crossings and standard host transfers')
+    return rule
+
+
+def configure_motion(sim, *, separate_grids=False, weld_continents=False, retain_parent_frame=False,
+                     advect_domains=None, crossing_rule=None, contact_rule='raster'):
+    """Set fresh-run policies only. Checkpoint restores keep their original rules."""
+    advect_domains = resolve_domains(sim.p, advect_domains)
+    rule = resolve_contacts(sim.p, advect_domains, not (separate_grids or weld_continents),
+                            crossing_rule, contact_rule)
+    if contact_rule != 'raster':
+        sim.contact_rule = contact_rule
     if rule != 'domain':
         sim.crossing_rule = rule
     if advect_domains:
@@ -466,7 +496,7 @@ def configure_motion(sim, *, separate_grids=False, weld_continents=False, retain
 
 def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, complete_host_search=True,
         retain_parent_frame=False, advect_domains=None, crossing_rule=None, network_rule=DEFAULT_NETWORK_RULE,
-        weld_continents=False):
+        weld_continents=False, contact_rule='raster'):
     from scripts.earth_drift import AGES
     from scripts.plate_origins import FIELDS
     if not 0 <= years <= 250 or not folder or Path(folder).name != folder or folder == '..':
@@ -482,7 +512,7 @@ def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, comple
         crossing_rule = resolve_crossing_rule(resolve_domains(sim.p, advect_domains), sim.p['flow_power'], None)
     configure_motion(sim, separate_grids=separate_grids, weld_continents=weld_continents,
                      retain_parent_frame=retain_parent_frame, advect_domains=advect_domains,
-                     crossing_rule=crossing_rule)
+                     crossing_rule=crossing_rule, contact_rule=contact_rule)
     out = root/folder
     out.mkdir(exist_ok=False)
     short = rotations(meta['initial_ids'])
@@ -538,6 +568,8 @@ if __name__ == '__main__':
                         help='Transport motion domains independently (default for physical partial flow)')
     parser.add_argument('--crossing-rule', choices=('domain', 'material', 'burial', 'incoming'),
                         help='Incoming uses measured ocean area and checks beneath overriding continents')
+    parser.add_argument('--contact-rule', choices=CONTACT_RULES,
+                        help='Trench, transform, both (geometry), add ongoing burial (continuity), or also resolve ties (junction)')
     parser.add_argument('--retain-parent-frame', action='store_true',
                         help='Experimental. Keep the dominant donor grid when an ocean plate retires into a new ID')
     mode = parser.add_mutually_exclusive_group()
@@ -546,11 +578,11 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.verify_from is not None:
         if (args.separate_grids or args.weld_continents or args.retain_parent_frame
-                or args.advect_domains is not None or args.crossing_rule or args.network_rule):
+                or args.advect_domains is not None or args.crossing_rule or args.network_rule or args.contact_rule):
             parser.error('Replay uses the policies stored in the checkpoint')
         verify(args.root, args.folder, args.verify_from, 250-args.years)
     else:
         run(args.root, args.folder, args.years, args.checkpoints, separate_grids=args.separate_grids,
             retain_parent_frame=args.retain_parent_frame, advect_domains=args.advect_domains,
-            weld_continents=args.weld_continents,
+            weld_continents=args.weld_continents, contact_rule=args.contact_rule or 'raster',
             crossing_rule=args.crossing_rule, network_rule=args.network_rule or DEFAULT_NETWORK_RULE)

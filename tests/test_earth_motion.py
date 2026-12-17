@@ -680,15 +680,18 @@ def test_incoming_transfer_cannot_recreate_ocean_in_vacated_slot():
     assert dst.ocean_m2[i] == pytest.approx(g.area[i])
 
 
-def test_incoming_checkpoint_replays_previously_covered_contact(tmp_path, monkeypatch):
+@pytest.mark.parametrize('contact_rule', ['raster', 'geometry', 'continuity'])
+def test_incoming_checkpoint_replays_previously_covered_contact(tmp_path, monkeypatch, contact_rule):
     from scripts import earth_forced as driver
+    from scripts import earth_contacts
     from planet_tectonics import ocean_area
 
     def start():
         return fixture(changes=dict(flow_power='physical', mantle_interface='partial'))
 
     a = start()
-    driver.configure_motion(a, crossing_rule='incoming')
+    monkeypatch.setattr(earth_contacts, 'lines', lambda t, h: [])
+    driver.configure_motion(a, crossing_rule='incoming', contact_rule=contact_rule)
     a.run(10)
     (tmp_path/'initial.json').write_text('{}')
     for name in ('initial.npz','relief.npz'):
@@ -701,10 +704,19 @@ def test_incoming_checkpoint_replays_previously_covered_contact(tmp_path, monkey
                  ids=[11,22], omega=[[0,0,.01],[0,0,-.01]])
     hosts,_ = driver.drive(a,hosts,tmp_path,240)
     assert a._slab_covered is not None
+    assert not hasattr(a, '_contacts')
+    if contact_rule != 'raster':
+        p = a.plates[0]
+        i = np.flatnonzero(p.mask & ~p.cont & (p.under == 0))[:2]
+        assert len(i) == 2
+        a._seam_reads = {p.id: (i, i[::-1])}
     driver.save_checkpoint(tmp_path,tmp_path/'forced',a,hosts)
     monkeypatch.setattr(driver,'restored',lambda *args: (start(),{}))
     b,lookup = driver.resume(tmp_path,239)
     assert b.crossing_rule=='incoming' and ocean_area.claim_rule(b)=='footprint'
+    assert getattr(b, 'contact_rule', 'raster') == contact_rule
+    if contact_rule != 'raster':
+        np.testing.assert_array_equal(b._seam_reads[p.id], a._seam_reads[p.id])
     for x,y in zip(a._slab_covered,b._slab_covered,strict=True):
         np.testing.assert_array_equal(x,y)
     for p,q in zip(a.plates,b.plates,strict=True):

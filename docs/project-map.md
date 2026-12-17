@@ -594,6 +594,18 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 242](planet-layer/journal/304_2026-12-16_pass-242.md) adds
+  `--contact-rule geometry` for the prescribed arm with incoming crossings
+  and standard host transfers. It combines `trench` (infer which motion
+  carries the same local trench) and `transform` (read existing ocean
+  across a moving seam). Select either separately for diagnosis.
+  `--contact-rule continuity` adds continued burial where a previously
+  matched ocean column and its cover still overlap and converge.
+  `--contact-rule junction` also uses attachment to break tied ocean votes.
+  All four treatments are experimental. The default `raster` keeps the pass 240 contact decisions.
+  Geometry needs pyGPlates
+  and the same local Müller topology used to prepare the stages. Only
+  validation uses the reconstructed polarity and age grids after the start.
 - `--crossing-rule material` restores the pass 231 coverage and crossings.
 - `--crossing-rule material --arm claim_rule=footprint` keeps the measured
   area but uses only visible trenches. The arm override also affects free motion.

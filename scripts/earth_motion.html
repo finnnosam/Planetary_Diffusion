@@ -170,6 +170,7 @@ if(c.crossing_rule){
  if(c.crossing_rule==='incoming')$('quality').textContent+='The prescribed run measures exposed ocean area before burial and checks for incoming ocean beneath the overriding continent.';
  else $('quality').textContent+=c.crossing_rule==='burial'?'The solver checks throughout burial.':'The solver checks at entry and removal.';
 }
+if(c.contact_rule)$('quality').textContent+=' Experimental prescribed contact rule '+c.contact_rule+'.';
 if(c.remnant_grids)$('quality').textContent+=' The experimental prescribed run kept up to '+c.remnant_grids.maximum+
  ' extra material grids at retirement. They share successor rotations.';
 Object.values(d.checks).forEach((check,i)=>{

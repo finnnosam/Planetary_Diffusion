@@ -91,6 +91,11 @@ def coverage(rows):
     rule = rules.pop()
     if rule != 'domain':
         stats['crossing_rule'] = rule
+    contacts = {r.get('contact_rule', 'raster') for r in stages}
+    if len(contacts) != 1:
+        raise ValueError('Inconsistent prescribed contact rule')
+    if 'raster' not in contacts:
+        stats['contact_rule'] = contacts.pop()
     keys = ('approximate_pct', 'network_pct', 'missing_pct', 'mismatch_pct', 'transfer_km2')
     if stats['network_rule'] == 'persist':
         keys += ('network_changed_km2',)
@@ -274,7 +279,7 @@ def motion_parameters(arm):
 
 
 def main():
-    from scripts.earth_forced import checkpoint_ages, NETWORK_RULES, resolve_domains
+    from scripts.earth_forced import checkpoint_ages, NETWORK_RULES, CONTACT_RULES, resolve_domains, resolve_contacts
 
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -294,6 +299,8 @@ def main():
                         help='Transport motion domains independently (default for physical partial flow)')
     parser.add_argument('--crossing-rule', choices=('domain', 'material', 'burial', 'incoming'),
                         help='Incoming uses measured ocean area and checks beneath overriding continents')
+    parser.add_argument('--contact-rule', choices=CONTACT_RULES,
+                        help='Trench, transform, both (geometry), add ongoing burial (continuity), or also resolve ties (junction)')
     retirement = parser.add_mutually_exclusive_group()
     retirement.add_argument('--weld-continents', action='store_true',
                             help='Reproduce the earlier forced welds on continental retirement')
@@ -303,7 +310,8 @@ def main():
     if args.report:
         if (args.slabs or args.checkpoints or args.separate_grids or args.weld_continents
                 or args.advect_domains is not None or args.reconcile_coasts
-                or args.relief_frame or args.crossing_rule or args.network_rule or args.arm is not None):
+                or args.relief_frame or args.crossing_rule or args.network_rule or args.contact_rule
+                or args.arm is not None):
             parser.error('Cannot change simulation options or save checkpoints in an existing report')
         compare(args.report, args.forced_folder or 'forced')
         return
@@ -333,6 +341,15 @@ def main():
     domains = resolve_domains(changes, args.advect_domains)
     if args.crossing_rule and (not domains or changes['flow_power'] != 'physical'):
         parser.error('--crossing-rule requires advected domains and physical slab supply')
+    if args.contact_rule not in (None, 'raster'):
+        try:
+            crossing = args.crossing_rule
+            if crossing is None and changes.get('claim_rule') == 'nearest':
+                crossing = 'material'
+            resolve_contacts(changes, domains, not (args.weld_continents or args.separate_grids),
+                             crossing, args.contact_rule)
+        except ValueError as exc:
+            parser.error(str(exc))
     with subprocess.Popen([*py, 'scripts.earth_start', '--out', root, *options]) as free:
         while free.poll() is None and not (root/'initial.json').exists():
             time.sleep(1)
@@ -350,6 +367,8 @@ def main():
             extra.append('--advect-domains' if domains else '--no-advect-domains')
         if args.crossing_rule:
             extra.extend(['--crossing-rule', args.crossing_rule])
+        if args.contact_rule:
+            extra.extend(['--contact-rule', args.contact_rule])
         subprocess.run([*py, 'scripts.earth_forced', root, *extra], check=True)
         if free.wait():
             raise RuntimeError('Free simulation failed')

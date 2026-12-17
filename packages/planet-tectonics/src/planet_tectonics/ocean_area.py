@@ -70,6 +70,28 @@ def partition(nbr, area, samples, ocean, xyz, centers):
     return represented, missing
 
 
+def represented_reads(parts, reads, area, surface):
+    """Reserve virtual seam cells for the exposed site actually read.
+
+    Some seams span more than the partition's one-ring stencil. Retired,
+    buried or otherwise lost donors fall back to the ordinary partition.
+    """
+    credit = np.zeros(sum(len(sites) for _, sites in parts))
+    remaining = surface.copy()
+    offset = 0
+    for pl, sites in parts:
+        if sites.size and pl.id in reads:
+            cells, donors = reads[pl.id]
+            j = np.searchsorted(sites, donors)
+            ok = remaining[cells] & (j < sites.size) & (sites[j.clip(max=sites.size-1)] == donors)
+            if ok.any():
+                w = cells[ok]
+                np.add.at(credit, offset+j[ok], area[w])
+                remaining[w] = False
+        offset += sites.size
+    return credit, remaining
+
+
 def measure(sim):
     """Recompute exposed footprints after transfers, before the next rotation.
 
@@ -78,7 +100,7 @@ def measure(sim):
     has only nominal areas for its already hidden columns.
     """
     g = sim.g
-    ocean = np.flatnonzero(~sim.world['cont'])
+    ocean = ~sim.world['cont']
     parts, points = [], []
     inherited = hidden = 0.
     for pl in sim.plates:
@@ -95,7 +117,13 @@ def measure(sim):
         points.append(g.xyz[exposed] @ pl.Q.T)
     xyz = np.concatenate(points)
     centers = nearest_nodes(g, xyz)
-    a, residual = partition(g.nbr, g.area, sim._sub_points(), ocean, xyz, centers)
+    reads = getattr(sim, '_seam_reads', None)
+    remaining = ocean
+    if reads:
+        credit, remaining = represented_reads(parts, reads, g.area, ocean)
+    a, residual = partition(g.nbr, g.area, sim._sub_points(), np.flatnonzero(remaining), xyz, centers)
+    if reads:
+        a += credit
     offset = 0
     for pl, exposed in parts:
         pl.ocean_m2[exposed] = a[offset:offset+exposed.size]

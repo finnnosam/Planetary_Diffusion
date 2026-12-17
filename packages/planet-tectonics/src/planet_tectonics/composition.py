@@ -256,11 +256,19 @@ class CompositionMixin:
                     pol[key] = pid[a] if ya <= yb else pid[b]
                 over = a if pol[key] == pid[a] else b
                 now[(min(pid[a], pid[b]), max(pid[a], pid[b]))] = pol[key]
-                wins[over] += both
+                if hasattr(self, '_contacts'):
+                    # Keep the background pair vote outside the attached segment.
+                    j = np.flatnonzero(both)
+                    vote, weight = self._contacts.vote(cols[j], pid[a], pid[b], over == a)
+                    wins[np.where(vote, a, b), j] += weight
+                else:
+                    wins[over] += both
         self.polarity = pol
         best = np.argmax(np.where(cl, wins, -1), 0)
         top = top.copy()
         top[cols] = best
+        if hasattr(self, '_contacts'):
+            self._contacts.retain(self, claimed, cont_k, nclaim, top)
         return top
 
 
@@ -276,6 +284,8 @@ class CompositionMixin:
             departure, _, aliases = getattr(self, '_departure_domains', (self.owner, None, {}))
             _read_ocean_holes(g, self.plates, idx, claimed,
                               motion=(departure, aliases, ~self.world['cont'], p['dt_myr']))
+            if hasattr(self, '_contacts'):
+                self._contacts.cover(self, idx, claimed)
         cont_k = np.stack([pl.cont[idx[k]] for k, pl in enumerate(self.plates)])
         age_k = np.stack([self.t-pl.born[idx[k]] for k, pl in enumerate(self.plates)])
         share = np.array([(g.area*(pl.mask & pl.cont)).sum() for pl in self.plates])/g.area.sum()
