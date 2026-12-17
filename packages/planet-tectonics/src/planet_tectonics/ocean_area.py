@@ -6,12 +6,12 @@ from planet_grid.jit import njit
 
 
 def claim_rule(sim):
-    """Incoming prescribed crossings need real, measured sites from the first step.
+    """Local contacts and incoming crossings need measured sites from the first step.
 
     The crossing policy belongs to the driver, like its motion domains. Preserve
     the shared Earth Start parameters and the policy of restored checkpoints.
     """
-    if getattr(sim, 'crossing_rule', None) == 'incoming':
+    if getattr(sim, 'crossing_rule', None) == 'incoming' or sim.p['claim_rule'] == 'local':
         return 'footprint'
     return sim.p['claim_rule']
 

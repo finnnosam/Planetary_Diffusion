@@ -99,7 +99,7 @@ def _covered_front(sim, node, down, over, active):
     return cells, sim.owner[cells], sim.b_other[cells], sim.conv_rate[cells], sim.b_normal[cells]
 
 
-def finish(sim):
+def finish(sim, *, deposit=True):
     """Commit only verified crossings. Hidden sites remain provisional until actual consumption."""
     g, p = sim.g, sim.p
     last = getattr(sim, '_slab_front', None)
@@ -118,8 +118,9 @@ def finish(sim):
     losses = sim._slab_losses
     del sim._slab_losses, sim._slab_rotation
     sim._slab_pending = None
-    sim.slab_supply = dict(removed_kg=0., matched_kg=0., supplied_kg=0., removed=0, matched=0,
-                           last_free=0, first_hidden=0, at_removal=0, removed_m2=0., matched_m2=0.)
+    if deposit:
+        sim.slab_supply = dict(removed_kg=0., matched_kg=0., supplied_kg=0., removed=0, matched=0,
+                               last_free=0, first_hidden=0, at_removal=0, removed_m2=0., matched_m2=0.)
     if not losses:
         return
     down, site, born, node, previous, gone, fresh, area, under = (
@@ -176,7 +177,9 @@ def finish(sim):
     pending = ~gone & (cell >= 0)
     if pending.any():
         sim._slab_pending = tuple(x[pending] for x in (key, born, cell, speed, direction, entry, source))
-    if not gone.any():
+    # Measured mantle flow already received its rate-times-length source.
+    # Only the burial history is needed to continue contacts in that mode.
+    if not deposit or not gone.any():
         return
     accepted = gone & (cell >= 0)
 

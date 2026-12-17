@@ -185,7 +185,7 @@ def transfer(sim, hosts, labels, vectors):
     complete = getattr(sim, 'complete_host_search', True)
     on_move = getattr(sim, '_on_host_move', None)
     if getattr(sim, '_seam_reads', None):
-        from scripts.earth_contacts import transfer_reads
+        from planet_tectonics.contacts import transfer_reads
         observer = on_move
 
         def on_move(src, old, dst, new):
@@ -279,6 +279,8 @@ def drive(sim, hosts, folder, age):
             moved['crossing_rule'] = sim.crossing_rule
     try:
         sim.step()
+        if sim.p.get('claim_rule') == 'local':
+            moved.update(contact_rule='local', **sim.contact_stats)
     finally:
         if hasattr(sim, '_contacts'):
             moved.update(contact_rule=contact_rule, **sim._contacts.stats)
@@ -464,8 +466,10 @@ def resolve_contacts(params, domains, standard_hosts, crossing_rule, contact_rul
     # Pair the measured surface with incoming contacts on the standard
     # prescribed trajectory. Retain the historical comparison modes.
     if (crossing_rule is None and domains and resolve_domains(params, None) and standard_hosts
-            and params.get('claim_rule', 'nearest') in ('nearest', 'footprint')):
+            and params.get('claim_rule', 'nearest') in ('nearest', 'footprint', 'local')):
         crossing_rule = 'incoming'
+    if params.get('claim_rule') == 'local' and contact_rule != 'raster':
+        raise ValueError('Choose either simulated or prescribed contacts')
     rule = resolve_crossing_rule(domains, params['flow_power'], crossing_rule)
     if contact_rule != 'raster' and (contact_rule not in CONTACT_RULES or rule != 'incoming' or not standard_hosts):
         raise ValueError('Contact geometry requires incoming crossings and standard host transfers')

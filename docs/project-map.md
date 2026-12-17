@@ -594,6 +594,16 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 243](planet-layer/journal/305_2026-12-16_pass-243.md) adds experimental
+  `--param claim_rule=local` in `scripts.simulate_plates` and
+  `--arm claim_rule=local` in Earth Start or Earth Motion. It uses the same
+  solver in generated, free and prescribed runs. Each step reconstructs
+  the local boundary from current motions and prior contacts. It needs
+  ring normals. Leave `--contact-rule` at `raster` when using this option.
+  The solver needs no Earth boundary files. Earth Motion still uses its
+  usual inputs to prescribe the motion itself. `Contact Baseline Sweep.cmd`
+  runs the six current controls. `Local Contact Sweep.cmd` compares local
+  contacts with a checked control from that baseline.
 - [Pass 242](planet-layer/journal/304_2026-12-16_pass-242.md) adds
   `--contact-rule geometry` for the prescribed arm with incoming crossings
   and standard host transfers. It combines `trench` (infer which motion

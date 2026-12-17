@@ -782,6 +782,8 @@ PARAMS = {
     # a one-step back rotation before declaring an edge gap.
     # 'footprint' uses advected claims and charges consumed ocean and
     # physical slab mass by last exposed world area (pass 238).
+    # 'local' adds transform reads, trench inheritance and continuing burial
+    # to footprint using simulated plate motion and history (experimental).
     'claim_rule': 'nearest',
     # How the composition reads the lithosphere's thermal age under remap_rule 'tent' / 'overlap' (pass 114, journal
     # 159). 'remap' (as built, pass 108): the weighted mean over the nine sample points, in age space; every world

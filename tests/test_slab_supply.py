@@ -136,7 +136,7 @@ def test_physical_flow_uses_raw_stress_and_velocity_at_every_amplitude():
 
 
 @pytest.mark.skipif(not (DATA/'mantle/visc.sh08').exists(), reason='viscosity profile missing')
-@pytest.mark.parametrize('claim', ['nearest', 'footprint'])
+@pytest.mark.parametrize('claim', ['nearest', 'footprint', 'local'])
 def test_generated_physical_restart_keeps_pending_entries_and_mass(tmp_path, claim):
     from scripts import plate_checkpoint
     g = CubeSphere(32)

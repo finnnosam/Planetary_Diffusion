@@ -150,7 +150,7 @@ class CompositionMixin:
         if rule in ('virtual', 'advected', 'footprint'):
             _read_ocean_holes(g, self.plates, idx, claimed)
         elif rule != 'nearest':
-            raise ValueError(f"claim_rule {rule!r}: 'nearest', 'virtual', 'advected', 'footprint' or 'coverage'")
+            raise ValueError(f"claim_rule {rule!r}: 'nearest', 'virtual', 'advected', 'footprint', 'local' or 'coverage'")
         return idx, claimed
 
 
@@ -741,7 +741,7 @@ class CompositionMixin:
                 ok = nb >= 0
                 stay = pl.mask & ~gone
                 gone = gone & ~np.where(ok, stay[np.where(ok, nb, 0)], True).all(1)
-            if self.mantle is not None and p['flow_power'] == 'physical':
+            if hasattr(self, '_slab_losses'):
                 slab_supply.collect(self, pl, wn, hidden, gone)
             cc = gone & pl.cont & w['cont'][wn]
             np.add.at(dVc, wn[cc], pl.thick[cc].astype(np.float64)*a[cc])

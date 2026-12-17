@@ -44,8 +44,10 @@ class MotionMixin:
         elif si != 'instant':
             raise ValueError(f"subduction_initiation {si!r}: 'instant' or 'convergence'")
         self.btype, self.conv_rate, self.trench = bt, rate, trench
-        if self.mantle is not None and self.mantle.flow is not None:     # D: the slab's direction of descent
+        if hasattr(self, '_contacts') or (self.mantle is not None and self.mantle.flow is not None):
             self.b_other, self.b_normal = boundary_frame_ring(self.owner, slot, omega, g.xyz, g.nbr, g.radius)
+        if hasattr(self, '_contacts'):
+            self._contacts.orient(self)
 
 
     def _spread_same_plate(self, v, rings):

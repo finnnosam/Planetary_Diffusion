@@ -176,13 +176,28 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
 
     # ------------------------------------------------------------------ stepping
     def step(self):
+        if self.p['claim_rule'] != 'local':
+            return self._step()
+        from planet_tectonics.contacts import LocalContacts
+        if hasattr(self, '_contacts'):
+            raise ValueError('Choose either simulated or prescribed contacts')
+        self._contacts = LocalContacts(self)
+        try:
+            self._step()
+            self.contact_stats = self._contacts.stats
+            self._contact_tracks = self._contacts.tracks
+        finally:
+            del self._contacts
+
+    def _step(self):
         g, p = self.g, self.p
         dt = p['dt_myr']
         self._forward_cache = {}                         # the forward maps of last step's rotations (_forward_nodes)
         physical = self.mantle is not None and p['flow_power'] == 'physical'
         if ocean_area.claim_rule(self) == 'footprint':
             ocean_area.measure(self)
-        if physical:
+        track = physical or p['claim_rule'] == 'local'
+        if track:
             slab_supply.begin(self)
         for pl in self.plates:
             pl.Q = fields.rotation(pl.axis, pl.speed*1e-2*dt*1e6/g.radius)@pl.Q
@@ -312,8 +327,8 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         elif p['piece_rule'] != 'shared':
             raise ValueError(f"piece_rule {p['piece_rule']!r}: 'shared' or 'plates'")
         self._classify()
-        if physical:
-            slab_supply.finish(self)
+        if track:
+            slab_supply.finish(self, deposit=physical)
         self._update_motion()
         self._merge_events()
         self._split_events()

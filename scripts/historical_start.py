@@ -217,8 +217,6 @@ class Driven(HistoricalSim):
             if dead.any():
                 self.owner = fill_label_gaps(np.where(dead, -1, self.owner), self.g.nbr, self.g.dist)[0]
         super()._classify()
-        if hasattr(self, '_contacts'):
-            self._contacts.orient(self)
 
     def state(self):
         state = super().state()

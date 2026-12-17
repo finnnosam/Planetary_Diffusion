@@ -37,6 +37,12 @@ class EventsMixin:
         if hasattr(pl, 'ocean_m2'):
             new.ocean_m2 = np.where(lab, pl.ocean_m2, 0.)
             pl.ocean_m2[lab] = 0.
+        reads = getattr(self, '_seam_reads', {})
+        if pl.id in reads:
+            # A split preserves material coordinates exactly on the child.
+            from planet_tectonics.contacts import transfer_reads
+            moved = np.flatnonzero(lab)
+            transfer_reads(reads, pl.id, moved, new.id, moved)
         pl.mask[lab] = False; pl.cont[lab] = False
         pl.arc_load[lab] = 0.
         pl.slab[lab] = 0                                 # the slab count went with the crust (it lives on own crust only)
@@ -147,6 +153,8 @@ class EventsMixin:
         self._set_omega(big, (self._omega_vec(big)*a_big+self._omega_vec(small)*a_small)/(a_big+a_small))
         self.owner = np.where(self.owner == small.id, big.id, self.owner)
         self.plates = [q for q in self.plates if q is not small]
+        # A resampled weld has no one-to-one successor for the old reads.
+        getattr(self, '_seam_reads', {}).pop(small.id, None)
         self.ledger['merge'] = self.ledger.get('merge', 0.)+self.continental_volume()-v0
         self.sed_ledger['merge'] += self.continental_sediment_volume()-vs0
         self.events.append({'t': self.t, 'kind': 'merge', 'plate': int(big.id), 'merged': int(small.id),
@@ -339,6 +347,12 @@ class EventsMixin:
             take = free | ~dst.cont[k1]
             stack = ~take & src.cont[j1]
             kt, jt = k1[take], j1[take]
+            reads = getattr(self, '_seam_reads', {})
+            for pid, replaced in ((src.id, ro), (dst.id, kt)):
+                if pid in reads:
+                    cells, sites = reads[pid]
+                    keep = ~np.isin(sites, replaced)
+                    reads[pid] = cells[keep], sites[keep]
             for name in names:
                 getattr(dst, name)[kt] = getattr(src, name)[jt]
             dst.mask[kt] = True
