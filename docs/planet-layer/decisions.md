@@ -136,3 +136,4 @@ passes it explicitly while `PARAMS` still holds the old value (see the warning i
 | 16 Dec | Keep pass 231. Direction and transfer trials correct regional paths but leave different supply biases and little gravity benefit. | [296](journal/296_2026-12-16_pass-234.md) |
 | 16 Dec | Keep pass 231. Consistent polarity restores trench flux in two prescribed windows but gravity remains poor. Trace reuse of old ocean ages before adopting. | [297](journal/297_2026-12-16_pass-235.md) |
 | 16 Dec | Keep pass 231. Reject blanket age resets and universal area splitting. Both further reduce deficient global supply. Check competition for occupied grid sites and actual swept area. | [298](journal/298_2026-12-16_pass-236.md) |
+| 16 Dec | Keep pass 231 as default. Pass 237 prevents independent overlap births with virtual ocean reads. The advected option fixes the 229 Ma competition but reduces late trench area, especially in the Andes. | [299](journal/299_2026-12-16_pass-237.md) |

@@ -362,3 +362,92 @@ def test_merge_keeps_the_existing_distribution_with_a_continental_reader():
     current = _last_island('ocean', reader=True)
     for key in ('thick', 'sed', 'rock', 'cold', 'arc_load', 'mask', 'cont'):
         np.testing.assert_array_equal(getattr(prior, key), getattr(current, key))
+
+
+def test_ocean_hole_uses_existing_floor_only_when_unclaimed():
+    g, sim = _two_plates(32, 'nearest')
+    sim.p['claim_rule'] = 'virtual'
+    a, b = sim.plates
+    i = np.flatnonzero(a.mask & a.mask[g.nbr].all(1))[0]
+    a.mask[i] = False
+    idx, claims = sim._claims()
+    assert claims[:, i].tolist() == [True, False]
+    assert idx[0, i] in g.nbr[i] and a.mask[idx[0, i]] and not a.mask[i]
+    b.mask[i] = True
+    _, claims = sim._claims()
+    assert claims[:, i].tolist() == [False, True]
+    b.mask[i] = False
+    a.mask[idx[0, i]] = False
+    assert not sim._claims()[1][:, i].any()
+
+
+def test_ocean_rasters_only_grow_over_opening():
+    g = CubeSphere(48)
+    s = PlateSim(g, seed=1001, params={'mantle': False, 'claim_rule': 'virtual'})
+    s.t = 0.
+    side = g.xyz@AXIS >= 0
+    s.plates = [Plate(k, g.size, AXIS, 0.) for k in range(2)]
+    for pl, m in zip(s.plates, (side, ~side)):
+        pl.mask = m.copy()
+        pl.thick[:] = s.p['ocean_thick_m']
+        pl.born[:] = -100.
+    s.polarity = {}
+    for rigid in (True, False):
+        s._forward_cache = {}
+        angle = 3*np.sqrt(g.area.mean())/g.radius
+        for pl, sign in zip(s.plates, (1, -1)):
+            pl.Q = fields.rotation(AXIS, .37) if rigid else fields.rotation(POLE, sign*angle)
+        idx, claims = s._claims()
+        s._world_from(idx, claims)
+        before = [pl.mask.copy() for pl in s.plates]
+        assert bool(s.new_crust.any()) != rigid
+        z = np.zeros(g.size)
+        s._update_rasters(z, idx, z.copy(), z.copy())
+        added = 0
+        for pl, mask in zip(s.plates, before):
+            fresh = pl.mask & ~mask
+            assert s.new_crust[s._forward_nodes(pl)[fresh]].all()
+            assert (pl.born[fresh] == s.t).all()
+            assert (pl.born[mask] == -100.).all()
+            added += fresh.sum()
+        assert bool(added) != rigid
+
+
+def test_advected_read_requires_real_ocean_reaching_the_gap():
+    from planet_tectonics.composition import _read_ocean_holes
+
+    g, sim = _two_plates(32, 'nearest')
+    p = sim.plates[0]
+    p.id = 17
+    p.speed = 40.
+    target = 200
+    donor = g.nbr[target, 0]
+    p.mask[:] = False
+    p.mask[donor] = True
+    # Only the preceding world point belongs to this grid's motion domain.
+    rot = fields.rotation(p.axis, p.speed*1.e4/g.radius)
+    prev = fields.nearest_nodes(g, g.xyz[[target]]@rot)[0]
+    assert prev != target
+    prior = np.full(g.size, -1)
+    sea = np.ones(g.size, bool)
+
+    def read():
+        idx = np.arange(g.size)[None, :]
+        claimed = p.mask[None, :].copy()
+        _read_ocean_holes(g, [p], idx, claimed, motion=(prior, {17: 9}, sea, 1.))
+        if claimed[0, target]:
+            assert idx[0, target] == donor
+        assert not p.mask[target]
+        return claimed[0, target]
+
+    assert not read()
+    prior[prev] = 9
+    assert read()
+    p.under[donor] = 1
+    assert not read()
+    p.under[donor] = 0
+    sea[prev] = False
+    assert not read()
+    sea[prev] = True
+    p.cont[donor] = True
+    assert not read()

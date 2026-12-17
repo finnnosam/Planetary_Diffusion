@@ -775,6 +775,11 @@ PARAMS = {
     # its nine 'overlap' sample points in its mask; a cell is new crust only where more than half of it is on no plate,
     # contested only where more than half of it is under two, else owned by the plate covering most of it; and a
     # plate node is hidden only if no world node its own plate owns read it. No number (one half: more than not).
+    # 'virtual' (experimental, pass 237) uses nearest claims with no
+    # overlap births. An otherwise unclaimed enclosed ocean hole reads
+    # a live neighbour without acquiring a material address of its own.
+    # 'advected' additionally checks for previous ocean coverage under
+    # a one-step back rotation before declaring an edge gap.
     'claim_rule': 'nearest',
     # How the composition reads the lithosphere's thermal age under remap_rule 'tent' / 'overlap' (pass 114, journal
     # 159). 'remap' (as built, pass 108): the weighted mean over the nine sample points, in age space; every world

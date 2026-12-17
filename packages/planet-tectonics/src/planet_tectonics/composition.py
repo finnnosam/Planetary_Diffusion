@@ -10,6 +10,52 @@ from planet_tectonics.graphops import fill_label_gaps, nearest_label, plate_hole
 from planet_tectonics.lithosphere import compressed_therm, thickened_therm
 
 
+def _read_ocean_holes(g, plates, idx, claimed, *, motion=None):
+    """Cover isolated sampling holes without creating transferable ocean floor.
+
+    A world cell with an actual claimant needs no extra claim. For an
+    uncovered cell, use the closest live ocean neighbour surrounding its
+    empty inverse site. With motion supplied, also allow an exposed
+    neighbour where the previous ocean domain still covers the point.
+    The read and its returns refer to that real site.
+    """
+    gap = np.flatnonzero(~claimed.any(0))
+    if not gap.size:
+        return
+    best = np.full(gap.size, np.inf)
+    winner = np.full(gap.size, -1)
+    source = np.empty(gap.size, dtype=np.int64)
+    for k, pl in enumerate(plates):
+        nb = g.nbr[idx[k, gap]]
+        if motion is None:
+            j = np.flatnonzero(((nb < 0) | pl.mask[nb]).all(1))
+        else:
+            departure, aliases, ocean, dt = motion
+            j = np.flatnonzero(((nb >= 0) & pl.mask[nb] & ~pl.cont[nb] & (pl.under[nb] == 0)).any(1))
+            if j.size:
+                rot = fields.rotation(pl.axis, pl.speed*1e-2*dt*1e6/g.radius)
+                prev = fields.nearest_nodes(g, g.xyz[gap[j]] @ rot)
+                j = j[ocean[prev] & (departure[prev] == aliases.get(pl.id, pl.id))]
+        if not j.size:
+            continue
+        sites = nb[j]
+        delta = g.xyz[sites] - (g.xyz[gap[j]] @ pl.Q)[:, None, :]
+        dist = np.einsum('ijk,ijk->ij', delta, delta)
+        dist[(sites < 0) | pl.cont[sites]] = np.inf
+        if motion is not None:
+            dist[~pl.mask[sites] | (pl.under[sites] != 0)] = np.inf
+        col = dist.argmin(1)
+        near = dist[np.arange(j.size), col]
+        take = near < best[j]
+        dst = j[take]
+        best[dst] = near[take]
+        winner[dst] = k
+        source[dst] = sites[take, col[take]]
+    ok = winner >= 0
+    claimed[winner[ok], gap[ok]] = True
+    idx[winner[ok], gap[ok]] = source[ok]
+
+
 def _collision_roots(pl, gain, cleared, t, p):
     """Apply collision strain once per receiving plate column.
 
@@ -101,8 +147,10 @@ class CompositionMixin:
         rule = self.p['claim_rule']
         if rule == 'coverage':
             return self._coverage_claims(idx, claimed)
-        if rule != 'nearest':
-            raise ValueError(f"claim_rule {rule!r}: 'nearest' or 'coverage'")
+        if rule in ('virtual', 'advected'):
+            _read_ocean_holes(g, self.plates, idx, claimed)
+        elif rule != 'nearest':
+            raise ValueError(f"claim_rule {rule!r}: 'nearest', 'virtual', 'advected' or 'coverage'")
         return idx, claimed
 
 
@@ -224,6 +272,10 @@ class CompositionMixin:
 
     def _world_from(self, idx, claimed, record=True):
         g, p = self.g, self.p
+        if record and p['claim_rule'] == 'advected':
+            departure, _, aliases = getattr(self, '_departure_domains', (self.owner, None, {}))
+            _read_ocean_holes(g, self.plates, idx, claimed,
+                              motion=(departure, aliases, ~self.world['cont'], p['dt_myr']))
         cont_k = np.stack([pl.cont[idx[k]] for k, pl in enumerate(self.plates)])
         age_k = np.stack([self.t-pl.born[idx[k]] for k, pl in enumerate(self.plates)])
         share = np.array([(g.area*(pl.mask & pl.cont)).sum() for pl in self.plates])/g.area.sum()
@@ -747,13 +799,13 @@ class CompositionMixin:
         tchg = self.therm_changed | reset | thick_l
         for k, pl in enumerate(self.plates):            # pass 2: ownership, new crust, thickness changes
             wn, own, gone = wns[k], owns[k], consumed[k]
-            # a plate node switches on for genuinely new crust (a ridge gap), or for oceanic crust the plate already
-            # covers through a neighbouring node (filling the staircase behind a spreading ridge). Continental crust
-            # is never duplicated that way (the forward and backward nearest-node maps are not exact inverses), so
-            # the continental inventory is conserved.
-            new = own & ~pl.mask & (self.new_crust[wn] | ~w['cont'][wn])
-            if p['claim_rule'] == 'coverage':            # pass 141: only over new crust; a cell the plate covers
-                new = own & ~pl.mask & self.new_crust[wn]   # needs no node of its own (it would duplicate the other plate's)
+            # Only nearest fills a staircase with independent copies of
+            # ocean already covered by a neighbouring node. The other
+            # policies activate permanent sites only over new crust.
+            opened = self.new_crust[wn]
+            if p['claim_rule'] == 'nearest':
+                opened |= ~w['cont'][wn]
+            new = own & ~pl.mask & opened
             ws = np.flatnonzero((self.owner_slot == k) & ~self.new_crust)   # world nodes read from this plate
             js = idx[k, ws]
             nread = np.bincount(js, minlength=g.size)
@@ -904,6 +956,11 @@ class CompositionMixin:
             pl.cont[~pl.mask] = False
             pl.slab[~pl.mask] = 0
             hole, src = plate_holes(pl.mask, g.nbr)
+            if p['claim_rule'] in ('virtual', 'advected') and hole.any():
+                # Only continental holes need stored columns. Ocean reads
+                # are resolved on demand in _claims, after the next rotation.
+                hn = np.flatnonzero(hole)
+                hole[hn] = pl.cont[src[hn]]
             if hole.any():
                 hs = src[hole]
                 pl.mask[hole] = True
