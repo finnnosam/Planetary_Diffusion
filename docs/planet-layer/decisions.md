@@ -136,3 +136,4 @@ passes it explicitly while `PARAMS` still holds the old value (see the warning i
 | 15 Dec | Keep the lowland comparison on the model datum. Add central North America, check the broader 500 m plain, and separate five-Myr losses from sustained descents. No physics changes. | [291](journal/291_2026-12-15_pass-229.md) |
 | 15 Dec | Keep `mantle_interface=open`. The optional `partial` response improves all five prescribed lowland height histories but worsens the geoid, mantle pattern and global median elevation. | [292](journal/292_2026-12-15_pass-230.md) |
 | 16 Dec | Adopt physical partial flow in Earth Motion. Preserve unmatched continental grids at retirement and share crust with raster gaps. Standalone and generated defaults stay unchanged. | [293](journal/293_2026-12-16_pass-231.md) |
+| 16 Dec | Keep pass 231. No uniform blockage meets both checks on prescribed loads. Test deep transport. | [294](journal/294_2026-12-16_pass-232.md) |

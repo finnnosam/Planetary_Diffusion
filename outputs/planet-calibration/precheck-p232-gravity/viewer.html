@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mantle support and the geoid</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f5ef;color:#192f40;font:15px/1.45 system-ui;margin:20px auto;padding:0 3vw;max-width:1390px}header,nav,h2,.scale{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}h1{font:36px Georgia;margin:0}h2{font-size:16px;margin:0}p{margin:6px 0 12px;color:#43596a}small{color:#496271}button,select{font:inherit;color:inherit;border:1px solid #bbcaca;border-radius:6px;background:white;padding:6px 9px;cursor:pointer}nav{padding:12px;background:#e2ece8;border-radius:10px;margin-bottom:12px}input{flex:1;min-width:120px;accent-color:#007467}output{font-weight:bold;min-width:56px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}article{background:white;border-radius:10px;padding:12px 16px;border:1px solid #d5dddd}canvas{width:100%;display:block}b,output{color:#007467;font-variant-numeric:tabular-nums}.scale{justify-content:center;margin:12px auto;font-size:13px}.ramp{width:160px;height:11px;background:linear-gradient(90deg,#aa421d,#f4efe2,#165d9c)}footer{margin-top:10px;font-size:13px;color:#516574}a{color:#066a65}
+@media(max-width:780px){.pair{grid-template-columns:1fr}body{font-size:14px}h1{font-size:28px}nav{gap:6px}}
+</style>
+<header><h1>Mantle support and the geoid</h1><select id="case" aria-label="Load source">
+<option value="adopted">Prescribed Earth · adopted</option><option value="E3 thermodynamic">E3 subduction history</option><option value="full">Smean2 · full tomography</option><option value="prescribed open">Prescribed Earth · pass 228</option><option value="prescribed partial">Prescribed Earth · pass 230</option></select></header>
+<p>Hold the present-day mantle loads fixed. Change how much radial flow is blocked at 660 km.</p>
+<nav><button id="open">Open</button><input type="range" id="amount" min="0" max="300" value="200" aria-label="Percentage of open radial velocity blocked"><output id="pct"></output><button id="current">Adopted ⅔</button><button id="closed">Blocked</button></nav>
+<div class="pair">
+<article><h2>Slab-driven relief <b id="level"></b></h2><canvas width="1100" height="370" id="height"></canvas><small>Air-loaded RMS, degrees 1–31. Green shows the 150–300 m slab benchmark.</small></article>
+<article><h2>Geoid variance reduction <b id="vr"></b></h2><canvas width="1100" height="370" id="score"></canvas><small><strong style="color:#007467">Chambat</strong> and <strong style="color:#b8552e">Nakiboglu</strong> corrections, degrees 2–8. Both should reach 0.5.</small></article>
+</div>
+<div class="scale">20 km shallower <span class="ramp"></span>20 km deeper · anomalies from each mean</div>
+<div class="pair">
+<article><h2>Measured boundary depth <b id="obs"></b></h2><canvas width="1100" height="550" id="actual"></canvas><small>Seismic estimates from 412 locations. Each dot represents a 10° cap.</small></article>
+<article><h2>Equivalent boundary depth <b id="sim"></b></h2><canvas width="1100" height="550" id="model"></canvas><small id="match"></small></article>
+</div>
+<footer>Green shading marks the historical checks. Negative variance reduction means a zero geoid fits better. The maps compare the model’s balancing mass with a displaced seismic boundary assuming a density contrast of 212 kg/m³. Colors saturate at ±20 km. The slider changes a diagnostic calculation only.<br>
+<a href="https://doi.org/10.5683/SP3/89PNJZ">Wang et al. seismic data</a> · <a href="gravity.csv">Gravity and relief</a> · <a href="components.csv">Contributions</a> · <a href="feasible.csv">Joint tests</a> · <a href="alternatives.csv">Alternatives</a> · <a href="sources.csv">Load tests</a></footer>
+<script>
+const data=@@DATA@@,$=id=>document.getElementById(id),slider=$('amount');
+function value(a,t){return a[0]+t*(a[1]+t*a[2])}
+function graph(id,lines,f,t,low,high,steps,band){
+ const c=$(id).getContext('2d'),x=u=>106+951*u,y=v=>308-278*(v-low)/(high-low);
+ c.clearRect(0,0,1100,370);c.fillStyle='#e2f2e7';c.fillRect(x(0),y(band[1]),951,y(band[0])-y(band[1]));
+ c.font='25px system-ui';c.fillStyle='#516574';c.textAlign='right';c.lineWidth=1;
+ for(const a of steps){c.strokeStyle='#bbcaca';c.beginPath();c.moveTo(x(0),y(a));c.lineTo(x(1),y(a));c.stroke();c.fillText(a,91,y(a)+8)}
+ c.textAlign='center';for(const p of [0,25,50,75,100])c.fillText(p+'%',x(p/100),350);
+ c.lineWidth=3;c.strokeStyle='#405363';c.beginPath();c.moveTo(x(t),20);c.lineTo(x(t),308);c.stroke();
+ lines.forEach((q,i)=>{c.strokeStyle=c.fillStyle=i?'#b8552e':'#007467';c.lineWidth=5;c.beginPath();
+ for(let j=0;j<=300;j++)c.lineTo(x(j/300),y(f(q,j/300)));c.stroke();
+ c.beginPath();c.arc(x(t),y(f(q,t)),10,0,Math.PI*2);c.fill()});
+}
+function map(id,vals){
+ const c=$(id).getContext('2d');c.clearRect(0,0,1100,550);c.fillStyle='#edf1f1';c.beginPath();c.ellipse(550,275,535,267,0,0,Math.PI*2);c.fill();
+ c.strokeStyle='#c7d4d3';c.lineWidth=1.5;
+ for(let j=0;j<=5;j++){
+ c.beginPath();c.ellipse(550,275,535*j/5,267,0,0,2*Math.PI);c.stroke()}
+ for(let j=-3;j<=3;j++){const u=j/4,h=535*Math.sqrt(1-u*u);c.beginPath();c.moveTo(550-h,275+267*u);c.lineTo(550+h,275+267*u);c.stroke()}
+ data.xy.forEach(([u,v],i)=>{const w=Math.min(1,Math.abs(vals[i])/20),end=vals[i]<0?[170,66,29]:[22,93,156];
+ c.fillStyle='rgb('+[244,239,226].map((a,j)=>Math.round(a+w*(end[j]-a))).join(',')+')';
+ c.strokeStyle='#233a4938';c.beginPath();c.arc(550+535*u,275-267*v,12,0,2*Math.PI);c.fill();c.stroke()});
+}
+function draw(){
+ const t=slider.value/300,k=data.cases[$('case').value],q=k.curves;
+ const height=(a,u)=>Math.sqrt(Math.max(0,value(a,u)));
+ $('pct').textContent=(100*t).toFixed(1)+'%';$('level').textContent=height(q[0],t).toFixed(0)+' m';
+ $('vr').textContent=q.slice(1).map(a=>value(a,t).toFixed(3)).join(' / ');
+ graph('height',[q[0]],height,t,0,700,[0,150,300,500,700],[150,300]);
+ const low=Math.min(-1,Math.floor(Math.min(...q.slice(1).map(a=>value(a,1)))));
+ graph('score',q.slice(1),value,t,low,1,[low,...(low<-2?[Math.round(low/2)]:[]),0,.5,1],[.5,1]);
+ map('model',k.depth.map(d=>1.5*t*d));
+ $('sim').textContent=(1.5*t*k.std).toFixed(2)+' km SD';
+ $('match').textContent=t?'Pattern correlation '+k.corr.toFixed(3)+'. Changing the resistance only scales this pattern.':'Open flow has no balancing sheet.';
+}
+slider.oninput=$('case').onchange=draw;
+for(const [id,n] of [['open',0],['current',200],['closed',300]])$(id).onclick=()=>{slider.value=n;draw()};
+$('obs').textContent=data.std.toFixed(2)+' km SD';map('actual',data.depth);draw();
+</script></html>
