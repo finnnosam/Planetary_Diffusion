@@ -428,7 +428,7 @@ def resolve_crossing_rule(advect_domains, flow_power, requested):
         return 'material' if independent else 'domain'
     if requested == 'domain':
         return requested
-    if requested not in ('material', 'burial') or not independent:
+    if requested not in ('material', 'burial', 'incoming') or not independent:
         raise ValueError('Material crossings require advected domains and physical slab supply')
     return requested
 
@@ -443,6 +443,12 @@ def configure_motion(sim, *, separate_grids=False, weld_continents=False, retain
                      advect_domains=None, crossing_rule=None):
     """Set fresh-run policies only. Checkpoint restores keep their original rules."""
     advect_domains = resolve_domains(sim.p, advect_domains)
+    # Pair the measured surface with incoming contacts on the standard
+    # prescribed trajectory. Retain the historical comparison modes.
+    if (crossing_rule is None and advect_domains and resolve_domains(sim.p, None)
+            and not (separate_grids or weld_continents)
+            and sim.p.get('claim_rule', 'nearest') in ('nearest', 'footprint')):
+        crossing_rule = 'incoming'
     rule = resolve_crossing_rule(advect_domains, sim.p['flow_power'], crossing_rule)
     if rule != 'domain':
         sim.crossing_rule = rule
@@ -471,6 +477,9 @@ def run(root, folder, years=250, checkpoints=(), *, separate_grids=False, comple
     sim, meta = _restore_driver(root)
     sim.network_rule = network_rule
     sim.complete_host_search = complete_host_search
+    if crossing_rule is None and meta['changes'].get('claim_rule') == 'nearest':
+        # An explicit shared parameter override requests the older coverage.
+        crossing_rule = resolve_crossing_rule(resolve_domains(sim.p, advect_domains), sim.p['flow_power'], None)
     configure_motion(sim, separate_grids=separate_grids, weld_continents=weld_continents,
                      retain_parent_frame=retain_parent_frame, advect_domains=advect_domains,
                      crossing_rule=crossing_rule)
@@ -527,8 +536,8 @@ if __name__ == '__main__':
                             help='Experimental. Retain unresolved crust on retiring grids and rotate by remaining area')
     parser.add_argument('--advect-domains', action=argparse.BooleanOptionalAction,
                         help='Transport motion domains independently (default for physical partial flow)')
-    parser.add_argument('--crossing-rule', choices=('domain', 'material', 'burial'),
-                        help='With physical domains use material pairs by default, burial for all steps, domain for pass 214')
+    parser.add_argument('--crossing-rule', choices=('domain', 'material', 'burial', 'incoming'),
+                        help='Incoming uses measured ocean area and checks beneath overriding continents')
     parser.add_argument('--retain-parent-frame', action='store_true',
                         help='Experimental. Keep the dominant donor grid when an ocean plate retires into a new ID')
     mode = parser.add_mutually_exclusive_group()

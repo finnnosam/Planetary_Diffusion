@@ -165,6 +165,7 @@ def test_retirement_does_not_stack_continents_into_occupied_cells():
 @pytest.mark.parametrize('weld', [False, True])
 def test_prescribed_refill_under_another_grid_does_not_clone_crust(weld):
     from scripts.earth_forced import configure_motion
+    from planet_tectonics import ocean_area
 
     sim = fixture(changes=dict(flow_power='physical', mantle_interface='partial'))
     configure_motion(sim, weld_continents=weld)
@@ -182,6 +183,8 @@ def test_prescribed_refill_under_another_grid_does_not_clone_crust(weld):
     for key, v in values.items():
         getattr(plate,key)[src] = v
     sim._forward_cache = {}
+    if ocean_area.claim_rule(sim) == 'footprint':
+        ocean_area.measure(sim)
     idx, claimed = sim._claims()
     sim._world_from(idx, claimed)
     assert sim.owner[j] == other.id
@@ -648,6 +651,68 @@ def test_prior_prescribed_restart_uses_recorded_lakes_only(tmp_path, monkeypatch
     assert restored.p['lake_fill_rule'] == (saved or 'linear')
     with pytest.raises(ValueError, match='defaults'):
         driver.resume(tmp_path, 230)
+
+
+def test_incoming_transfer_cannot_recreate_ocean_in_vacated_slot():
+    from scripts.earth_forced import configure_motion
+    from planet_tectonics import ocean_area
+
+    sim = fixture(changes=dict(flow_power='physical', mantle_interface='partial'))
+    configure_motion(sim, crossing_rule='incoming')
+    g = sim.g
+    src, dst = sim.plates
+    i = np.argmax(g.xyz@np.array([-.8, .6, .1]))
+    assert src.mask[i] and not src.cont[i] and not dst.mask[i]
+    # The two frames initially coincide. The transferred site remains in
+    # the world and is surrounded by live ocean on its original grid.
+    nodes = np.arange(g.size)
+    change_host(g, src, dst, np.array([i]), np.full(g.size,dst.id), nodes)
+    assert not src.mask[i] and dst.mask[i]
+    ocean_area.measure(sim)
+    sim._forward_cache = {}
+    idx, claims = sim._claims()
+    sim._world_from(idx, claims)
+    assert sim.owner[i] == dst.id and not sim.new_crust[i]
+    z = np.zeros(g.size)
+    sim._update_rasters(z, idx, z.copy(), z.copy())
+    assert not src.mask[i] and dst.mask[i]
+    assert src.ocean_m2[i] == 0.
+    assert dst.ocean_m2[i] == pytest.approx(g.area[i])
+
+
+def test_incoming_checkpoint_replays_previously_covered_contact(tmp_path, monkeypatch):
+    from scripts import earth_forced as driver
+    from planet_tectonics import ocean_area
+
+    def start():
+        return fixture(changes=dict(flow_power='physical', mantle_interface='partial'))
+
+    a = start()
+    driver.configure_motion(a, crossing_rule='incoming')
+    a.run(10)
+    (tmp_path/'initial.json').write_text('{}')
+    for name in ('initial.npz','relief.npz'):
+        (tmp_path/name).write_bytes(b'original')
+    (tmp_path/'forced').mkdir()
+    hosts = dict(zip((11,22),a.plates,strict=True))
+    for t in (240,239):
+        np.savez(tmp_path/f'{t:03}.npz', owner=np.where(a.g.xyz[:,1]<0,22,11), age=t,
+                 network=np.array([],int), missing=[], velocity=np.empty((0,3)),
+                 ids=[11,22], omega=[[0,0,.01],[0,0,-.01]])
+    hosts,_ = driver.drive(a,hosts,tmp_path,240)
+    assert a._slab_covered is not None
+    driver.save_checkpoint(tmp_path,tmp_path/'forced',a,hosts)
+    monkeypatch.setattr(driver,'restored',lambda *args: (start(),{}))
+    b,lookup = driver.resume(tmp_path,239)
+    assert b.crossing_rule=='incoming' and ocean_area.claim_rule(b)=='footprint'
+    for x,y in zip(a._slab_covered,b._slab_covered,strict=True):
+        np.testing.assert_array_equal(x,y)
+    for p,q in zip(a.plates,b.plates,strict=True):
+        np.testing.assert_array_equal(p.ocean_m2,q.ocean_m2)
+    driver.drive(a,hosts,tmp_path,239)
+    driver.drive(b,lookup,tmp_path,239)
+    assert a.slab_supply==b.slab_supply
+    np.testing.assert_array_equal(a.state()['elevation_m'],b.state()['elevation_m'])
 
 
 def test_prescribed_restart_missing_strip_rule(tmp_path, monkeypatch):

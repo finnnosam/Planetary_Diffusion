@@ -180,7 +180,7 @@ class PlateSim(StartMixin, CompositionMixin, CrustMixin, SurfaceMixin, MotionMix
         dt = p['dt_myr']
         self._forward_cache = {}                         # the forward maps of last step's rotations (_forward_nodes)
         physical = self.mantle is not None and p['flow_power'] == 'physical'
-        if p['claim_rule'] == 'footprint':
+        if ocean_area.claim_rule(self) == 'footprint':
             ocean_area.measure(self)
         if physical:
             slab_supply.begin(self)

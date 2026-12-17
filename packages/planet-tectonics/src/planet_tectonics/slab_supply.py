@@ -3,7 +3,9 @@ import numpy as np
 
 from planet_grid.jit import njit
 from planet_grid.fields import nearest_nodes
+from planet_tectonics import ocean_area
 from planet_tectonics.mantle_flow import thermal_mass_excess
+from planet_tectonics.params import COLLISION
 
 
 @njit(cache=True)
@@ -57,9 +59,9 @@ def collect(sim, pl, wn, hidden, gone):
     previous = np.full(i.size, -1, dtype=np.int64)
     if fresh.any():
         previous[fresh] = nearest_nodes(sim.g, sim.g.xyz[i[fresh]]@sim._slab_rotation[pl.id].T)
-    area = pl.ocean_m2 if sim.p['claim_rule'] == 'footprint' else sim.g.area
+    area = pl.ocean_m2 if ocean_area.claim_rule(sim) == 'footprint' else sim.g.area
     sim._slab_losses.append((np.full(i.size, pl.id, dtype=np.int64), i, pl.born[i].astype(float),
-                             wn[i], previous, gone[i], fresh, area[i]))
+                             wn[i], previous, gone[i], fresh, area[i], pl.under[i]))
 
 
 def _front(sim):
@@ -78,6 +80,25 @@ def _motion_ids(ids, aliases):
     return lookup[ids]
 
 
+def _covered_front(sim, node, down, over, active):
+    """Closing domain edges covered by the overriding continent on both sides.
+
+    The surface classifier sees a collision. Require actual incoming ocean
+    projected onto that edge, with the same two motions in the same order.
+    This supplies candidate geometry only. The loss ledger still controls
+    confirmation, area and mass, and surface classification is untouched.
+    """
+    i = np.flatnonzero(active & (sim.btype[node] == COLLISION) & sim.world['cont'][node]
+                       & (sim.conv_rate[node] > 0.) & (sim.b_other[node] >= 0))
+    a = _motion_ids(down[i], sim._front_aliases)
+    b = _motion_ids(over[i], sim._front_aliases)
+    n = node[i]
+    use = (a != b) & (sim.owner[n] == a) & (sim.b_other[n] == b)
+    cells = np.unique(n[use])
+    cells = cells[np.linalg.norm(sim.b_normal[cells], axis=1) > 0.]
+    return cells, sim.owner[cells], sim.b_other[cells], sim.conv_rate[cells], sim.b_normal[cells]
+
+
 def finish(sim):
     """Commit only verified crossings. Hidden sites remain provisional until actual consumption."""
     g, p = sim.g, sim.p
@@ -85,6 +106,10 @@ def finish(sim):
     front = sim._slab_front = _front(sim)
     rule = getattr(sim, 'crossing_rule', 'domain')
     material = rule != 'domain' and hasattr(sim, 'material_owner')
+    incoming = material and rule == 'incoming'
+    last_covered = getattr(sim, '_slab_covered', None)
+    if incoming:
+        sim._slab_covered = None
     last_aliases = getattr(sim, '_front_aliases', None)
     if material:
         sim._front_aliases = sim._crossing_aliases
@@ -97,7 +122,8 @@ def finish(sim):
                            last_free=0, first_hidden=0, at_removal=0, removed_m2=0., matched_m2=0.)
     if not losses:
         return
-    down, site, born, node, previous, gone, fresh, area = (np.concatenate(x) for x in zip(*losses, strict=True))
+    down, site, born, node, previous, gone, fresh, area, under = (
+        np.concatenate(x) for x in zip(*losses, strict=True))
     # Burial is decided on the physical rasters. A motion domain can
     # still belong to the descending plate at the overlap point.
     over = (sim.material_owner if material else sim.owner)[node]
@@ -119,7 +145,17 @@ def finish(sim):
     checks = [(1, last, previous, fresh), (2, front, node, fresh)]
     if material and rule == 'burial':
         checks.append((4, front, node, ~fresh & ~gone))
+    if incoming:
+        # Exclude isolated remnants retained beyond the normal confirmation
+        # window. An already hidden site can reveal a crossing between frames.
+        active = (area > 0) & (fresh | (~gone & (under <= p['hidden_steps'])))
+        covered = sim._slab_covered = _covered_front(sim, node, down, over, active)
+        checks.extend([(5, last_covered, previous, fresh & active),
+                       (6, covered, node, fresh & active),
+                       (7, covered, node, ~fresh & active)])
     checks.append((3, front, node, gone))
+    if incoming:
+        checks.append((8, covered, node, gone & (area > 0) & (under <= p['hidden_steps']+1)))
     for kind, table, at, eligible in checks:
         if table is None:
             continue
@@ -131,7 +167,7 @@ def finish(sim):
         # material addresses in the pending ledger.
         lo, hi = down[i], over[i]
         if material:
-            aliases = last_aliases if kind == 1 else sim._front_aliases
+            aliases = last_aliases if kind in (1, 5) else sim._front_aliases
             lo, hi = _motion_ids(lo, aliases), _motion_ids(hi, aliases)
         hit, dist, reach = match_trenches(g, at[i], lo, hi, cells, donor, host, rate, p['dt_myr'])
         ok = dist <= reach
@@ -156,5 +192,7 @@ def finish(sim):
                            at_removal=int((source[accepted] == 3).sum()))
     if material and rule == 'burial':
         sim.slab_supply['while_hidden'] = int((source[accepted] == 4).sum())
+    if incoming:
+        sim.slab_supply['covered'] = int((source[accepted] >= 5).sum())
     sim.mantle.flow.record.deposit(g.xyz[cell[accepted]], direction[accepted], delivered,
                                    speed[accepted], entry[accepted])

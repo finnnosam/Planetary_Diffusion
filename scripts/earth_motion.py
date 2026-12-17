@@ -292,8 +292,8 @@ def main():
     add_frame_flag(parser)
     parser.add_argument('--advect-domains', action=argparse.BooleanOptionalAction,
                         help='Transport motion domains independently (default for physical partial flow)')
-    parser.add_argument('--crossing-rule', choices=('domain', 'material', 'burial'),
-                        help='With physical domains use material pairs by default, burial for all steps, domain for pass 214')
+    parser.add_argument('--crossing-rule', choices=('domain', 'material', 'burial', 'incoming'),
+                        help='Incoming uses measured ocean area and checks beneath overriding continents')
     retirement = parser.add_mutually_exclusive_group()
     retirement.add_argument('--weld-continents', action='store_true',
                             help='Reproduce the earlier forced welds on continental retirement')

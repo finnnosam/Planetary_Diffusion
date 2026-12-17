@@ -88,7 +88,13 @@ def test_motion_default_and_historical_controls():
     sim = SimpleNamespace(p=defaults)
     configure_motion(sim)
     assert sim.advect_domains and sim.retain_continents and sim.parent_frame == 'retain'
-    assert sim.crossing_rule == 'material' and sim.conserve_refills
+    assert sim.crossing_rule == 'incoming' and sim.conserve_refills
+    from planet_tectonics.ocean_area import claim_rule
+    assert claim_rule(sim) == 'footprint'
+    assert defaults == dict(flow_power='physical', mantle_interface='partial')
+    prior = SimpleNamespace(p=dict(defaults, claim_rule='nearest'))
+    configure_motion(prior, crossing_rule='material')
+    assert prior.crossing_rule == 'material' and claim_rule(prior) == 'nearest'
     control = SimpleNamespace(p=earth_motion.motion_parameters('mantle_interface=open'))
     configure_motion(control, advect_domains=True, weld_continents=True)
     assert control.p['mantle_interface'] == 'open' and control.crossing_rule == 'material'
@@ -102,6 +108,9 @@ def test_only_fresh_physical_domains_change_the_crossing_default():
     assert resolve_crossing_rule(True, 'physical', None) == 'material'
     assert resolve_crossing_rule(True, 'physical', 'domain') == 'domain'
     assert resolve_crossing_rule(True, 'physical', 'burial') == 'burial'
+    assert resolve_crossing_rule(True, 'physical', 'incoming') == 'incoming'
+    with pytest.raises(ValueError, match='physical'):
+        resolve_crossing_rule(False, 'physical', 'incoming')
     assert resolve_crossing_rule(False, 'physical', None) == 'domain'
     assert resolve_crossing_rule(True, 'measured', None) == 'domain'
     with pytest.raises(ValueError, match='physical'):

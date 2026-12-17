@@ -165,7 +165,11 @@ if(!d.support){
 if(d.changes && Object.keys(d.changes).length)$('quality').textContent+=' Both simulations use '+
   Object.entries(d.changes).map(([k,v])=>k+'='+v).join(', ')+'.';
 if(c.material_diff_pct)$('quality').textContent+=' Prescribed boundaries follow transported motion domains. Material and motion grid IDs differ over '+c.material_diff_pct.mean.toFixed(1)+'% of the surface on average.';
-if(c.crossing_rule)$('quality').textContent+=' Slabs require confirmed oceanic loss and a local trench between the two material hosts. '+(c.crossing_rule==='burial'?'The solver checks throughout burial.':'The solver checks at entry and removal.');
+if(c.crossing_rule){
+ $('quality').textContent+=' Slabs require confirmed oceanic loss and a local trench between the two material hosts. ';
+ if(c.crossing_rule==='incoming')$('quality').textContent+='The prescribed run measures exposed ocean area before burial and checks for incoming ocean beneath the overriding continent.';
+ else $('quality').textContent+=c.crossing_rule==='burial'?'The solver checks throughout burial.':'The solver checks at entry and removal.';
+}
 if(c.remnant_grids)$('quality').textContent+=' The experimental prescribed run kept up to '+c.remnant_grids.maximum+
  ' extra material grids at retirement. They share successor rotations.';
 Object.values(d.checks).forEach((check,i)=>{

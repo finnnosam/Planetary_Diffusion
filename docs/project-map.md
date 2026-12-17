@@ -584,8 +584,19 @@ On retirement, continental columns move to vacant sites. Remaining material
 keeps its own grid under the successor's rotation. Enclosed continental gaps
 share their source's volume. The low-level `scripts.earth_forced` driver
 inherits physics from the selected start. For fresh runs with physical partial
-flow it enables `--advect-domains` automatically. Use these controls for comparisons.
+flow it enables `--advect-domains` automatically. Standard fresh prescribed
+runs also use [incoming ocean contacts](planet-layer/journal/302_2026-12-16_pass-240.md).
+Exposed ocean coverage is measured before burial. An overlap with existing
+ocean can read nearby material without creating another transferable column.
+The slab lookup checks for ocean entering beneath the overriding continent
+during the confirmation period. This prescribed policy is saved in the
+checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
+Earth Start inversion and restored historical policies stay unchanged.
+Use these controls for comparisons.
 
+- `--crossing-rule material` restores the pass 231 coverage and crossings.
+- `--crossing-rule material --arm claim_rule=footprint` keeps the measured
+  area but uses only visible trenches. The arm override also affects free motion.
 - `--weld-continents` restores the pass 230 handovers and refills.
 - `--arm mantle_interface=open --advect-domains --weld-continents` restores
   the pass 228 physical control with lagged water.

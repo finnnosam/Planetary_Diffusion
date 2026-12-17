@@ -5,6 +5,17 @@ from planet_grid.fields import nearest_nodes
 from planet_grid.jit import njit
 
 
+def claim_rule(sim):
+    """Incoming prescribed crossings need real, measured sites from the first step.
+
+    The crossing policy belongs to the driver, like its motion domains. Preserve
+    the shared Earth Start parameters and the policy of restored checkpoints.
+    """
+    if getattr(sim, 'crossing_rule', None) == 'incoming':
+        return 'footprint'
+    return sim.p['claim_rule']
+
+
 def exclude_corotation(pl, hidden, slots, omega):
     """A conflict between co-moving grids sweeps no new ocean.
 

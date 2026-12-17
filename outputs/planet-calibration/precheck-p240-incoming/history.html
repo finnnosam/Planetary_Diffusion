@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prescribed Earth · incoming ocean floor</title>
+<style>
+*{box-sizing:border-box}body{margin:22px auto;max-width:1600px;padding:0 3vw;font:16px/1.45 system-ui;color:#142e42;background:#f8f6ef}
+small,.muted{color:#4f6370;font-size:14px}h1,h2{font:normal 34px Georgia;margin:7px 0}h2{font-size:24px}p{margin:7px 0}
+.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{display:flex;gap:10px;align-items:center;padding:16px 0}
+button,select{font:inherit;background:white;border:1px solid #a1b3b7;color:#143749;padding:5px 10px;border-radius:4px;cursor:pointer}
+input{flex:1;accent-color:#007367;min-width:40px}output{font:24px Georgia;width:94px}button:disabled{opacity:.45}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}article{min-width:0}canvas{display:block;width:100%}
+article canvas{image-rendering:pixelated;margin:12px 0}section{background:#fff;border:1px solid #d2dddc;margin-top:18px;padding:14px 20px}
+article div,#values{font-variant-numeric:tabular-nums}#bands{font-size:13px;gap:10px;margin:14px 0}i{display:inline-block;width:14px;height:11px;margin-right:4px}
+#plot{height:210px;cursor:crosshair;touch-action:pan-y}#values{min-height:25px}a{color:#14685e}
+@media(max-width:900px){main{grid-template-columns:1fr}article{max-width:620px}body{font-size:14px}section{padding:10px}h1{font-size:27px}}
+</style>
+<small>PRESCRIBED EARTH &nbsp; / &nbsp; PASS 240 &nbsp; / &nbsp; 250 MILLION YEARS</small>
+<h1>Where does the ocean floor go?</h1>
+<p>The new run tracks the area each ocean column covers and checks for subduction beneath overlapping continental crust. Both simulations use the same prescribed motions and fixed water inventory.</p>
+<header><button id="back" aria-label="Older">←</button><button id="play">Play</button><input id="clock" type="range" aria-label="Age"><button id="next" aria-label="Younger">→</button><output id="when"></output></header>
+<main></main><div id="bands" class="row"></div>
+<p class="muted">Heights are relative to each map’s sea level. The Earth atlas is aligned to Africa for display. The two simulations share a fixed view. Land statistics use the original one-degree grids.</p>
+<section><div class="row"><h2>Ocean area entering trenches</h2><select aria-label="Region" id="region"><option>Andes</option><option>East Asia</option><option>global</option></select><small>Million km² in each five-million-year interval</small></div>
+<canvas id="plot" aria-label="Trench area across time"></canvas><div id="values" class="row"></div>
+<p id="covered"></p>
+<small>Click the chart to move through time. Each date covers the two million years on either side. Regional totals use fixed windows at 85°W–65°W, 45°S–0° for the Andes and 120°E–150°E, 30°N–60°N for East Asia. They do not follow the continents back in time. The plot starts after the initial rotation sequence and ends at 5 Ma because recent burials still await confirmation. The reconstruction uses trench length and convergence. Neither simulation uses the diagnostic direction override.</small></section>
+<p><a href="flux.csv">Area and mass by interval</a> · <a href="history.csv">Land heights</a> · <a href="cohorts.csv">Tracked checkpoint losses</a> · <a href="../earth-andes-239/index.html">Earlier Andean diagnosis</a></p>
+<script>
+const d=__DATA__, $=id=>document.getElementById(id),bar=$('clock'),plot=$('plot');
+const names=['Reconstructed Earth','Previous default','Incoming ocean'], keys=['Earth','previous','incoming'], colors=['#284e76','#bf5729','#007665'];
+const bands=['≤ −4 km','−4 to −2 km','−2 km to −200 m','Shelf','0–200 m','200–500 m','0.5–1 km','1–2 km','2–4 km','> 4 km'];
+$('bands').innerHTML=bands.map((b,j)=>'<span><i style="background:'+d.palette[j]+'"></i>'+b+'</span>').join('');
+document.querySelector('main').innerHTML=names.map((n,j)=>'<article><h2 style="color:'+colors[j]+'">'+n+'</h2><canvas width="800" height="400" aria-label="'+n+'"></canvas><div></div></article>').join('');
+const palette=d.palette.map(c=>[1,3,5].map(j=>parseInt(c.slice(j,j+2),16))),pixel=new Int32Array(320000).fill(-1);
+for(let y=0;y<400;y++){
+ const v=1-(y+.5)/200,t=Math.asin(v),lat=Math.asin((2*t+Math.sin(2*t))/Math.PI);
+ for(let x=0;x<800;x++){
+  const u=(x+.5)/400-1;
+  if(u*u+v*v<=1)pixel[y*800+x]=360*Math.floor(90-lat*180/Math.PI)+Math.floor(180+180*u/Math.cos(t))%360;
+ }
+}
+function draw(el,bytes){
+ const c=el.getContext('2d'),im=c.createImageData(800,400),z=atob(bytes);
+ for(let k=0;k<pixel.length;k++)if(pixel[k]>=0){
+  let p=palette[z.charCodeAt(pixel[k])],j=4*k;
+  im.data[j]=p[0];im.data[j+1]=p[1];im.data[j+2]=p[2];im.data[j+3]=255
+ }
+ c.putImageData(im,0,0)
+}
+function chart(t){
+ const v=d.series.filter(r=>r.region===$('region').value),w=plot.clientWidth,h=210,s=window.devicePixelRatio||1;
+ plot.width=w*s;plot.height=h*s;const c=plot.getContext('2d');c.scale(s,s);c.font='13px system-ui';
+ const top=Math.max(...v.map(r=>r.km2))*1.1, x=a=>42+(w-60)*(250-a)/250, y=z=>178-164*z/top;
+ c.textAlign='right';c.fillStyle='#536b75';c.strokeStyle='#d9e2e0';
+ for(let j=0;j<=4;j++){let z=top*j/4;c.fillText((z/1e6).toFixed(1),35,y(z)+4);c.beginPath();c.moveTo(42,y(z));c.lineTo(w-18,y(z));c.stroke()}
+ c.textAlign='center';for(let a=250;a>=0;a-=50)c.fillText(a,x(a),201);
+ c.strokeStyle='#70818a';c.beginPath();c.moveTo(x(t),8);c.lineTo(x(t),178);c.stroke();
+ const at=v.filter(r=>r.t===t);
+ keys.forEach((key,j)=>{
+  c.beginPath();c.strokeStyle=colors[j];c.lineWidth=2;
+  v.filter(r=>r.side===key).forEach(r=>c.lineTo(x(r.t),y(r.km2)));c.stroke();
+  if(at.length){c.fillStyle=colors[j];c.beginPath();c.arc(x(t),y(at[j].km2),4,0,Math.PI*2);c.fill()}
+ });
+ $('values').innerHTML=names.map((n,j)=>'<b style="color:'+colors[j]+'">'+n+(at.length?' '+(at[j].km2/1e6).toFixed(2):'')+'</b>').join('');
+ $('covered').textContent=at.length?'Contacts covered by continental crust accounted for '+Math.round(at[2].covered).toLocaleString()+' km² of the new total.':'Choose an age from 235 to 5 Ma for a complete interval.'
+}
+let timer;bar.max=d.frames.length-1;bar.value=Math.min(+bar.max,46);
+function display(k){
+ bar.value=Math.max(0,Math.min(+bar.max,k));const v=d.frames[bar.value];
+ $('when').textContent=v.t?v.t+' Ma':'Today';$('back').disabled=+bar.value===0;$('next').disabled=bar.value===bar.max;
+ document.querySelectorAll('article').forEach((el,j)=>{
+  draw(el.querySelector('canvas'),v.grids[j]);const r=v.stats[j];
+  el.querySelector('div').textContent=r.land.toFixed(1)+'% land · median '+Math.round(r.median)+' m'
+ });chart(v.t)
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function seek(k){stop();display(k)}
+bar.oninput=()=>seek(+bar.value);$('back').onclick=()=>seek(+bar.value-1);$('next').onclick=()=>seek(+bar.value+1);
+$('play').onclick=()=>{if(timer)return stop();if(bar.value===bar.max)display(0);$('play').textContent='Pause';timer=setInterval(()=>{display(+bar.value+1);if(bar.value===bar.max)stop()},550)};
+$('region').onchange=()=>display(+bar.value);window.onresize=()=>display(+bar.value);
+plot.onclick=e=>seek(Math.round(50*(e.offsetX-42)/(plot.clientWidth-60)));display(+bar.value);
+</script></html>

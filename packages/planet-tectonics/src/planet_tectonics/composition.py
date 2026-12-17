@@ -144,7 +144,7 @@ class CompositionMixin:
         for k, pl in enumerate(self.plates):
             idx[k] = fields.nearest_nodes(g, g.xyz@pl.Q)          # Q^T p, as row vectors
             claimed[k] = pl.mask[idx[k]]
-        rule = self.p['claim_rule']
+        rule = ocean_area.claim_rule(self)
         if rule == 'coverage':
             return self._coverage_claims(idx, claimed)
         if rule in ('virtual', 'advected', 'footprint'):
@@ -272,7 +272,7 @@ class CompositionMixin:
 
     def _world_from(self, idx, claimed, record=True):
         g, p = self.g, self.p
-        if record and p['claim_rule'] in ('advected', 'footprint'):
+        if record and ocean_area.claim_rule(self) in ('advected', 'footprint'):
             departure, _, aliases = getattr(self, '_departure_domains', (self.owner, None, {}))
             _read_ocean_holes(g, self.plates, idx, claimed,
                               motion=(departure, aliases, ~self.world['cont'], p['dt_myr']))
@@ -703,16 +703,17 @@ class CompositionMixin:
         dVc = np.zeros(g.size)                          # collision volume arriving at world nodes (m^3)
         collided = np.zeros(g.size, bool)
         subducted = np.zeros(g.size, bool)
-        if p['claim_rule'] == 'footprint':
+        rule = ocean_area.claim_rule(self)
+        if rule == 'footprint':
             omega = np.array([pl.axis*pl.speed for pl in self.plates])
         for k, pl in enumerate(self.plates):            # pass 1: hidden / consumed crust
             wn = self._forward_nodes(pl)
             slots = self.owner_slot[wn]
             own = slots == k
             hidden = pl.mask & ~own
-            if p['claim_rule'] == 'footprint':
+            if rule == 'footprint':
                 ocean_area.exclude_corotation(pl, hidden, slots, omega)
-            if p['claim_rule'] == 'coverage':            # pass 141: hidden only if no world node it owns read it
+            if rule == 'coverage':                       # pass 141: hidden only if no world node it owns read it
                 hidden &= ~self._read_by_own(k, idx)
                 # pass 142 (journal 199): and continent only under continent. A cell partly under two plates goes to
                 # the plate covering most of it, not by the overlap score, so an ocean advancing under a margin owned
@@ -747,7 +748,7 @@ class CompositionMixin:
                 if getattr(self, 'consumed_pending', None) is None:
                     self.consumed_pending = np.zeros(g.size)
                 oc_all = gone & ~pl.cont
-                debit = pl.ocean_m2 if p['claim_rule'] == 'footprint' else a
+                debit = pl.ocean_m2 if rule == 'footprint' else a
                 np.add.at(self.consumed_pending, wn[oc_all], debit[oc_all])
             if p['arc_accretion']:                        # B-d: buoyant arc crust docks on the overriding plate
                 oc = gone & ~pl.cont & (pl.thick > p['ocean_thick_m'])
@@ -809,7 +810,7 @@ class CompositionMixin:
             # ocean already covered by a neighbouring node. The other
             # policies activate permanent sites only over new crust.
             opened = self.new_crust[wn]
-            if p['claim_rule'] == 'nearest':
+            if rule == 'nearest':
                 opened |= ~w['cont'][wn]
             new = own & ~pl.mask & opened
             ws = np.flatnonzero((self.owner_slot == k) & ~self.new_crust)   # world nodes read from this plate
@@ -962,7 +963,7 @@ class CompositionMixin:
             pl.cont[~pl.mask] = False
             pl.slab[~pl.mask] = 0
             hole, src = plate_holes(pl.mask, g.nbr)
-            if p['claim_rule'] in ('virtual', 'advected', 'footprint') and hole.any():
+            if rule in ('virtual', 'advected', 'footprint') and hole.any():
                 # Only continental holes need stored columns. Ocean reads
                 # are resolved on demand in _claims, after the next rotation.
                 hn = np.flatnonzero(hole)
@@ -973,7 +974,7 @@ class CompositionMixin:
                 # Prescribed host transfers can enclose an empty cell even
                 # under nearest claims. Copying a full continental column
                 # into it would manufacture crust and sediment.
-                share = p['claim_rule'] == 'coverage' or getattr(self, 'conserve_refills', False)
+                share = rule == 'coverage' or getattr(self, 'conserve_refills', False)
                 if share:
                     hn = np.flatnonzero(hole); us = np.unique(src[hn])
                     v0 = float((pl.thick[us].astype(np.float64)*a[us]*pl.cont[us]).sum())

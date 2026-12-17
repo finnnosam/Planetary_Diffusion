@@ -1,0 +1,7 @@
+# After the incoming ocean correction
+
+[Pass 240](journal/302_2026-12-16_pass-240.md) · [Comparison](../../outputs/earth-incoming-240/index.html) · [Earlier checks](follow-up-239.md)
+
+1. Locate the first persistent divergence in ocean inventory and trench direction between the 250 Ma trajectories. Compare the 100 and 42 Ma states under matched forcing. The fresh run has 6,903 Andean removals at 32–8 Ma versus 8,767 after applying exactly the same rule to the older 42 Ma checkpoint. Split true supply changes from removed copies, co-moving losses, unrepresented area, alias and polarity changes. Preserve the no-copy test. The full run checkpoints are under `outputs/earth-incoming-240/incoming-250`. Use the initializer in [verify240.py](../../outputs/planet-calibration/precheck-p240-incoming/verify240.py).
+2. Prioritize the full-history increase in global opposite-direction thermal mass and East Asia. Separate visible and covered contacts. Review high-mass disagreements against the nearest reference and independent geometry before changing direction. Recheck the 228 Ma young incoming floor and the oblique sliding control from pass 238. The separate reference direction arm is still diagnostic.
+3. Revisit the lower mantle relief RMS, reduced high terrain and the Amazon ground drop. Keep sea level separate. Include paired histories and the same present sites, then verify material continuity for event attribution.

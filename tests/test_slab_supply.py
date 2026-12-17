@@ -244,3 +244,86 @@ def test_footprint_scales_thermal_mass_once_at_confirmation(factor):
     assert sim.slab_supply['supplied_kg'] == pytest.approx(
         area*thermal_mass_excess(101., PARAMS['rho_mantle'], PARAMS['rho_water']))
     assert sim.mantle.flow.record.size == int(factor > 0.)
+
+
+def _incoming():
+    from planet_tectonics.params import COLLISION
+
+    sim, plate, n = _case()
+    sim.crossing_rule = 'incoming'
+    sim.material_owner = np.full(sim.g.size, 9)
+    sim.owner[0] = 7
+    sim.btype = np.zeros(sim.g.size, int)
+    sim.btype[0] = COLLISION
+    sim.world['cont'][0] = True
+    sim.trench[n] = False
+    sim.b_normal[0] = sim.b_normal[n]
+    sim.conv_rate[0] = .08
+    plate.ocean_m2 = .7*sim.g.area
+    return sim, plate, n
+
+
+def _burial(sim, plate, step, *, hidden=True):
+    sim._crossing_aliases = {plate.id: 7, 9: 2}
+    _step(sim, plate, hidden, step == 4)
+
+
+@pytest.mark.parametrize('arrival', [1, 2, 3])
+def test_covered_contact_uses_actual_incoming_plate_once(arrival):
+    sim, plate, n = _incoming()
+    record = sim.mantle.flow.record
+    for step in range(1, 5):
+        sim.conv_rate[0] = .08 if step==arrival else 0.
+        _burial(sim, plate, step)
+        assert record.size == int(step==4)
+        assert sim.world['cont'][0] and not sim.trench[0]
+    assert sim.slab_supply['covered'] == 1
+    assert record.born[0] == arrival
+    assert record.total_mass() == pytest.approx(plate.ocean_m2[0]*thermal_mass_excess(
+        100.+arrival, PARAMS['rho_mantle'], PARAMS['rho_water']))
+
+
+@pytest.mark.parametrize('block', ['continent', 'same_motion', 'other', 'other_side', 'opening',
+                                   'transform', 'zero_area', 'stale', 'resurface', 'no_normal'])
+def test_incoming_requires_a_current_closing_ocean_contact(block):
+    sim, plate, _ = _incoming()
+    if block == 'continent':
+        plate.cont[0] = True
+    if block == 'same_motion':
+        sim.material_owner[0] = 7
+        sim.b_other[0] = 7
+    if block == 'other':
+        sim.material_owner[0] = 8
+    if block == 'other_side':
+        sim.owner[0] = 2
+    if block == 'opening':
+        sim.conv_rate[0] *= -1
+    if block == 'transform':
+        # Positive normal component alone is insufficient on a shear boundary.
+        from planet_tectonics.params import TRANSFORM
+        sim.btype[0] = TRANSFORM
+    if block == 'zero_area':
+        plate.ocean_m2[0] = 0.
+    if block == 'stale':
+        plate.under[0] = PARAMS['hidden_steps']
+    if block == 'no_normal':
+        sim.b_normal[0] = 0.
+    for step in range(1, 5):
+        if block=='resurface' and step==2:
+            assert sim._slab_pending is not None
+            sim.conv_rate[0] = 0.
+        _burial(sim, plate, step, hidden=block!='resurface' or step!=2)
+    assert sim.mantle.flow.record.size == 0
+    assert sim.slab_supply['matched'] == 0
+
+
+def test_visible_trench_remains_first_choice_when_covered_contact_also_exists():
+    sim, plate, n = _incoming()
+    sim.trench[n] = True
+    sim.owner[n] = 7
+    for step in range(1, 5):
+        _burial(sim, plate, step)
+    assert sim.slab_supply['first_hidden'] == 1
+    assert sim.slab_supply['covered'] == 0
+    assert sim.mantle.flow.record.size == 1
+    np.testing.assert_array_equal(sim.mantle.flow.record.pos[0], sim.g.xyz[n])
