@@ -34,6 +34,9 @@ class EventsMixin:
             arr = getattr(pl, name)
             na = getattr(new, name)
             na[lab] = arr[lab]
+        if hasattr(pl, 'ocean_m2'):
+            new.ocean_m2 = np.where(lab, pl.ocean_m2, 0.)
+            pl.ocean_m2[lab] = 0.
         pl.mask[lab] = False; pl.cont[lab] = False
         pl.arc_load[lab] = 0.
         pl.slab[lab] = 0                                 # the slab count went with the crust (it lives on own crust only)

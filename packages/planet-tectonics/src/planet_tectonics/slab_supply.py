@@ -57,8 +57,9 @@ def collect(sim, pl, wn, hidden, gone):
     previous = np.full(i.size, -1, dtype=np.int64)
     if fresh.any():
         previous[fresh] = nearest_nodes(sim.g, sim.g.xyz[i[fresh]]@sim._slab_rotation[pl.id].T)
+    area = pl.ocean_m2 if sim.p['claim_rule'] == 'footprint' else sim.g.area
     sim._slab_losses.append((np.full(i.size, pl.id, dtype=np.int64), i, pl.born[i].astype(float),
-                             wn[i], previous, gone[i], fresh))
+                             wn[i], previous, gone[i], fresh, area[i]))
 
 
 def _front(sim):
@@ -96,7 +97,7 @@ def finish(sim):
                            last_free=0, first_hidden=0, at_removal=0, removed_m2=0., matched_m2=0.)
     if not losses:
         return
-    down, site, born, node, previous, gone, fresh = (np.concatenate(x) for x in zip(*losses, strict=True))
+    down, site, born, node, previous, gone, fresh, area = (np.concatenate(x) for x in zip(*losses, strict=True))
     # Burial is decided on the physical rasters. A motion domain can
     # still belong to the descending plate at the overlap point.
     over = (sim.material_owner if material else sim.owner)[node]
@@ -142,7 +143,6 @@ def finish(sim):
     if not gone.any():
         return
     accepted = gone & (cell >= 0)
-    area = g.area[site]
 
     def mass(mask, age):
         return area[mask]*thermal_mass_excess(age, p['rho_mantle'], p['rho_water'])

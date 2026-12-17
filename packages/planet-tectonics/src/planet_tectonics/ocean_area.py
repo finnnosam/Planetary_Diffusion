@@ -1,0 +1,97 @@
+"""Ocean surface represented by plate raster sites at the start of a step."""
+import numpy as np
+
+from planet_grid.fields import nearest_nodes
+from planet_grid.jit import njit
+
+
+def exclude_corotation(pl, hidden, slots, omega):
+    """A conflict between co-moving grids sweeps no new ocean.
+
+    Test the material winner, before increasing the burial counter.
+    A previously buried site's debit is already frozen. Do not change
+    the masks or invalidate a real crossing as a plate slows down.
+    """
+    i = np.flatnonzero(hidden & ~pl.cont & (pl.under == 0))
+    if i.size:
+        same = (omega[slots[i]] == pl.axis*pl.speed).all(1)
+        pl.ocean_m2[i[same]] = 0.
+
+
+@njit(cache=True)
+def partition(nbr, area, samples, ocean, xyz, centers):
+    """Partition each ocean cell once in physical space, independent of grid IDs.
+
+    Bucket sites by their projected centers. Use only the local one-ring
+    stencil, as for virtual ocean reads. Leave unsupported ocean explicit
+    rather than assigning it to a distant plate across a real gap.
+    """
+    head = np.full(area.size, -1, np.int64)
+    link = np.empty(centers.size, np.int64)
+    for i in range(centers.size):
+        cell = centers[i]
+        link[i] = head[cell]
+        head[cell] = i
+    represented = np.zeros(centers.size)
+    missing = 0.
+    for w in ocean:
+        # One world sample has one owner, even when several raster
+        # centers land in this cell or one site wins in multiple cells.
+        for q in range(samples.shape[1]):
+            point = samples[w, q]
+            best = np.inf
+            take = -1
+            for j in range(-1, nbr.shape[1]):
+                cell = w if j == -1 else nbr[w, j]
+                if cell < 0:
+                    continue
+                i = head[cell]
+                while i >= 0:
+                    d = ((point[0]-xyz[i, 0])**2 + (point[1]-xyz[i, 1])**2 + (point[2]-xyz[i, 2])**2)
+                    if d < best:
+                        best = d
+                        take = i
+                    i = link[i]
+            if take >= 0:
+                represented[take] += area[w]/samples.shape[1]
+            else:
+                missing += area[w]/samples.shape[1]
+    return represented, missing
+
+
+def measure(sim):
+    """Recompute exposed footprints after transfers, before the next rotation.
+
+    A hidden site's last exposed area stays frozen on the material raster
+    until consumption or re-exposure. A restart predating the area field
+    has only nominal areas for its already hidden columns.
+    """
+    g = sim.g
+    ocean = np.flatnonzero(~sim.world['cont'])
+    parts, points = [], []
+    inherited = hidden = 0.
+    for pl in sim.plates:
+        live = np.flatnonzero(pl.mask & ~pl.cont)
+        buried = pl.under[live] > 0
+        if not hasattr(pl, 'ocean_m2'):
+            pl.ocean_m2 = np.zeros(g.size)
+            old = live[buried]
+            pl.ocean_m2[old] = g.area[old]
+            inherited += g.area[old].sum()
+        hidden += pl.ocean_m2[live[buried]].sum()
+        exposed = live[~buried]
+        parts.append((pl, exposed))
+        points.append(g.xyz[exposed] @ pl.Q.T)
+    xyz = np.concatenate(points)
+    centers = nearest_nodes(g, xyz)
+    a, residual = partition(g.nbr, g.area, sim._sub_points(), ocean, xyz, centers)
+    offset = 0
+    for pl, exposed in parts:
+        pl.ocean_m2[exposed] = a[offset:offset+exposed.size]
+        offset += exposed.size
+    nominal = np.concatenate([g.area[i] for _, i in parts])
+    sim.ocean_coverage = dict(world_m2=float(g.area[ocean].sum()), exposed_m2=float(a.sum()),
+                              missing_m2=float(residual), inherited_m2=float(inherited),
+                              hidden_m2=float(hidden), nominal_m2=float(nominal.sum()),
+                              exposed_sites=int(a.size), unread=int((a == 0).sum()),
+                              larger_than_two=int((a > 2*nominal).sum()))

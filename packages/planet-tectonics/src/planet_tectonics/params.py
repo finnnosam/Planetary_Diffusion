@@ -780,6 +780,8 @@ PARAMS = {
     # a live neighbour without acquiring a material address of its own.
     # 'advected' additionally checks for previous ocean coverage under
     # a one-step back rotation before declaring an edge gap.
+    # 'footprint' uses advected claims and charges consumed ocean and
+    # physical slab mass by last exposed world area (pass 238).
     'claim_rule': 'nearest',
     # How the composition reads the lithosphere's thermal age under remap_rule 'tent' / 'overlap' (pass 114, journal
     # 159). 'remap' (as built, pass 108): the weighted mean over the nine sample points, in age space; every world

@@ -136,10 +136,11 @@ def test_physical_flow_uses_raw_stress_and_velocity_at_every_amplitude():
 
 
 @pytest.mark.skipif(not (DATA/'mantle/visc.sh08').exists(), reason='viscosity profile missing')
-def test_generated_physical_restart_keeps_pending_entries_and_mass(tmp_path):
+@pytest.mark.parametrize('claim', ['nearest', 'footprint'])
+def test_generated_physical_restart_keeps_pending_entries_and_mass(tmp_path, claim):
     from scripts import plate_checkpoint
     g = CubeSphere(32)
-    params = dict(threads=1, flow_power='physical')
+    params = dict(threads=1, flow_power='physical', claim_rule=claim)
     a = PlateSim(g, seed=3, params=params)
     a.run(3)
     assert a._slab_pending is not None
@@ -227,3 +228,19 @@ def test_intermediate_crossing_requires_same_continuously_buried_column(change):
         if step == 2:
             assert sim._slab_pending is not None
     assert sim.slab_supply['matched'] == sim.mantle.flow.record.size == 0
+
+
+@pytest.mark.parametrize('factor', [0., .5, 2.])
+def test_footprint_scales_thermal_mass_once_at_confirmation(factor):
+    sim, plate, _ = _case()
+    sim.p = dict(PARAMS, claim_rule='footprint')
+    plate.ocean_m2 = sim.g.area*factor
+    _step(sim, plate, True, False)
+    assert sim.slab_supply['supplied_kg'] == 0.
+    _step(sim, plate, True, True)
+    area = sim.g.area[0]*factor
+    assert sim.slab_supply['matched_m2'] == area
+    assert sim.slab_supply['removed_m2'] == area
+    assert sim.slab_supply['supplied_kg'] == pytest.approx(
+        area*thermal_mass_excess(101., PARAMS['rho_mantle'], PARAMS['rho_water']))
+    assert sim.mantle.flow.record.size == int(factor > 0.)

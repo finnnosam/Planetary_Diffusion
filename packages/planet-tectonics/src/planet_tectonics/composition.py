@@ -4,7 +4,7 @@ import numpy as np
 
 from planet_grid import fields
 
-from planet_tectonics import slab_supply
+from planet_tectonics import ocean_area, slab_supply
 from planet_tectonics.crust_kernels import collision_kernel
 from planet_tectonics.graphops import fill_label_gaps, nearest_label, plate_holes, spread_columns
 from planet_tectonics.lithosphere import compressed_therm, thickened_therm
@@ -147,10 +147,10 @@ class CompositionMixin:
         rule = self.p['claim_rule']
         if rule == 'coverage':
             return self._coverage_claims(idx, claimed)
-        if rule in ('virtual', 'advected'):
+        if rule in ('virtual', 'advected', 'footprint'):
             _read_ocean_holes(g, self.plates, idx, claimed)
         elif rule != 'nearest':
-            raise ValueError(f"claim_rule {rule!r}: 'nearest', 'virtual', 'advected' or 'coverage'")
+            raise ValueError(f"claim_rule {rule!r}: 'nearest', 'virtual', 'advected', 'footprint' or 'coverage'")
         return idx, claimed
 
 
@@ -272,7 +272,7 @@ class CompositionMixin:
 
     def _world_from(self, idx, claimed, record=True):
         g, p = self.g, self.p
-        if record and p['claim_rule'] == 'advected':
+        if record and p['claim_rule'] in ('advected', 'footprint'):
             departure, _, aliases = getattr(self, '_departure_domains', (self.owner, None, {}))
             _read_ocean_holes(g, self.plates, idx, claimed,
                               motion=(departure, aliases, ~self.world['cont'], p['dt_myr']))
@@ -703,10 +703,15 @@ class CompositionMixin:
         dVc = np.zeros(g.size)                          # collision volume arriving at world nodes (m^3)
         collided = np.zeros(g.size, bool)
         subducted = np.zeros(g.size, bool)
+        if p['claim_rule'] == 'footprint':
+            omega = np.array([pl.axis*pl.speed for pl in self.plates])
         for k, pl in enumerate(self.plates):            # pass 1: hidden / consumed crust
             wn = self._forward_nodes(pl)
-            own = self.owner_slot[wn] == k
+            slots = self.owner_slot[wn]
+            own = slots == k
             hidden = pl.mask & ~own
+            if p['claim_rule'] == 'footprint':
+                ocean_area.exclude_corotation(pl, hidden, slots, omega)
             if p['claim_rule'] == 'coverage':            # pass 141: hidden only if no world node it owns read it
                 hidden &= ~self._read_by_own(k, idx)
                 # pass 142 (journal 199): and continent only under continent. A cell partly under two plates goes to
@@ -742,7 +747,8 @@ class CompositionMixin:
                 if getattr(self, 'consumed_pending', None) is None:
                     self.consumed_pending = np.zeros(g.size)
                 oc_all = gone & ~pl.cont
-                np.add.at(self.consumed_pending, wn[oc_all], a[oc_all])
+                debit = pl.ocean_m2 if p['claim_rule'] == 'footprint' else a
+                np.add.at(self.consumed_pending, wn[oc_all], debit[oc_all])
             if p['arc_accretion']:                        # B-d: buoyant arc crust docks on the overriding plate
                 oc = gone & ~pl.cont & (pl.thick > p['ocean_thick_m'])
                 ex = pl.thick[oc].astype(np.float64)-p['ocean_thick_m']
@@ -956,7 +962,7 @@ class CompositionMixin:
             pl.cont[~pl.mask] = False
             pl.slab[~pl.mask] = 0
             hole, src = plate_holes(pl.mask, g.nbr)
-            if p['claim_rule'] in ('virtual', 'advected') and hole.any():
+            if p['claim_rule'] in ('virtual', 'advected', 'footprint') and hole.any():
                 # Only continental holes need stored columns. Ocean reads
                 # are resolved on demand in _claims, after the next rotation.
                 hn = np.flatnonzero(hole)
