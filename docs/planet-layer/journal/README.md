@@ -303,3 +303,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [292_2026-12-15_pass-230.md](292_2026-12-15_pass-230.md) | Pass 230 (15 Dec). Tested partial mantle flow across 660 km on the full prescribed history and independent Earth loads. |
 | [293_2026-12-16_pass-231.md](293_2026-12-16_pass-231.md) | Pass 231 (16 Dec). Adopted partial flow for Earth Motion and corrected two sources of transient peaks in prescribed transfers. |
 | [294_2026-12-16_pass-232.md](294_2026-12-16_pass-232.md) | Pass 232 (16 Dec). Fixed-load gravity budget, observed transition depths and the 660 km speed change. |
+| [295_2026-12-16_pass-233.md](295_2026-12-16_pass-233.md) | Pass 233 (16 Dec). Coupled 85 Ma sinking and horizontal flow replays, geoid attribution and East Asian source timing. |
