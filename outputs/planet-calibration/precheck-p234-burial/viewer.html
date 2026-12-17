@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>East Asian subduction · Pass 234</title>
+<style>
+body{max-width:1310px;margin:2em auto;padding:0 3%;font:16px/1.5 system-ui;background:#f8f7f3;color:#19323b}
+h1{font:38px Georgia;margin:5px 0}p{margin:6px 0 15px}small,footer{color:#4d626c;font-size:14px}
+nav,section{display:flex;gap:16px;flex-wrap:wrap;align-items:center}nav{background:#e2eceb;border-radius:6px;padding:12px}
+article{flex:1;min-width:225px;text-align:center}canvas{width:100%;display:block}
+h2{font-size:19px;margin:16px 0 0}input[type=range]{flex:1;accent-color:#08776c}output{min-width:100px;font-weight:bold}
+footer{margin:22px 0}strong{color:#007060}em{font-weight:bold;color:#b04420;font-style:normal}
+</style>
+<small>PRESCRIBED EARTH &nbsp; / &nbsp; EAST ASIA &nbsp; / &nbsp; PASS 234</small>
+<h1>Which plate went under?</h1>
+<p>Each line runs from the trench to a dot at 660 km depth. <strong>Teal follows Izanagi ocean floor.</strong> <em>Orange follows ocean floor carried by Eurasia.</em> The dashed box selects where each slab crosses 660 km.</p>
+<nav>80 Ma<input aria-label="Crossing interval" type="range" min="0" max="4" value="2">75 Ma
+<output></output><label><input type="checkbox" checked> All five million years</label></nav>
+<section></section>
+<footer>Coordinates use the reconstruction’s mantle frame. Locations are in degrees east and north. Scroll on the maps to step through crossing ages. The thermal mass is the original excess carried by each parcel. The reconstruction uses trench segments and the simulations use consumed cells, so compare masses and positions rather than dot counts. All four use the same 58° dip. From 100 Ma, the third run makes Eurasia override Izanagi where both grids are oceanic. The fourth keeps the original rule and withholds ocean transfers from Izanagi to Eurasia.</footer>
+<script>
+const data=@@DATA@@,q=s=>document.querySelector(s),age=q('input'),all=q('[type=checkbox]');
+q('section').innerHTML=['Reconstructed trenches','Adopted simulation','Corrected direction','Transfer withheld'].map(n=>'<article><h2>'+n+'</h2><small></small><canvas width="800" height="996"></canvas><b></b></article>').join('');
+function plot(canvas,rows){
+const c=canvas.getContext('2d'),X=x=>75+(x-109)*13.3,Y=y=>48+(68-y)*20;
+c.clearRect(0,0,800,996);c.lineWidth=2;c.font='23px system-ui';c.fillStyle='#52666e';
+for(let i=110;i<=160;i+=10){c.strokeStyle='#dae2df';c.beginPath();c.moveTo(X(i),Y(68));c.lineTo(X(i),Y(23));c.stroke();c.fillText(i+'°',X(i)-23,34)}
+for(let i=25;i<=65;i+=5){c.beginPath();c.moveTo(X(109),Y(i));c.lineTo(X(161),Y(i));c.stroke();c.fillText(i+'°',9,Y(i)+8)}
+c.setLineDash([8,6]);c.strokeStyle='#82929a';c.strokeRect(X(120),Y(60),X(150)-X(120),Y(30)-Y(60));c.setLineDash([]);
+for(const [x,y,u,v,t,b,id] of rows){
+ const color=id===926?'#007060':id===301?'#bf4316':'#655a9c';
+ c.strokeStyle=color+'45';c.lineWidth=2;c.beginPath();c.moveTo(X(x),Y(y));c.lineTo(X(u),Y(v));c.stroke();
+ c.fillStyle=color+'b0';c.beginPath();c.arc(X(u),Y(v),4,0,2*Math.PI);c.fill()
+}}
+function draw(){
+const t=79-age.value;q('output').value=all.checked?'80–75 Ma':(t+1)+'–'+t+' Ma';
+document.querySelectorAll('article').forEach((a,i)=>{
+const rows=data[i].filter(r=>all.checked||Math.floor(r[4])===t);
+const sum=f=>rows.reduce((s,r)=>s+r[8]*f(r),0),m=sum(()=>1);
+plot(a.querySelector('canvas'),rows);
+a.querySelector('small').textContent=m.toFixed(2)+' × 10¹⁸ kg of thermal excess';
+a.querySelector('b').textContent=m?(100*sum(r=>r[6]===926)/m).toFixed(1)+'% from Izanagi':'No crossings'
+})}
+age.oninput=()=>{all.checked=false;draw()};all.onchange=draw;
+q('section').addEventListener('wheel',e=>{e.preventDefault();age.value=+age.value+Math.sign(e.deltaY);age.oninput()},{passive:false});draw()
+</script></html>
