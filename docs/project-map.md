@@ -594,6 +594,11 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 250](planet-layer/journal/312_2026-12-17_pass-250.md) checks slab paths against
+  Slab2 and reconstructed trenches. The [scripts](../outputs/planet-calibration/precheck-p250-paths/)
+  separate travel before and after 660 km and exchange the Laramide input
+  between two mantle histories to identify what controls its final depth.
+
 - [Pass 249](planet-layer/journal/311_2026-12-17_pass-249.md) traces slab motion by
   burial date and depth. The [E3 importer](../outputs/planet-calibration/precheck-p49-e3/trenches.py)
   recovers unique plate pairs obscured by slab outlines. The [replays](../outputs/planet-calibration/precheck-p249-drivers/)
