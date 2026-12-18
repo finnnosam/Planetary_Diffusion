@@ -594,6 +594,12 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 244](planet-layer/journal/306_2026-12-17_pass-244.md) compares
+  complete local, junction and variable-sinking histories against the same
+  prescribed Earth control. The [diagnostic scripts](../outputs/planet-calibration/precheck-p244-gravity/)
+  trace the geoid difference back to dated subduction and test deep flow,
+  surface velocities and seismic density estimates. The variable-sinking
+  checkpoints require the experimental transport step. No launcher changes.
 - [Pass 243](planet-layer/journal/305_2026-12-16_pass-243.md) adds experimental
   `--param claim_rule=local` in `scripts.simulate_plates` and
   `--arm claim_rule=local` in Earth Start or Earth Motion. It uses the same
