@@ -6,6 +6,8 @@ each arc midpoint record the position (absolute frame = the model's mantle frame
 toward the overriding side, and the convergence rate normal to the trench, (v_sub - v_over) . n_over, from 1 Myr
 stage rotations (t+1 -> t) of the two plates' reconstruction plate ids.
 Writes trenches.npz: t, xyz, length_km, n_over (xyz), conv_mm_yr, sub_pid, over_pid.
+Append --strict to reproduce the original pass 49 plate filter. Resample ages
+whenever regenerating geometry, as the row indices change.
 """
 import sys
 import numpy as np
@@ -15,7 +17,28 @@ STEP_DEG = 0.5
 R_KM = 6371.0
 
 
-def run(rot_file, topo_file, times, out):
+def recover_slab_overlap(segment):
+    """Resolve a skipped segment only if a slab outline obscures a unique plate pair."""
+    sides = [[], []]
+    slab = False
+    for plate, left in zip(segment.get_sharing_resolved_topologies(),
+                           segment.get_sharing_resolved_topology_on_left_flags(), strict=True):
+        if plate.get_feature().get_feature_type() == pygplates.FeatureType.gpml_topological_slab_boundary:
+            slab = True
+        else:
+            sides[int(left)].append(plate)
+    if not slab or any(len(side) != 1 for side in sides):
+        return None
+    result = segment.get_overriding_and_subducting_plates(True, False)
+    if result is None or result[2] not in ('Left', 'Right'):
+        return None
+    over = int(result[2] == 'Left')
+    return sides[over][0], sides[1-over][0], result[2]
+
+
+def run(rot_file, topo_file, times, out, *, supplement_only=False, strict=False):
+    if strict and supplement_only:
+        raise ValueError("Strict mode has no supplemental segments")
     rm = pygplates.RotationModel(rot_file)
     feats = pygplates.FeatureCollection(topo_file)
     cols = {k: [] for k in ('t', 'xyz', 'length_km', 'n_over', 'conv_mm_yr', 'sub_pid', 'over_pid')}
@@ -32,6 +55,10 @@ def run(rot_file, topo_file, times, out):
                 L = geom.get_arc_length()*R_KM
                 L_all += L
                 res = ss.get_overriding_and_subducting_plates(True)
+                if res is None and not strict:
+                    res = recover_slab_overlap(ss)
+                elif supplement_only:
+                    continue
                 if res is None:
                     nskip += 1
                     continue
@@ -62,14 +89,16 @@ def run(rot_file, topo_file, times, out):
                 cols['n_over'].append(n_over); cols['conv_mm_yr'].append(conv)
                 cols['sub_pid'].append(np.full(n, ps)); cols['over_pid'].append(np.full(n, po))
                 L_used += arc_km.sum()
-        c = np.concatenate(cols['conv_mm_yr'][-0:]) if False else None
         stats.append((t, L_all, L_used, nskip))
         print(f't={t:5.0f} Ma: subduction length {L_all/1e3:.1f}k km, with plates {L_used/1e3:.1f}k km, sub-segments '
               f'without plates {nskip}', flush=True)
-    np.savez_compressed(out, **{k: np.concatenate(v) for k, v in cols.items()}, stats=np.array(stats))
+    arrays = {k: np.concatenate(v) if v else np.empty((0, 3) if k in ('xyz','n_over') else 0)
+              for k, v in cols.items()}
+    np.savez_compressed(out, **arrays, stats=np.array(stats))
 
 
 if __name__ == '__main__':
-    rot, topo, out = sys.argv[1:4]
-    t0, t1 = (int(x) for x in sys.argv[4:6]) if len(sys.argv) > 5 else (0, 250)
-    run(rot, topo, range(t0, t1+1), out)
+    args = [s for s in sys.argv[1:] if s != '--strict']
+    rot, topo, out = args[:3]
+    t0, t1 = map(int, args[3:]) if len(args) > 3 else (0, 250)
+    run(rot, topo, range(t0, t1+1), out, strict='--strict' in sys.argv)

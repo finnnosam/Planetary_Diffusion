@@ -594,6 +594,11 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 249](planet-layer/journal/311_2026-12-17_pass-249.md) traces slab motion by
+  burial date and depth. The [E3 importer](../outputs/planet-calibration/precheck-p49-e3/trenches.py)
+  recovers unique plate pairs obscured by slab outlines. The [replays](../outputs/planet-calibration/precheck-p249-drivers/)
+  keep the archived and repaired histories separate and test mantle resistance.
+
 - [Pass 248](planet-layer/journal/310_2026-12-17_pass-248.md) replays
   Müller 2022 trench inputs before 250 Ma in the closed diffusive mantle.
   The [tracing scripts](../outputs/planet-calibration/precheck-p248-inheritance/)
