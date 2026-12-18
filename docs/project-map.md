@@ -594,6 +594,11 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 254](planet-layer/journal/316_2026-12-17_pass-254.md) separates the effects
+  of early descent and later flow on old Izanagi in two Earth histories.
+  The [scripts](../outputs/planet-calibration/precheck-p254-switch/) also compare
+  the 79 Ma upper plate with the reconstructed deforming network.
+
 - [Pass 253](planet-layer/journal/315_2026-12-17_pass-253.md) tests pressure
   at 660 km and traces the deep degree-four pattern to individual trenches.
   The [scripts](../outputs/planet-calibration/precheck-p253-pressure/) check
