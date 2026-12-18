@@ -594,6 +594,11 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 245](planet-layer/journal/307_2026-12-17_pass-245.md) tests joint
+  radial and lateral mantle flow and the compensating volume displaced
+  by each buried slab. The [experimental scripts](../outputs/planet-calibration/precheck-p245-mantle/)
+  include fixed histories, matched trench cohorts, numerical checks and a
+  coupled 42 Ma local-contact replay. No production switch or new checkpoint.
 - [Pass 244](planet-layer/journal/306_2026-12-17_pass-244.md) compares
   complete local, junction and variable-sinking histories against the same
   prescribed Earth control. The [diagnostic scripts](../outputs/planet-calibration/precheck-p244-gravity/)
