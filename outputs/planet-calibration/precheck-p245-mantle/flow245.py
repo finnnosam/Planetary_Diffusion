@@ -42,7 +42,14 @@ def potential(faces,limit):
             vc,rc = np.linalg.solve(top[np.ix_([0,3],[1,2])],-prop(R,ri)[[0,3],2]*jump)
             u = bottom@[vc,rc]
             for i in np.flatnonzero(faces>ri):
-                u[i] += prop(faces[i],ri)[0,2]*jump
+                term = prop(faces[i],ri)[0,2]
+                if faces[i]==B:
+                    # Match FlowKernels' order of operations at the check
+                    # radius. For deep loads the terms nearly cancel at
+                    # high degree, so a fused dot changes the residual.
+                    u[i] = bottom[i,0]*vc+bottom[i,1]*rc+term*ri*mf.G/mf.ETA0
+                else:
+                    u[i] += term*jump
             f[:,l,j] = u*faces**2*SEC/(l*(l+1))
         # Check the sign and permeability against the production sheet.
         if B in faces:

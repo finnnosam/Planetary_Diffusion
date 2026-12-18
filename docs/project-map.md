@@ -594,6 +594,11 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 255](planet-layer/journal/317_2026-12-17_pass-255.md) tests Izanagi
+  descent at finer resolution and traces the northern Pacific anomaly by age.
+  The [scripts](../outputs/planet-calibration/precheck-p255-resolution/) check
+  the flow kernels, reconstructed stages, topology and floor ages.
+
 - [Pass 254](planet-layer/journal/316_2026-12-17_pass-254.md) separates the effects
   of early descent and later flow on old Izanagi in two Earth histories.
   The [scripts](../outputs/planet-calibration/precheck-p254-switch/) also compare
