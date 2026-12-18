@@ -594,6 +594,11 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 247](planet-layer/journal/309_2026-12-17_pass-247.md) compares
+  radial viscosity profiles, slab paths and core heating on prescribed
+  Earth. The [thermal experiments](../outputs/planet-calibration/precheck-p247-basal/)
+  close the bottom of the transport grid and separate errors in deep
+  density magnitude and geographic pattern against two seismic models.
 - [Pass 246](planet-layer/journal/308_2026-12-17_pass-246.md) tests
   temperature-dependent slab viscosity and its horizontal mean with the
   same trench histories. The [experimental scripts](../outputs/planet-calibration/precheck-p246-viscosity/)
