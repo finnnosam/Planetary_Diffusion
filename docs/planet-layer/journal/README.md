@@ -322,3 +322,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [311_2026-12-17_pass-249.md](311_2026-12-17_pass-249.md) | Pass 249 (17 Dec). Trace Farallon forcing by age and depth, recover the Laramide trench in E3 and test mantle resistance against Earth. |
 | [312_2026-12-17_pass-250.md](312_2026-12-17_pass-250.md) | Pass 250 (17 Dec). Check dip and moving trenches against Slab2 and Müller, then exchange Laramide supply between mantle histories. |
 | [313_2026-12-17_pass-251.md](313_2026-12-17_pass-251.md) | Pass 251 (17 Dec). Separate older Farallon forcing and test earlier seafloor ages against slab depths and the geoid. |
+| [314_2026-12-17_pass-252.md](314_2026-12-17_pass-252.md) | Pass 252 (17 Dec). Trace first passage beneath North America and test delayed resistance and thermal phase shifts at 660 km. |

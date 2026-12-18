@@ -594,6 +594,11 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 252](planet-layer/journal/314_2026-12-17_pass-252.md) follows first passage
+  and lateral escape beneath North America. The [scripts](../outputs/planet-calibration/precheck-p252-transit/)
+  compare delayed and thermal resistance at 660 km, audit transport and check
+  overlapping polar samples against the reconstructed trenches.
+
 - [Pass 251](planet-layer/journal/313_2026-12-17_pass-251.md) crosses the surrounding
   slab histories, traces vertical transport and checks earlier seafloor maps.
   The [scripts](../outputs/planet-calibration/precheck-p251-sinking/) keep estimated ages
