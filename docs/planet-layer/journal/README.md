@@ -316,3 +316,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [305_2026-12-16_pass-243.md](305_2026-12-16_pass-243.md) | Pass 243 (16–17 Dec). Share contact history, transport and material accounting across generated and Earth runs. Trace free plate fragmentation and a baseline merger peak. |
 | [306_2026-12-17_pass-244.md](306_2026-12-17_pass-244.md) | Pass 244 (17 Dec). Separate delivered mass, deep transport and the 660 km response in the prescribed geoid. Trace the full local and junction replays to dated Pacific burials. |
 | [307_2026-12-17_pass-245.md](307_2026-12-17_pass-245.md) | Pass 245 (17 Dec). Balance the mantle volume displaced by descending slabs, trace matched cohorts and test the flow on prescribed Earth. |
+| [308_2026-12-17_pass-246.md](308_2026-12-17_pass-246.md) | Pass 246 (17 Dec). Test colder, stiffer slabs, separate basal stress from density transport and check the coupled 42 Ma Earth history. |

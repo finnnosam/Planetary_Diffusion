@@ -594,6 +594,11 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 246](planet-layer/journal/308_2026-12-17_pass-246.md) tests
+  temperature-dependent slab viscosity and its horizontal mean with the
+  same trench histories. The [experimental scripts](../outputs/planet-calibration/precheck-p246-viscosity/)
+  separate stress from transport, attribute gravity changes by depth
+  and apply the calculated mantle response from 42 Ma on prescribed Earth.
 - [Pass 245](planet-layer/journal/307_2026-12-17_pass-245.md) tests joint
   radial and lateral mantle flow and the compensating volume displaced
   by each buried slab. The [experimental scripts](../outputs/planet-calibration/precheck-p245-mantle/)
