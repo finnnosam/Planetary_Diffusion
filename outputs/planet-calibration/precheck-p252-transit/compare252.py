@@ -5,13 +5,13 @@ from compare251 import (columns, regions, load, references, compare, band, kerne
                         places, compare_depth, MODELS, observed)
 
 
-def main():
+def main(root=OUT):
     results,seismic,profiles,summary = [],[],[],[]
     refs = {(lo,hi):list(references(lo,hi)) for lo,hi in ((1000,1700),(1700,2500))}
     for model in MODELS:
         z,f,s = observed(model)
         profiles.extend(columns(model,z,f+s,np.r_[300.,(z[1:]+z[:-1])/2,2891.]))
-    for path in sorted(OUT.glob('*/final.npz')):
+    for path in sorted(root.glob('*/final.npz')):
         dest = path.parent
         code,mode,degree,parts = dest.name.split('-')
         info = dict(name=dest.name,parts=parts,code=code,mode=mode,degree=degree)
@@ -39,7 +39,7 @@ def main():
                             **{k:max(float(row[k]) for row in log) for k in ('thermal','tracer','volume')},
                             paid=log[-1]['paid'],area=log[-1]['area']))
     for key,table in [('results',results),('seismic',seismic),('profiles',profiles),('summary',summary)]:
-        save(OUT/(key+'.csv'),table)
+        save(root/(key+'.csv'),table)
 
 
 if __name__=='__main__':

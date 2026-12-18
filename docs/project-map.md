@@ -594,6 +594,11 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 253](planet-layer/journal/315_2026-12-17_pass-253.md) tests pressure
+  at 660 km and traces the deep degree-four pattern to individual trenches.
+  The [scripts](../outputs/planet-calibration/precheck-p253-pressure/) check
+  the old Izanagi trajectory and identify the sources driving its return flow.
+
 - [Pass 252](planet-layer/journal/314_2026-12-17_pass-252.md) follows first passage
   and lateral escape beneath North America. The [scripts](../outputs/planet-calibration/precheck-p252-transit/)
   compare delayed and thermal resistance at 660 km, audit transport and check

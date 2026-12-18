@@ -323,3 +323,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [312_2026-12-17_pass-250.md](312_2026-12-17_pass-250.md) | Pass 250 (17 Dec). Check dip and moving trenches against Slab2 and Müller, then exchange Laramide supply between mantle histories. |
 | [313_2026-12-17_pass-251.md](313_2026-12-17_pass-251.md) | Pass 251 (17 Dec). Separate older Farallon forcing and test earlier seafloor ages against slab depths and the geoid. |
 | [314_2026-12-17_pass-252.md](314_2026-12-17_pass-252.md) | Pass 252 (17 Dec). Trace first passage beneath North America and test delayed resistance and thermal phase shifts at 660 km. |
+| [315_2026-12-17_pass-253.md](315_2026-12-17_pass-253.md) | Pass 253 (17 Dec). Check pressure at 660 km and trace the rise and southward drift of older Izanagi to later slab circulation. |

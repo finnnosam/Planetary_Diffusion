@@ -9,10 +9,14 @@ from path250 import load, geometry
 from run249 import injection, check
 
 
-def run(code,mode,degree=8,parts=1,detail=False):
-    dest = OUT/f'{code}-{mode}-{degree}-{parts}'
+def run(code,mode,degree=8,parts=1,detail=False,*,experiment=None):
+    root = OUT if experiment is None else experiment.root
+    dest = root/f'{code}-{mode}-{degree}-{parts}'
     dest.mkdir(exist_ok=True)
     g = Thermal(48,1,degree)
+    if experiment is not None:
+        assert parts==1
+        experiment.prepare(g,mode)
     phase = Phase(g,mode) if mode in ('phase','linear','broad','spread') else None
     boundary = None if phase else Boundary(g,mode)
     dt = 1./parts
@@ -38,12 +42,16 @@ def run(code,mode,degree=8,parts=1,detail=False):
     a = np.zeros_like(c)
     lost = paid = export = admitted = area = 0.
     log,steps = [],[]
-    if detail:
+    if detail and experiment is not None:
+        ledger = experiment.ledger(g,e)
+    elif detail:
         from audit252 import Ledger
         ledger = Ledger(g,supply)
     for t in range(249,-1,-1):
         incoming = g.incoming(e,t+1,l)
-        if phase:
+        if experiment is not None:
+            experiment.record(t,c)
+        elif phase:
             phase.pending(e,t+1)
         vol,heat = injection(g,e,t,1.)
         extra_q = ex.flux(vol)
@@ -58,7 +66,10 @@ def run(code,mode,degree=8,parts=1,detail=False):
             ledger.start(t,c,src)
         for part in range(parts):
             x = g.thermal(c,l)+incoming
-            s = phase.load(c,l,t+1-part*dt) if phase else boundary.advance(x,dt)
+            if experiment is not None:
+                s = experiment.evaluate(e,c,x,t+1,l)
+            else:
+                s = phase.load(c,l,t+1-part*dt) if phase else boundary.advance(x,dt)
             q = g.flux(x[:,boundary.low] if mode=='transient' else x,s)
             for v,w in zip(q,extra_q):
                 v += w
@@ -98,7 +109,9 @@ def run(code,mode,degree=8,parts=1,detail=False):
         np.testing.assert_allclose(value,d[key][e.enter>=0].sum(),rtol=1.e-11)
     np.testing.assert_allclose(admitted,supply,rtol=1.e-12)
     x = g.thermal(c,31)+g.incoming(e,0,31)
-    if phase:
+    if experiment is not None:
+        y = experiment.finish(dest,e,c,x,ex)
+    elif phase:
         phase.pending(e,0)
         y = finish(g,x,phase.load(c,31,0))
         if not detail:
