@@ -594,6 +594,12 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 248](planet-layer/journal/310_2026-12-17_pass-248.md) replays
+  Müller 2022 trench inputs before 250 Ma in the closed diffusive mantle.
+  The [tracing scripts](../outputs/planet-calibration/precheck-p248-inheritance/)
+  follow the recorded transfers backwards to dated plate pairs, separate
+  their drivers of eastward movement and compare the deep North American
+  anomaly with Smean2 and S40RTS.
 - [Pass 247](planet-layer/journal/309_2026-12-17_pass-247.md) compares
   radial viscosity profiles, slab paths and core heating on prescribed
   Earth. The [thermal experiments](../outputs/planet-calibration/precheck-p247-basal/)
