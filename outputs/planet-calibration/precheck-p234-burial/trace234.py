@@ -23,6 +23,8 @@ def watch(record,xyz,dirn,mass,speed_m_yr,t):
     i = v['accepted']
     keep = mass>0
     data = {k:v[k][i][keep] for k in ('down','site','born','node','over','cell','speed','entry','source','area')}
+    for k in ('front_down','front_over','front_time'):
+        data[k] = v[k][i][keep]
     data.update(pos=xyz[keep],direction=dirn[keep],mass=mass[keep])
     np.testing.assert_array_equal(data['speed'],speed_m_yr[keep])
     np.testing.assert_array_equal(data['entry'],t[keep])

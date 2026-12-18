@@ -51,6 +51,36 @@ def _step(sim, plate, hidden, gone):
     supply.finish(sim)
 
 
+@pytest.mark.parametrize('last_free', [True, False])
+def test_matched_motion_pair_survives_change_of_cover(last_free):
+    sim, plate, n = _case()
+    if last_free:
+        _step(sim, plate, False, False)
+    _step(sim, plate, True, False)
+    first = sim._slab_pending
+    assert tuple(v.item() for v in first[-3:]) == (1, 2, 1.)
+    sim.owner[0] = 3
+    sim.trench[n] = False
+    _step(sim, plate, True, False)
+    for a,b in zip(first, sim._slab_pending, strict=True):
+        np.testing.assert_array_equal(a,b)
+    _step(sim, plate, True, True)
+    assert sim.mantle.flow.record.size == 1
+
+
+def test_old_pending_record_has_unknown_front_after_restart():
+    sim, plate, n = _case()
+    _step(sim, plate, True, False)
+    sim._slab_pending = sim._slab_pending[:7]
+    sim.owner[0] = 3
+    sim.trench[n] = False
+    _step(sim, plate, True, False)
+    down, over, time = sim._slab_pending[-3:]
+    assert down.item() == over.item() == -1 and np.isnan(time.item())
+    _step(sim, plate, True, True)
+    assert sim.mantle.flow.record.size == 1
+
+
 def test_wait_for_confirmation_charge_entry_age_and_travel_only_once():
     sim, plate, n = _case()
     r = sim.mantle.flow.record
@@ -205,6 +235,7 @@ def test_crossing_uses_aliases_at_front_date_and_keeps_raster_address():
     sim._crossing_aliases = {}
     _step(sim, plate, True, False)
     assert sim._slab_pending[0].tolist() == [plate.id*sim.g.size]
+    assert tuple(v.item() for v in sim._slab_pending[-3:]) == (7, 2, 1.)
     sim._crossing_aliases = {}
     _step(sim, plate, True, True)
     assert sim.slab_supply['last_free'] == 1

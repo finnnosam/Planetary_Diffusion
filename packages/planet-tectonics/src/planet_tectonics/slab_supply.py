@@ -134,13 +134,23 @@ def finish(sim, *, deposit=True):
     direction = np.zeros((key.size, 3))
     entry = np.full(key.size, float(sim.t))
     source = np.zeros(key.size, dtype=np.int8)
+    # The cover at confirmation can differ from the motion pair that
+    # supplied the trench normal and speed. Keep those observations together.
+    front_down = np.full(key.size, -1, dtype=np.int64)
+    front_over = np.full(key.size, -1, dtype=np.int64)
+    front_time = np.full(key.size, np.nan)
+    fields = (cell, speed, direction, entry, source, front_down, front_over, front_time)
     if old is not None:
         # A plate address can be reused. Preserve only the same continuously buried crust.
         keys, formation, *saved = old
         _, i, j = np.intersect1d(key, keys, assume_unique=True, return_indices=True)
         keep = ~fresh[i] & (born[i] == formation[j])
         i, j = i[keep], j[keep]
-        for field, prior in zip((cell, speed, direction, entry, source), saved, strict=True):
+        # Earlier checkpoints lack the three observation fields. Preserve
+        # their match and leave its original motion pair unknown.
+        if len(saved) == 5:
+            saved.extend((np.full(keys.size, -1), np.full(keys.size, -1), np.full(keys.size, np.nan)))
+        for field, prior in zip(fields, saved, strict=True):
             field[i] = prior[j]
 
     checks = [(1, last, previous, fresh), (2, front, node, fresh)]
@@ -174,9 +184,11 @@ def finish(sim, *, deposit=True):
         ok = dist <= reach
         i, j = i[ok], hit[ok]
         cell[i], speed[i], direction[i], source[i] = cells[j], rate[j], normal[j], kind
+        front_down[i], front_over[i] = donor[j], host[j]
+        front_time[i] = sim.t - (p['dt_myr'] if kind in (1, 5) else 0.)
     pending = ~gone & (cell >= 0)
     if pending.any():
-        sim._slab_pending = tuple(x[pending] for x in (key, born, cell, speed, direction, entry, source))
+        sim._slab_pending = tuple(x[pending] for x in (key, born, *fields))
     # Measured mantle flow already received its rate-times-length source.
     # Only the burial history is needed to continue contacts in that mode.
     if not deposit or not gone.any():

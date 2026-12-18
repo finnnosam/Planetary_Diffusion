@@ -46,16 +46,35 @@ def trench():
                          donor=T['sub_pid'][j],host=T['over_pid'][j]))
 
 
-def ledger(folder=OUT,first=250,last=25):
+def matched_pair(d,rows,row):
+    # Old loss archives only know the plates at removal. Keep that
+    # interpretation for legacy observations, including old pending entries.
+    pair = [np.array([row['ids'].get(str(i),-1) for i in d[k]]) for k in ('down','over')]
+    if 'front_time' not in d:
+        return pair
+    time = -d['front_time']
+    for k,v in zip(('front_down','front_over'),pair):
+        plate = d[k]
+        for t in np.unique(time[np.isfinite(time)]):
+            # The first front of a short replay may predate the archive.
+            ids = rows[t]['ids'] if t in rows else {}
+            j = (time==t)&(plate>=0)
+            v[j] = [ids.get(str(i),-1) for i in plate[j]]
+    return pair
+
+
+def ledger(folder=OUT,first=250,last=25,*,prior_rows=None):
     rows = {}
-    for start in ((42,) if first==42 else (250,100,85)):
+    starts = (first,) if first!=250 and (folder/f'replay-{first}.jsonl').exists() else (250,100,85)
+    for start in starts:
         path = folder/f'replay-{start}.jsonl'
         if not path.exists():
             continue
         for line in path.read_text().splitlines():
             row = json.loads(line)
-            if row['age']!=start:
+            if row['age']!=start or start not in rows:
                 rows[row['age']] = row
+    fronts = rows if prior_rows is None else {**prior_rows,**rows}
     items = []
     for a in range(first-1,last-1,-1):
         row = rows[a]
@@ -64,11 +83,15 @@ def ledger(folder=OUT,first=250,last=25):
         with np.load(folder/f'loss-{a:03}.npz') as f:
             d = {k:f[k] for k in f.files if not k.startswith('removed_')}
         np.testing.assert_allclose(d['mass'].sum(),row['supply']['supplied_kg'],rtol=1.e-12)
-        def names(k):
-            return np.array([row['ids'].get(str(i),-1) for i in d[k]])
-        d.update(donor=names('down'),host=names('over'),burial=-d['entry'],
+        donor,host = matched_pair(d,fronts,row)
+        d.update(donor=donor,host=host,burial=-d['entry'],
                  age=d['entry']-d['born'],confirmation=np.full(len(d['mass']),a))
         items.append(d)
+    if any('front_time' in d for d in items):
+        for d in items:
+            if 'front_time' not in d:
+                d.update(front_time=np.full(len(d['entry']),np.nan),
+                         front_down=np.full_like(d['down'],-1),front_over=np.full_like(d['over'],-1))
     return annotate({k:np.concatenate([d[k] for d in items]) for k in items[0]})
 
 

@@ -594,6 +594,12 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 256](planet-layer/journal/318_2026-12-17_pass-256.md) separates
+  Izanagi descent from the global gravity error and traces the Atlantic
+  sign reversal to concentrated Farallon material. The
+  [scripts](../outputs/planet-calibration/precheck-p256-iz/) verify the
+  original trench pair after changes of cover in prescribed Earth.
+
 - [Pass 255](planet-layer/journal/317_2026-12-17_pass-255.md) tests Izanagi
   descent at finer resolution and traces the northern Pacific anomaly by age.
   The [scripts](../outputs/planet-calibration/precheck-p255-resolution/) check
