@@ -34,9 +34,9 @@ def spin(x,axis,angle):
     return c*x+np.sin(a)*np.cross(axis,x)+(1.-c)*(x*axis).sum(-1,keepdims=True)*axis
 
 
-def rotations():
+def rotations(extra=(),dest=OUT/'stages.npz'):
     # Integrate stages in time order. A missing stage contributes no motion.
-    ids = np.unique(np.concatenate([load(s)['host'] for s in HISTORIES])).astype(int)
+    ids = np.unique(np.concatenate([load(s)['host'] for s in HISTORIES]+[np.asarray(extra)])).astype(int)
     model,_ = reconstruction()
     shape = 251,len(ids)
     frame = np.broadcast_to(np.eye(3),(*shape,3,3)).copy()
@@ -53,7 +53,7 @@ def rotations():
             axis[t,i] = pole.to_xyz()
         frame[t-1] = spin(frame[t].transpose(0,2,1),axis[t,:,None,:],angle[t,:,None]).transpose(0,2,1)
     np.testing.assert_allclose(frame@frame.swapaxes(-1,-2)-np.eye(3),0.,atol=1.e-12)
-    np.savez(OUT/'stages.npz',ids=ids,frame=frame,axis=axis,angle=angle,missing=missing)
+    np.savez(dest,ids=ids,frame=frame,axis=axis,angle=angle,missing=missing)
 
 
 def geometry(d):
@@ -73,7 +73,7 @@ def geometry(d):
 
 
 class Path(Events):
-    def __init__(self,name,mode,d,under):
+    def __init__(self,name,mode,d,under,*,stages=OUT/'stages.npz'):
         super().__init__(name,d)
         assert mode in MODES
         self.mode = mode
@@ -89,7 +89,7 @@ class Path(Events):
         np.testing.assert_array_equal(self.birth,d['burial'])
         self.missing = np.zeros(len(self.v),bool)
         if self.moving:
-            with np.load(OUT/'stages.npz') as f:
+            with np.load(stages) as f:
                 self.frame,self.axis,self.angle = f['frame'],f['axis'],f['angle']
                 self.pid = np.searchsorted(f['ids'],d['host'])
                 np.testing.assert_array_equal(f['ids'][self.pid],d['host'])

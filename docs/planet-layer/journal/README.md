@@ -321,3 +321,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [310_2026-12-17_pass-248.md](310_2026-12-17_pass-248.md) | Pass 248 (17 Dec). Trace the deep geoid to dated trench payments, separate the drivers of Farallon motion and test mantle inheritance from 500 Ma. |
 | [311_2026-12-17_pass-249.md](311_2026-12-17_pass-249.md) | Pass 249 (17 Dec). Trace Farallon forcing by age and depth, recover the Laramide trench in E3 and test mantle resistance against Earth. |
 | [312_2026-12-17_pass-250.md](312_2026-12-17_pass-250.md) | Pass 250 (17 Dec). Check dip and moving trenches against Slab2 and Müller, then exchange Laramide supply between mantle histories. |
+| [313_2026-12-17_pass-251.md](313_2026-12-17_pass-251.md) | Pass 251 (17 Dec). Separate older Farallon forcing and test earlier seafloor ages against slab depths and the geoid. |

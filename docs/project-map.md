@@ -594,6 +594,11 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 251](planet-layer/journal/313_2026-12-17_pass-251.md) crosses the surrounding
+  slab histories, traces vertical transport and checks earlier seafloor maps.
+  The [scripts](../outputs/planet-calibration/precheck-p251-sinking/) keep estimated ages
+  separate from mapped E3 inputs and compare regional depth profiles with seismic data.
+
 - [Pass 250](planet-layer/journal/312_2026-12-17_pass-250.md) checks slab paths against
   Slab2 and reconstructed trenches. The [scripts](../outputs/planet-calibration/precheck-p250-paths/)
   separate travel before and after 660 km and exchange the Laramide input
