@@ -594,6 +594,11 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 257](planet-layer/journal/319_2026-12-17_pass-257.md) traces Farallon
+  into the deep tropical Atlantic. The [scripts](../outputs/planet-calibration/precheck-p257-far/)
+  compare independent paths, dated trench observations, two mantle frames
+  and the effects of older and younger slabs on eastward flow.
+
 - [Pass 256](planet-layer/journal/318_2026-12-17_pass-256.md) separates
   Izanagi descent from the global gravity error and traces the Atlantic
   sign reversal to concentrated Farallon material. The
