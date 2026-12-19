@@ -595,6 +595,7 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 268](planet-layer/journal/331_2026-12-18_pass-268.md) tests [time refinement, the sources of lateral motion and gravity sensitivity](../outputs/planet-calibration/precheck-p268-forcing/).
 - [Pass 267](planet-layer/journal/330_2026-12-18_pass-267.md) tests [volume displacement and mantle transport](../outputs/planet-calibration/precheck-p267-displacement/).
 - [Pass 266](planet-layer/journal/329_2026-12-18_pass-266.md) tests [core heat, returning cold material and limits on the gravity fit](../outputs/planet-calibration/precheck-p266-plumes/).
 - [Pass 265](planet-layer/journal/328_2026-12-18_pass-265.md) traces [mantle memory and regional density errors](../outputs/planet-calibration/precheck-p265-memory/).

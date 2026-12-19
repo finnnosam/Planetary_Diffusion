@@ -6,7 +6,7 @@ from wall262 import (sys,OUT,Grid,data,save,np,R,mf,CUT,LIMIT,wall_volume,
 
 def run(code,mode,seed='262',n='9',sub='1',count='2048',law='open',*,trace=None,
         start_age=250,events=None,solver=None,folder=None,snapshot=None,
-        power_tw=15.,initial_heat=None,on_release=None):
+        power_tw=15.,initial_heat=None,on_release=None,advance=None):
     assert mode in ('closed','sink','flux','fixed','limited','uniform')
     key = '-'.join((code,mode,seed,n,sub,count,law))
     n,sub,count = map(int,(n,sub,count))
@@ -53,8 +53,21 @@ def run(code,mode,seed='262',n='9',sub='1',count='2048',law='open',*,trace=None,
             h = len(hz) if first else 0
             step = np.r_[np.minimum(left[take],dt),np.full(h,dt)]
             x = field()
-            p,z = g.advect(x,np.concatenate((r.pos[take],hp[:h])),np.r_[r.z[take],hz[:h]],step)
             size = len(take)
+            pos = np.concatenate((r.pos[take],hp[:h]))
+            depth = np.r_[r.z[take],hz[:h]]
+            if advance is None:
+                p,z = g.advect(x,pos,depth,step)
+            else:
+                def reload(a,b):
+                    # Move only the active batch. Retain attached slabs and
+                    # any inactive thermal markers in the mid-step load.
+                    xyz = np.concatenate((r.pos,hp))
+                    dep = np.r_[r.z,hz]
+                    xyz[take],dep[take] = a[:size],b[:size]
+                    xyz[len(ids):len(ids)+h],dep[len(ids):len(ids)+h] = a[size:],b[size:]
+                    return g.loads(xyz,dep,np.r_[r.mass*live,-hm])
+                p,z = advance(g,x,pos,depth,step,reload)
             if trace is not None:
                 trace.track(g,x,r,ids,live,hp,hz,hm,take,step[:size],p[:size],age)
             maximum[take] = np.maximum(maximum[take],z[:size])
