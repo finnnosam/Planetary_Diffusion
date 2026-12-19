@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>500 Myr of mantle flow · Prescribed Earth</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f5ef;color:#172f41;font:16px/1.48 system-ui,sans-serif}
+main{max-width:1540px;margin:auto;padding:20px 3.5%}
+header,.tools,#legend,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+h1{font:normal clamp(29px,3.5vw,47px)/1.15 Georgia,serif;margin:7px 0}
+h2{font-size:19px;margin:7px 0}
+header small{font-size:12px;letter-spacing:.14em;font-weight:700}
+p{margin:10px 0 18px;max-width:95ch}small,footer,#legend{font-size:14px;color:#4b626a}
+.tools{padding:13px 0;border-block:1px solid #c1cfca}
+select,button{border:1px solid #acbcb8;background:white;border-radius:5px;color:inherit;padding:7px 10px;font:inherit;cursor:pointer}
+button:disabled{opacity:.45}input{accent-color:#087566;cursor:pointer}#time{flex:1;min-width:130px}
+output{font-size:22px;font-weight:650;min-width:4.6em;text-align:center}
+output,strong,table,svg{font-variant-numeric:tabular-nums}
+#maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;text-align:center;margin:18px 0}
+section{background:white;border:1px solid #e3e7df;border-radius:8px;padding:12px}
+canvas{display:block;width:100%;margin:14px 0;cursor:crosshair}
+strong{font-size:22px;display:block} #legend{justify-content:center;gap:12px;margin:12px 0 22px}
+i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:5px}
+svg{width:100%;display:block;font-size:14px;cursor:pointer}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;text-align:right;border-bottom:1px solid #d3ddd8}
+td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}
+#finding{border-left:4px solid #a44927;background:#f6e9de;padding:11px 15px;max-width:none}
+label{font-size:14px} select{font-size:15px;max-width:100%}
+#play{background:#087568;color:white;border-color:transparent;min-width:78px}
+#options{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;align-items:center}
+#options select{margin-left:5px}
+#maps section{border-top:3px solid var(--ink);color:var(--ink);position:relative}
+#maps small{display:block;font-size:13px}#maps h2{margin:2px;font-size:18px} #maps canvas{margin:9px 0}
+#maps strong{margin-top:4px}#legend{font-size:13px;gap:9px}
+#ramp{width:170px;height:12px;border-radius:2px}
+#probe{text-align:center;font-size:14px;min-height:22px;margin:-4px 0 12px;color:#45606b}
+#series{display:flex;flex-wrap:wrap;gap:13px;font-size:14px;font-weight:600}
+#legend b{font-weight:600}#chart{touch-action:pan-y}
+#finding{line-height:1.55}#notice{margin:6px 0 0;display:block;font-size:13px} #terrain{font-size:14px;color:#08685e;background:transparent;border-color:#91b7ae}
+footer{margin-top:20px;padding:14px 0;border-top:1px solid #c1cfca}
+a{color:#08685e}tbody tr:last-child{font-weight:650;color:#007468}td,th{white-space:nowrap}
+#info{margin-bottom:5px}#info p{margin:5px 0 12px}
+@media(max-width:940px){#maps h2{font-size:16px}#maps{gap:8px}main{padding:15px}#maps section{padding:8px}}
+@media(max-width:720px){
+ #maps{grid-template-columns:1fr}#maps section{width:100%;max-width:490px;margin:auto}
+ .tools{position:sticky;top:0;background:#f6f5ef;gap:5px;z-index:2}
+ .tools small{display:none}#time{min-width:50px}button{padding:6px}main{padding:12px}
+ #options{gap:7px}#options label{display:flex;align-items:center;justify-content:space-between;width:100%}
+ #options select{max-width:72%}output{font-size:18px}#play{min-width:60px}
+ #series{gap:5px 10px;font-size:13px}#chart{font-size:19px}
+}
+</style>
+<main>
+<header><div><small>PRESCRIBED EARTH &nbsp; / &nbsp; 500 MILLION YEARS &nbsp; / &nbsp; PASS 267</small>
+<h1>How does the mantle move the surface?</h1></div>
+<label>Map layer &nbsp;<select id="layer">
+<option value="relief">Mantle relief</option><option value="geoid">Geoid height</option>
+<option value="deep">Deep mantle density</option></select></label></header>
+<p id="intro"></p>
+<div class="tools">
+<button id="older" aria-label="Older map">←</button><output id="date" for="time">Today</output><button id="younger" aria-label="Younger map">→</button>
+<small>500 Ma</small><input id="time" type="range" min="0" max="100" value="100" aria-label="Map date"><small>Today</small>
+<button id="play">Play</button>
+<label><input id="coast" type="checkbox" checked> Coastlines</label></div>
+<div id="options">
+<label>Earth reference<select id="ref"></select></label>
+<label>Compare with<select id="compare">
+<option value="control">Original transport</option><option value="smooth">Smooth transport</option>
+<option value="supply">Other slab input</option><option value="source">Saved terrain · 250 Ma–today</option></select></label>
+<label>Slab input<select id="input"><option value="local">Local losses</option><option value="earth">Reconstructed trenches</option></select></label>
+<button id="terrain">Compare terrain</button>
+</div>
+<small id="notice"></small>
+<div id="maps"></div><div id="legend"></div>
+<div id="probe">Loading maps…</div>
+<section>
+<div class="row"><label>Chart &nbsp;<select id="metric"></select></label><div id="series"></div></div>
+<svg id="chart" viewBox="0 0 1140 220" role="img" aria-label="History of selected variable"></svg>
+<small id="hint"></small>
+</section>
+<p id="finding"></p>
+<div id="info"><h2>How closely does the model match Earth today?</h2>
+<p>Both gravity columns show the fraction of EGM2008 variance explained at degrees 2–8. The target is 0.50. Density anomalies are averages at 1,700–2,500 km depth in kg/m³. Positive flow points toward the equator.</p>
+<div class="scroll"><table><thead><tr><th>Present day</th><th>Chambat</th><th>Nakiboglu</th><th>Flow · mm/yr</th><th>South Pacific</th><th>Southern Africa</th><th>Asia</th></tr></thead><tbody id="table"></tbody></table></div></div>
+<footer>
+<p>Equal-area Mollweide maps · 1° cells · 5 Myr steps. At 500 Ma the calculation begins with zero mantle anomalies. The first saved field is at 495 Ma. Both inputs use the same reconstructed slabs until 250 Ma. The local history then uses confirmed slab losses from the prescribed plate simulation. The other history uses reconstructed trench flux throughout.</p>
+<p>Original transport follows the velocity of the nearest shell. Smooth transport blends velocities and samples them halfway through each step. The latest experiment also displaces mantle as slabs cross 660 km. All three use 15 TW of net core heating. The saved surface simulation supplied the local slab history. Its terrain includes its original mantle response. The new mantle experiment did not rerun erosion, topography or sea level.</p>
+<p>Mantle relief includes degrees 1–31. The colour scale is fixed through time and clips at the labelled limits. RMS values use the full fields. Coastlines trace the selected PALEOMAP land mask for orientation. Ancient reconstructions use different reference frames. Borders and point samples are approximate. MF0 is an independent historical gravity model. Only the modern geoid and seismic fields are present-day Earth comparisons.</p>
+<a href="https://www.earthbyte.org/webdav/ftp/Data_Collections/Scotese_Wright_2018_PaleoDEM/">PALEOMAP · Scotese &amp; Wright (2018)</a>, regridded and coloured under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·
+<a href="https://doi.org/10.5281/zenodo.10868304">MF0 · Frasson et al. (2024)</a> · Müller et al. (2019) plate reconstructions
+</footer>
+</main>
+<script>
+'use strict';
+const d=@@DATA@@;
+const $=id=>document.getElementById(id), inks=['#183449','#ab4926','#007468'];
+const times=t=>t?t+' Ma':'Today';
+const measures={
+ relief:['Mantle relief · RMS','m','Mantle relief shows how far pressure from below would raise or lower dry ground.'],
+ geoid:['Geoid height · RMS','m','Gravity expressed as geoid height, degrees 2–8. The two EGM2008 corrections are available at the present day.'],
+ deep:['Deep density · RMS','kg/m³','Density anomalies from 1,700 to 2,500 km, degrees 2–8. Positive values mean denser material.'],
+ degree2:['Degree-two geoid · RMS','m','The largest-scale geoid pattern. The magnitude can be compared across different reference frames.'],
+ flow:['Deep horizontal flow','mm/yr','Degree two, order zero at 45° and 2,700 km depth. Positive values indicate equatorward motion.'],
+ land:['Land area','%','Land above each sea as a share of the globe. Saved local terrain starts at 250 Ma.'],
+ median:['Median land elevation','m','Median height of dry land above each map’s sea level.'],
+ low:['Land at 0–200 m','%','Share of dry land within 200 m of sea level.']
+};
+const opts=o=>Object.entries(o).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
+$('metric').innerHTML=opts(Object.fromEntries(Object.entries(measures).map(([k,v])=>[k,v[0]+' ('+v[1]+')'])));
+const keys=Object.keys(d.limits), names={control:'Original transport',smooth:'Smooth transport',exchange:'Smooth + displacement',local:'Local losses',earth:'Reconstructed trenches'};
+const bands=['≤ −4 km','−4 to −2 km','−2 km to −200 m','Shelf','0–200 m','200–500 m','0.5–1 km','1–2 km','2–4 km','>4 km'];
+const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const terrain=d.colors.map(rgb);
+const stops=['#203d70','#367faa','#9acecf','#f7f4e8','#edc37a','#d17641','#902c30'];
+const scale=Array.from({length:255},(_,i)=>{
+ const x=i/254*6, j=Math.min(5,Math.floor(x)),a=rgb(stops[j]),b=rgb(stops[j+1]);
+ return a.map((v,k)=>Math.round(v+(b[k]-v)*(x-j)));
+});
+const W=840,H=W/2,pixels=new Int32Array(W*H).fill(-1);
+for(let y=0;y<H;y++){
+ const v=1-2*(y+.5)/H,t=Math.asin(v),lat=Math.asin((2*t+Math.sin(2*t))/Math.PI);
+ for(let x=0;x<W;x++){
+  const u=(x+.5)/H-1;
+  if(u*u+v*v<=1)pixels[y*W+x]=360*Math.floor(90-lat*180/Math.PI)+Math.floor(180+180*u/Math.cos(t))%360;
+ }
+}
+const cache=new Map();
+async function inflate(id){
+ const bytes=Uint8Array.from(atob(d.maps[id]),x=>x.charCodeAt(0));
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+ const a=new Uint8Array(await new Response(stream).arrayBuffer());
+ if(a.length!==64800)throw Error('Incomplete map');
+ return a;
+}
+function load(id){
+ if(!cache.has(id)){
+  if(cache.size>35)cache.delete(cache.keys().next().value);
+  cache.set(id,inflate(id));
+ }
+ return cache.get(id);
+}
+function coastlines(z){
+ const line=new Uint8Array(z.length);
+ for(let p=0;p<z.length;p++)if(z[p]>=4){
+  const x=p%360;
+  if(z[p+(x===359?-359:1)]<4||z[p+(x===0?359:-1)]<4||z[p+360]<4||z[p-360]<4)line[p]=1;
+ }
+ return line;
+}
+function draw(canvas,a,palette,border){
+ const ctx=canvas.getContext('2d'),img=ctx.createImageData(W,H),out=img.data;
+ for(let i=0;i<pixels.length;i++){
+  const p=pixels[i];if(p<0)continue;
+  const c=palette[a[p]],r=(border && border[p]) ? .56 : 0;
+  out[4*i]=c[0]*(1-r)+22*r;out[4*i+1]=c[1]*(1-r)+48*r;out[4*i+2]=c[2]*(1-r)+61*r;out[4*i+3]=255;
+ }
+ ctx.putImageData(img,0,0);
+}
+let cur=100, timer=null,version=0, pin=-1;
+const fmt=(v,m)=>v.toFixed(m==='deep'||m==='flow'?2:1)+' '+measures[m][1];
+const surface=(row,name)=>({id:row.map,title:name,text:fmt(row.land,'land')+' land',sub:'Median elevation · '+Math.round(row.median)+' m',land:true});
+function reference(){
+ const k=$('layer').value;
+ $('ref').innerHTML=opts({terrain:'PALEOMAP terrain',...(
+  k==='geoid'?{chambat:'EGM2008 · Chambat',nakiboglu:'EGM2008 · Nakiboglu',mf0:'MF0 model · 250 Ma–today'}:
+  k==='deep'?{smean2:'Smean2 · Today',s40rts:'S40RTS · Today'}:{})});
+ $('ref').disabled=k==='relief';
+}
+function chart(k,lines){
+ const age=d.ages[cur],points=lines.flatMap(l=>l.data.filter(Number.isFinite));
+ let lo=Math.min(0,...points),hi=Math.max(0,...points);
+ const mobile=window.innerWidth<720, width=mobile?580:1140, left=mobile?78:82, right=width-40;
+ const x=t=>left+(500-t)/500*(right-left), y=v=>177-159*(v-lo)/(hi-lo||1);
+ $('chart').setAttribute('viewBox','0 0 '+width+' 220');
+ let html='';
+ for(let j=0;j<=4;j++){
+  const v=lo+j*(hi-lo)/4;
+  html+='<path d="M'+left+' '+y(v)+'H'+right+'" stroke="#dce4e0"/><text x="'+(left-10)+'" y="'+(y(v)+5)+'" text-anchor="end" fill="#365262">'+v.toFixed(hi-lo<40?1:0)+'</text>';
+ }
+ for(let t=500;t>=0;t-=mobile?250:50)html+='<text x="'+x(t)+'" y="209" text-anchor="middle" fill="#365262">'+times(t)+'</text>';
+ html+='<path stroke="#637684" stroke-dasharray="4 4" d="M'+x(age)+' 9V184"/>';
+ $('series').innerHTML=lines.map(l=>{
+  let path='',move=true;
+  l.data.forEach((v,j)=>{
+   if(!Number.isFinite(v)){move=true;return}
+   path+=(move?'M':'L')+x(d.ages[j])+' '+y(v);move=false;
+  });
+  html+='<path d="'+path+'" fill="none" stroke="'+l.color+'" stroke-width="2.8" stroke-linejoin="round"/>';
+  const here=l.data[cur];
+  if(Number.isFinite(here))html+='<circle cx="'+x(age)+'" cy="'+y(here)+'" r="4.7" fill="'+l.color+'"/>';
+  return '<span style="color:'+l.color+'">'+l.name+' · '+(Number.isFinite(here)?fmt(here,k):'—')+'</span>';
+ }).join('');
+ $('chart').innerHTML=html;
+ $('chart').onclick=e=>{const box=$('chart').getBoundingClientRect();seek(Math.round(((e.clientX-box.left)*width/box.width-left)/(right-left)*100))};
+ $('hint').textContent=measures[k][2]+' Click the chart to jump to a date. '+(lines.some(l=>l.name==='MF0')?'MF0 is a separate gravity model.':'');
+}
+function summary(input){
+ const rows=d.scores.filter(r=>r.code===input&&names[r.case]);
+ const f=v=>(+v).toFixed(3);
+ $('table').innerHTML=[...d.regions.filter(r=>r.case==='seismic'),...rows].map(r=>{
+  const ref=r.case==='seismic',a=d.regions.find(v=>v.case===r.case&&v.code===r.code);
+  const vals=ref?['—','—',(+d.refs[r.code].flow).toFixed(2)]:[f(r.chambat),f(r.nakiboglu),(+r.flow).toFixed(2)];
+  return '<tr><td>'+(ref?r.code.toUpperCase():names[r.case])+'</td>'+vals.concat(['pacific','africa','asia'].map(k=>(+a[k]).toFixed(2))).map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+ }).join('');
+ const first=rows.find(r=>r.case==='control'),last=rows.find(r=>r.case==='exchange');
+ $('finding').textContent='Today · '+names[input]+'. Smooth transport with slab displacement raises the Chambat gravity fit from '+f(first.chambat)+' to '+f(last.chambat)+'. The deep flow still points poleward. Both seismic models imply equatorward flow under the same viscosity assumptions.';
+}
+function inspect(p,cards,arrays,k){
+ if(p<0){
+  $('probe').textContent='Move over a map to compare the same location. Click to pin a point.';
+  return;
+ }
+ const lon=p%360-179.5,lat=89.5-Math.floor(p/360);
+ const values=arrays.map((a,j)=>{
+  if(cards[j].land)return bands[a[p]];
+  return (a[p]===0?'≤ ':a[p]===254?'≥ ':'')+fmt((a[p]-127)/127*d.limits[k],k);
+ });
+ $('probe').textContent=(pin>=0?'Pinned · ':'')+Math.abs(lat)+(lat<0?'°S':'°N')+' '+Math.abs(lon)+(lon<0?'°W':'°E')+'   ·   '+values.join('   /   ')+(pin>=0?'   ·   Click to release':'');
+}
+async function render(){
+ const token=++version, i=cur,age=d.ages[i],k=$('layer').value, input=$('input').value;
+ const mode=$('compare').value, other=input==='local'?'earth':'local',ref=$('ref').value;
+ const switchInput=mode==='supply',arm=switchInput?other+'_exchange':input+'_'+(mode==='source'?'control':mode);
+ const left=d.hist[arm],right=d.hist[input+'_exchange'],title=switchInput?names[other]:names[mode==='source'?'control':mode];
+ const latest=switchInput?names[input]:names.exchange;
+ const desc=switchInput?'Smooth + displacement':names[input];
+ $('terrain').textContent=mode==='source'?'Compare transport':'Compare terrain';
+ const earth=d.earth[i],source=mode==='source'&&d.source[i];
+ const model=(row,label)=>({title:label,id:row.maps[keys.indexOf(k)],text:fmt(row[k],k)+' RMS',sub:desc});
+ const cards=[surface(earth,'Reconstructed Earth'),source?surface(source,'Saved local terrain'):model(left[i],title),model(right[i],latest)];
+ if(ref==='mf0'&&d.mf0[i])cards[0]={id:d.mf0[i].map,title:'MF0 gravity model',text:fmt(d.mf0[i].geoid,k)+' RMS',sub:'Independent reconstruction'};
+ if(d.refs[ref]&&age===0)cards[0]={id:d.refs[ref].map,title:$('ref').selectedOptions[0].text.split(' · Today')[0],text:fmt(d.refs[ref].rms,k)+' RMS',sub:'Present-day Earth'};
+ $('date').textContent=times(age);
+ $('time').value=i;$('time').setAttribute('aria-valuetext',times(age));
+ $('older').disabled=i===0;$('younger').disabled=i===100;
+ $('intro').textContent=measures[k][2]+' '+(switchInput?'Both runs use smooth transport with slab displacement.':'The latest run uses smooth transport with slab displacement.');
+ const notes=[];
+ if(mode==='source')notes.push(source?'Centre map shows archived terrain from the simulation that supplied local slab losses.':'Saved terrain begins at 250 Ma. The centre map shows original transport here.');
+ if(ref!=='terrain'&&cards[0].land)notes.push((ref==='mf0'?'MF0 begins at 250 Ma.':'This Earth field is available only today.')+' Showing PALEOMAP.');
+ if(earth.age!==age)notes.push('Nearest PALEOMAP reconstruction at '+earth.age+' Ma.');
+ if(age>=250&&switchInput)notes.push('Both inputs share this part of the record.');
+ if(age===500)notes.push('Initial state before the first slab enters the mantle.');
+ $('notice').textContent=notes.join(' ');
+ const m=$('metric').value;
+ const line=(name,j,rows)=>({name,color:inks[j],data:rows.map(r=>r?.[m])});
+ const lines=['land','median','low'].includes(m)?[line('PALEOMAP',0,d.earth),line('Saved terrain',1,d.source)]:
+ [line(title,1,left),line(latest,2,right)];
+ if(['geoid','degree2'].includes(m))lines.unshift(line('MF0',0,d.mf0));
+ chart(m,lines);summary(input);
+ const arrays=await Promise.all(cards.map(c=>load(c.id)));
+ const border=$('coast').checked?coastlines(await load(earth.map)):null;
+ if(token!==version)return;
+ const limit=d.limits[k],units=measures[k][1],sign=k==='relief'?['Subsidence','Uplift']:k==='deep'?['Lighter','Denser']:['Low','High'];
+ $('legend').innerHTML=(cards.some(c=>c.land)?'<span><b>Terrain</b> '+['Ocean','Shelf','Lowland','Upland','Mountains'].map((v,j)=>'<i style="background:'+d.colors[[1,3,4,6,8][j]]+'"></i>'+v).join(' &nbsp; ')+'</span> &nbsp; ':'')+
+ '<b>'+sign[0]+' · ≤ −'+limit+' '+units+'</b><span id="ramp" style="background:linear-gradient(90deg,'+stops.join(',')+')"></span><b>≥ +'+limit+' '+units+' · '+sign[1]+'</b>';
+ $('maps').innerHTML=cards.map((c,j)=>'<section style="--ink:'+inks[j]+'"><h2>'+c.title+'</h2><canvas width="840" height="420" aria-label="'+c.title+' at '+times(age)+'"></canvas><strong>'+c.text+'</strong><small>'+c.sub+'</small></section>').join('');
+ const canvases=document.querySelectorAll('canvas');
+ const paint=()=>canvases.forEach((el,j)=>{
+  draw(el,arrays[j],cards[j].land?terrain:scale,cards[j].land?null:border);
+  if(pin>=0){
+   const ctx=el.getContext('2d');
+   const p=pixels.indexOf(pin);
+   if(p<0)return;
+   ctx.beginPath();ctx.arc(p%W+1,Math.floor(p/W)+1,9,0,Math.PI*2);
+   ctx.lineWidth=6;ctx.strokeStyle='white';ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle='#172f41';ctx.stroke();
+  }
+ });
+ paint();
+ canvases.forEach(el=>{
+  function position(e){
+   const r=el.getBoundingClientRect();
+   return pixels[Math.floor((e.clientY-r.top)*H/r.height)*W+Math.floor((e.clientX-r.left)*W/r.width)]??-1;
+  }
+  el.onpointermove=e=>{if(pin<0)inspect(position(e),cards,arrays,k)};
+  el.onpointerleave=()=>inspect(pin,cards,arrays,k);
+  el.onclick=e=>{pin=pin>=0?-1:position(e);paint();inspect(pin,cards,arrays,k)};
+ });
+ inspect(pin,cards,arrays,k);
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function show(i){
+ cur=Math.min(100,Math.max(0,i));
+ render().catch(e=>{stop();$('probe').textContent='Could not load the map. '+e.message;console.error(e)});
+}
+function seek(i){stop();show(i)}
+$('time').oninput=e=>seek(+e.target.value);
+$('time').addEventListener('wheel',e=>{e.preventDefault();seek(cur+Math.sign(e.deltaY))},{passive:false});
+$('older').onclick=()=>seek(cur-1);$('younger').onclick=()=>seek(cur+1);
+$('play').onclick=()=>{
+ if(timer)return stop();
+ if(cur===100)show($('compare').value==='source'||$('ref').value==='mf0'?50:0);
+ $('play').textContent='Pause';timer=setInterval(()=>{show(cur+1);if(cur===100)stop()},650);
+};
+$('layer').onchange=()=>{reference();$('metric').value=$('layer').value;seek(cur)};
+$('ref').onchange=()=>seek($('ref').value==='terrain'?cur:$('ref').value==='mf0'?Math.max(50,cur):100);
+$('compare').onchange=()=>{
+ const terrainMode=$('compare').value==='source';
+ $('metric').value=terrainMode?'land':$('layer').value;
+ if(terrainMode)$('ref').value='terrain';
+ seek(terrainMode?Math.max(50,cur):cur);
+};
+for(const id of ['input','coast','metric'])$(id).onchange=()=>show(cur);
+window.onresize=()=>show(cur);
+$('terrain').onclick=()=>{
+ $('compare').value=$('compare').value==='source'?'control':'source';
+ $('compare').onchange();
+};
+reference();
+if(location.hash==='#terrain')$('terrain').click();else show(100);
+</script></html>
