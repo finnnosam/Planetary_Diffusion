@@ -595,6 +595,7 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 262](planet-layer/journal/325_2026-12-18_pass-262.md) tests [heat exchange and the sources of slab motion](../outputs/planet-calibration/precheck-p262-exchange/).
 - [Pass 261](planet-layer/journal/324_2026-12-18_pass-261.md) adds [coupled slab transport](../packages/planet-tectonics/src/planet_tectonics/slab_transport.py).
   The [scripts](../outputs/planet-calibration/precheck-p261-drift/) compare 44 histories
   and trace material returning from below 2,500 km.
