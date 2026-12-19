@@ -9,7 +9,7 @@ Compare against Earth on the same grid relative to sea level. Score land fractio
 Investigate any regression in continental datum level next (user, 26–27 Nov, journals 149 and 152). Report raw and marine readings for both worlds.
 The latter raises inland depressions spilling above sea level to their spill height (user, 28 Nov, journal 170). Preserve historical raw definitions and recompute both readings when revisiting a decision.
 
-## Right now
+## Right now · [Historical geoid and polar wander data](journal/321_2026-12-18_geoid-data.md)
 
 - No active sweep. Pass 258 finds that the pressure law reduces shallow eastward Farallon drift but increases it at depth. Much of the apparent Atlantic correction is material sinking below 2,500 km. Imposing plate motion with partial resistance improves gravity mainly through the present degree 2 response. Relief becomes excessive and the deep Atlantic still has the wrong sign. Keep defaults. Test mechanical work and the transition temperature next. [Next checks](journal/320_2026-12-18_pass-258.md#next-checks).
 - Pass 244 completes full prescribed local and junction runs. Local cuts opposite-direction mass at 32–8 Ma from 34.42% to 8.76% and delivers seven of nine Pacific columns under Eurasia. Junction delivers nine. Gravity still fails. The 660 km response amplifies extra deep supply. Opening it gives excessive relief. Keep defaults. [Next checks](journal/306_2026-12-17_pass-244.md#next-checks).

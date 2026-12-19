@@ -104,6 +104,11 @@ DATASETS = [
      'source': 'https://github.com/thwbecker/seatree (python3/data/hc/, commit 940df70); data/mantle/SOURCE.txt',
      'used_by': "Slab flow (planet_tectonics.mantle_flow: the viscosity) and D's Earth reference "
                 '(planet_reviews.mantle_flow_earth, planet_reviews.dynamic_topography; the geoid: pass 50)'},
+    {'key': 'historical_geoid', 'name': 'Historical model geoids, polar wander and flooding constraints',
+     'files': [], 'optional': True, 'folder': 'historical_geoid',
+     'source': 'docs/planet-layer/journal/321_2026-12-18_geoid-data.md',
+     'note': 'python -m scripts.fetch_geoid_history checks the source hashes and original ZIP member CRCs.',
+     'used_by': 'scripts.geoid_history for historical mantle diagnostics. Only the modern geoid is observed.'},
     {'key': 'vd2020', 'name': "Residual topography to degree 30: the spherical-harmonic coefficients of Valentine & "
                               "Davies (2020)'s posterior model of the high-accuracy oceanic spot data (mean and standard "
                               'error per coefficient, km, orthonormal real harmonics, water-loaded)',
