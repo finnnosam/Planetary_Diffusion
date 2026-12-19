@@ -342,3 +342,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [331_2026-12-18_pass-268.md](331_2026-12-18_pass-268.md) | Pass 268 (18 Dec). Separate path and load timing, identify the reconstructed plate sources of deep motion and trace the sign change in the geoid response. |
 | [332_2026-12-18_pass-269.md](332_2026-12-18_pass-269.md) | Pass 269 (18 Dec). Correct deep sheet response, separate trench and thermal coverage, test compression and bound the gravity effect of retaining earlier slab locations. |
 | [333_2026-12-18_pass-270.md](333_2026-12-18_pass-270.md) | Pass 270 (18 Dec). Trace excess basal slab volume to Izanagi and test conservative displacement against matched gravity and seismic controls. |
+| [334_2026-12-18_pass-271.md](334_2026-12-18_pass-271.md) | Pass 271 (18 Dec). Verify Cimmerian fronts, isolate numerical spreading and core heat exchange, and test basal composition and prior circulation separately. |
