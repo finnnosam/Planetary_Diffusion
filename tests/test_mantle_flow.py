@@ -35,6 +35,25 @@ def test_u2_kernel_limits_sign_and_decay():
     assert abs(kh[30, 2]) < 3e-3
 
 
+@pytest.mark.parametrize('interface', ['open', 'partial'])
+def test_deep_sheet_response_at_high_degree(interface):
+    from planet_tectonics.slab_transport import _response
+
+    # Deep signal is much smaller than roundoff from full-shell shooting.
+    # Compare against direct interior matching with the surface as a receiver.
+    base, eta = mf.read_viscosity(DATA/'mantle/visc.sh08')
+    radii = np.array([R, 3555833.3333333335, mf.CMB_RADIUS_M])
+    k = mf.FlowKernels(R, radii, base, eta, 31, interface=interface)
+    for l in (2, 31):
+        direct = _response(k, l)[0, 1, 1]
+        np.testing.assert_allclose(k.KV[l, 1], direct, rtol=1.e-8, atol=0.)
+    if interface == 'open':
+        # Direct stress jump solve at the same radius, pass 269.
+        assert k.KH[31, 1] == pytest.approx(6.42698638e-10, rel=1.e-7, abs=0.)
+    np.testing.assert_array_equal(k.KH[31, [0, 2]], [-1., 0.])
+    np.testing.assert_array_equal(k.KC[31, [0, 2]], [0., -1.])
+
+
 def test_u3_gradient_matches_finite_differences():
     lmax = 12
     rng = np.random.default_rng(1)

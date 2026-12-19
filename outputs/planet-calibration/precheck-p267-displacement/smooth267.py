@@ -4,6 +4,8 @@ from volume267 import Exchange
 
 
 class Rounded:
+    coordinate = staticmethod(volume)
+
     def weights(self,s):
         # j is the nearest interior knot. The first and last intervals
         # extend linearly all the way to the open cut and impermeable wall.
@@ -19,7 +21,7 @@ class Rounded:
 
     def loads(self,p,z,m):
         idx = np.flatnonzero((z>=CUT)&(m!=0.))
-        o,end,w,_ = self.weights(volume(R-z[idx]))
+        o,end,w,_ = self.weights(self.coordinate(R-z[idx]))
         i = idx[o]
         v = m[i]*mf.thermo_ratio(z[i]*.001)/(R-z[i])**2
         out = np.zeros((len(self.r),len(D)),complex)

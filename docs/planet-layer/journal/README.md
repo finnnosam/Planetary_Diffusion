@@ -340,3 +340,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [329_2026-12-18_pass-266.md](329_2026-12-18_pass-266.md) | Pass 266 (18 Dec). Track cancellation between core heat and old slab returns and bound the gravity gain from redistributing surviving heat. |
 | [330_2026-12-18_pass-267.md](330_2026-12-18_pass-267.md) | Pass 267 (18 Dec). Test continuous mantle velocities and displaced volume against gravity, seismic density and returning slab paths. |
 | [331_2026-12-18_pass-268.md](331_2026-12-18_pass-268.md) | Pass 268 (18 Dec). Separate path and load timing, identify the reconstructed plate sources of deep motion and trace the sign change in the geoid response. |
+| [332_2026-12-18_pass-269.md](332_2026-12-18_pass-269.md) | Pass 269 (18 Dec). Correct deep sheet response, separate trench and thermal coverage, test compression and bound the gravity effect of retaining earlier slab locations. |

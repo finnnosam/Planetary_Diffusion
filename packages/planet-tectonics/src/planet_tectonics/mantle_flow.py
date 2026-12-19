@@ -196,36 +196,58 @@ class FlowKernels:
                 raise ValueError('660 km transition must lie above the CMB')
             self.interface_load = np.zeros_like(self.KH)
             radii = np.append(self.r, self.transition)
+        # Match the states across short intervals. Shooting from the core to
+        # the surface subtracts growing modes of order (a/c)**(l+1) to recover
+        # an exponentially small signal from a deep sheet.
+        n = max(1, int(np.ceil((lmax+2)*np.log(self.a/self.c)/2)))
+        edges = np.geomspace(self.c, self.a, n+1)
+        edges = np.union1d(edges, tops[(tops > self.c) & (tops < self.a)])
+        if self.interface_load is not None:
+            edges = np.union1d(edges, [self.transition])
         for l in range(1, lmax+1):
-            dec = []
-            for et in self.eta:
-                w, W = np.linalg.eig(system_matrix(l, et/ETA0))
-                dec.append((w.real, W.real, np.linalg.inv(W.real)))
-            Pac = self._between(dec, self.a, self.c)
-            M = Pac[np.ix_([0, 3], [1, 2])]
+            u = self._radial_probes(l, edges, radii)
+            # Reciprocal work of a unit sheet against each probe is g*r²*U.
+            # Tangential work has an extra integral of |grad_1 Y|² = l(l+1).
+            response = (-u[:, 0]*(radii/self.a)**2,
+                        -u[:, 1]*G*radii**2/(self.a*ETA0*l*(l+1)),
+                        -u[:, 2]*(radii/self.c)**2)
             if self.interface_load is not None:
-                radial = np.empty(J+1)
-                to_transition = self._between(dec, self.transition, self.c)[0]
-            for j, ri in enumerate(radii):
-                s = self._between(dec, self.a, ri)@np.array([0., 0., ri*G/ETA0, 0.])
-                Vc, Rc = np.linalg.solve(M, -s[[0, 3]])
-                Xa = Pac@np.array([0., Vc, Rc, 0.])+s
-                response = (-Xa[2]*ETA0/self.a/G, Xa[1], Rc*ETA0/self.c/G)
-                if j < J:
-                    self.KH[l, j], self.KV[l, j], self.KC[l, j] = response
+                # Čadek & Fleitout (2003), eqs. 14–15. Balance 2/3 of the
+                # open radial velocity with a sheet at the transition.
+                radial = radii**2*u[:, 3]
+                self.interface_load[l] = -(2./3.)*radial[:-1]/radial[-1]
+            for kernel, values in zip((self.KH, self.KV, self.KC), response):
+                kernel[l] = values[:J]
                 if self.interface_load is not None:
-                    # Propagate the CMB solution to 660 km, crossing only deeper loads.
-                    radial[j] = to_transition[1]*Vc+to_transition[2]*Rc
-                    if ri < self.transition:
-                        radial[j] += self._between(dec, self.transition, ri)[0, 2]*ri*G/ETA0
-            if self.interface_load is not None:
-                # Čadek & Fleitout (2003), eqs. 14–15. The last unit sheet acts at
-                # the transition itself. Superpose its solution to retain 1/3 of
-                # the open radial velocity, leaving tangential traction continuous.
-                sheet = -(2./3.)*radial[:-1]/radial[-1]
-                self.interface_load[l] = sheet
-                for kernel, correction in zip((self.KH, self.KV, self.KC), response):
-                    kernel[l] += sheet*correction
+                    kernel[l] += self.interface_load[l]*values[-1]
+
+    def _radial_probes(self, l, edges, radii):
+        """Radial velocity from unit surface U, surface T, core U and optional transition stress jump."""
+        e = self.eta[np.searchsorted(self.tops, edges[1:])]/ETA0
+        w, v = np.linalg.eig(np.array([system_matrix(l, m) for m in e]))
+        w, v = w.real, v.real  # The four distinct Stokes eigenvalues are real.
+        inv = np.linalg.inv(v)
+        step = np.log(edges[1:]/edges[:-1])
+        transfer = (v*np.exp(w*step[:, None])[:, None, :])@inv
+        # X[i+1] - P[i] X[i] = jump. Use the four remaining rows for
+        # prescribed U and T at both boundaries.
+        a = np.eye(4*len(edges))
+        a[1:3] = a[[-4, -1]]
+        for j, p in enumerate(transfer):
+            a[4*j+4:4*j+8, 4*j:4*j+4] = -p
+        rhs = np.zeros((len(a), 3+int(self.interface_load is not None)))
+        rhs[1, 0] = rhs[2, 1] = rhs[0, 2] = 1.
+        if self.interface_load is not None:
+            rhs[4*np.searchsorted(edges, self.transition)+2, 3] = 1.
+        state = np.linalg.solve(a, rhs).reshape(len(edges), 4, -1)
+        # Evaluate the continuous radial component within the containing layer.
+        j = np.searchsorted(edges[1:], radii).clip(max=len(e)-1)
+        h = np.log(radii/edges[j])
+        u = v[j, 0]*np.exp(w[j]*h[:, None])
+        radial = np.einsum('ij,ijk->ik', u, (inv@state[:-1])[j])
+        radial[radii == self.c] = rhs[0]
+        radial[radii == self.a] = rhs[1]
+        return radial
 
     def _between(self, dec, r2, r1):
         """Propagator from r1 up to r2 through the viscosity layers."""

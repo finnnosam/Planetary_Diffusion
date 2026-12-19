@@ -33,17 +33,26 @@ def annotate(d):
     return d
 
 
-def trench():
+def trench_geometry():
+    """All converging segments, including those with no measured floor age."""
     with np.load(E3/'trenches.npz') as f:
         T = dict(f)
     with np.load(E3/'ages.npz') as f:
         age = f['age_myr']
-    j = np.isfinite(age)&(T['conv_mm_yr']>0)
+    j = T['conv_mm_yr']>0
     area = T['length_km'][j]*T['conv_mm_yr'][j]*1.e6
-    mass = area*mf.thermal_mass_excess(age[j],P['rho_mantle'],P['rho_water'])
-    return annotate(dict(burial=T['t'][j],age=age[j],mass=mass,speed=T['conv_mm_yr'][j]/1000,
-                         pos=T['xyz'][j],direction=T['n_over'][j],area=area,
-                         donor=T['sub_pid'][j],host=T['over_pid'][j]))
+    return dict(burial=T['t'][j],age=age[j],speed=T['conv_mm_yr'][j]/1000,
+                pos=T['xyz'][j],direction=T['n_over'][j],area=area,
+                donor=T['sub_pid'][j],host=T['over_pid'][j])
+
+
+def trench():
+    """Thermal input is restricted to the age-supported part of the geometry."""
+    raw = trench_geometry()
+    j = np.isfinite(raw['age'])
+    d = {k:v[j] for k,v in raw.items()}
+    d['mass'] = d['area']*mf.thermal_mass_excess(d['age'],P['rho_mantle'],P['rho_water'])
+    return annotate(d)
 
 
 def matched_pair(d,rows,row):
