@@ -96,6 +96,9 @@ def _read(path, n, seed, threads, version, sim=None, *, prior_params=()):
         data = unpack(meta['state'])
     if sim is None:
         sim = PlateSim(CubeSphere(n), seed=seed, params={'threads': threads})
+    # Earlier records only supported prescribed lower-mantle sinking.
+    if 'slab_transport' not in data['sim']['p']:
+        data['sim']['p']['slab_transport'] = 'kinematic'
     if data['sim']['p'] not in (sim.p, *prior_params) or data['sim']['seed'] != seed:
         raise ValueError('Checkpoint defaults or seed changed')
     vars(sim).update(data['sim'])

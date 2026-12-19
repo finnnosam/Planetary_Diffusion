@@ -595,6 +595,10 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 261](planet-layer/journal/324_2026-12-18_pass-261.md) adds [coupled slab transport](../packages/planet-tectonics/src/planet_tectonics/slab_transport.py).
+  The [scripts](../outputs/planet-calibration/precheck-p261-drift/) compare 44 histories
+  and trace material returning from below 2,500 km.
+
 - [Pass 260](planet-layer/journal/323_2026-12-18_pass-260.md) isolates the gravity
   error at 1,700–2,500 km. The [scripts](../outputs/planet-calibration/precheck-p260-margins/)
   test weak margins, transition physics, basal heat and the work of sinking slabs.

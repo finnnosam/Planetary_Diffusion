@@ -335,6 +335,9 @@ def _restore_driver(root):
         if ('mantle_interface' not in info['params_effective'] and 'mantle_interface' not in changes
                 and expected.get('mantle_interface') == 'open'):
             del expected['mantle_interface']
+        if ('slab_transport' not in info['params_effective'] and 'slab_transport' not in changes
+                and expected.get('slab_transport') == 'kinematic'):
+            del expected['slab_transport']
         if info['params_effective'] != expected:
             raise ValueError('Effective parameters differ from Earth Start')
         meta['params_effective'] = info['params_effective']

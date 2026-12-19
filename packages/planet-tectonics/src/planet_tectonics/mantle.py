@@ -59,6 +59,7 @@ PARAMS = {
     'rho_mantle': 3300., 'rho_water': 1030., 'threads': None,
     'slab_dip_deg': 58., 'lm_sink_mm_yr': 12., 'flow_z_cut_km': 300., 'flow_lmax': 31, 'viscosity_file': None,
     'slab_alpha': 'thermo', 'flow_power': 'flow', 'flow_placed': 'all', 'mantle_interface': 'open',
+    'slab_transport': 'kinematic',
 }
 
 
@@ -115,7 +116,7 @@ class Mantle:
         """Move the record over (t - dt, t], add this step's parcels (at the trench, z = 0), merge
         the lower mantle and solve the flow."""
         rec = self.flow.record
-        rec.advance(dt, self.g.radius)
+        self.flow.advance_record(dt)
         rec.deposit(xyz, dirn, mass_kg, speed_m_yr, t)
         rec.merge(self.g, self.flow.z_cut)
         self.flow.update()

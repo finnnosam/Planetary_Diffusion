@@ -369,6 +369,8 @@ PARAMS = {
     # 'partial' includes the opposing load at 660 km (pass 230, experimental).
     # Use with flow_power='physical' for the unscaled response to material loss.
     'mantle_interface': 'open',
+    # 'stokes' releases parcels into the computed mantle velocity at 660 km.
+    'slab_transport': 'kinematic',
     'slab_dip_deg': 58., 'lm_sink_mm_yr': 12., 'flow_z_cut_km': 300., 'flow_lmax': 31,
     'viscosity_file': None,        # None: data/mantle/visc.sh08
     # the slab's density anomaly with depth: 'constant' keeps the surface expansivity of GDH1 (3.1e-5 /K) at all

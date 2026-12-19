@@ -18,7 +18,9 @@ Three parts:
    mantle: the area consumed (closing rate x dt x BOUNDARY_NODE_H h) times the lithosphere's thermal mass excess, which
    by isostasy is the floor's own subsidence (rho_m - rho_w)(GDH1(age) - GDH1(0)). In the upper mantle a parcel moves
    along the mean deep slab dip (58 deg; Lallemand et al. 2005) at its closing rate, toward the overriding side; below
-   660 km it sinks vertically at 12 mm/yr (van der Meer et al. 2010, 2018) and leaves the record at 2,850 km.
+   660 km the historical 'kinematic' law sinks vertically at 12 mm/yr (van der Meer et al. 2010, 2018).
+   With slab_transport='stokes', released material follows the solved interior velocity, including horizontal
+   motion and return flow. Parcels leave the record at 2,850 km or on returning above the model's load cut.
    Lower-mantle parcels merge by (nearest node, load layer), conserving mass, first moment of depth and mean birth time.
 
 3. **Flow.** The parcels below the cut (300 km: the slab's top is the plate's own; below cratonic keels) are summed per
@@ -28,7 +30,7 @@ Three parts:
 
 The default interface transmits the open Stokes flow. The optional 'partial' approximation adds a balancing
 sheet at 660 km following Čadek & Fleitout (2003). Their inferred mass exchange depends on the model. The sheet
-changes the flow response only. The kinematic slab record still crosses 660 km at its specified speed.
+changes the flow response, including the velocity used by released parcels. The kinematic record is unaffected.
 
 The viscosity and slab kinematics use Earth constraints. Slab mass comes from the planet's own
 age-depth curve. With flow_power 'physical', slab_supply replaces the rate-times-length source with confirmed
@@ -356,6 +358,9 @@ class SlabRecord:
         self.z = np.zeros(0); self.mass = np.zeros(0); self.born = np.zeros(0); self.speed = np.zeros(0)
         self.deposited_kg = 0.
         self.exited_kg = 0.
+        # Allocated only for coupled transport. Once released a parcel stays
+        # detached even if it returns above 660 km in an upwelling.
+        self.released = None
 
     @property
     def size(self):
@@ -373,6 +378,8 @@ class SlabRecord:
         self.z = np.concatenate([self.z, np.zeros(keep.sum())]); self.mass = np.concatenate([self.mass, mass[keep]])
         self.born = np.concatenate([self.born, np.broadcast_to(np.asarray(t, float), mass.shape)[keep]])
         self.speed = np.concatenate([self.speed, speed_m_yr[keep]])
+        if self.released is not None:
+            self.released = np.r_[self.released, np.zeros(keep.sum(), bool)]
         self.deposited_kg += float(mass[keep].sum())
 
     def advance(self, dt_myr, radius, *, arrival=None):
@@ -380,12 +387,19 @@ class SlabRecord:
         With arrival supplied, use elapsed time since burial for newly confirmed, still surface parcels."""
         if self.size == 0:
             return
+        if self.released is not None:
+            raise ValueError('Use MantleFlow.advance_record for released slabs')
+        remaining = self._descend(dt_myr, radius, arrival, self.z < Z_660_M)
+        self.z = self.z+np.where(self.z >= Z_660_M, self.v_lm*remaining, 0.)
+        self._exit(self.z >= Z_EXIT_M)
+
+    def _descend(self, dt_myr, radius, arrival, um):
+        """Move attached parcels along dip and return the remaining time in years."""
         T = dt_myr*1e6
         if arrival is not None:
             # A new, confirmed loss may have spent several steps below the overriding plate.
             # Count that travel once, on its first advance from the trench.
             T = np.where(self.z == 0., (arrival-self.born)*1e6, T)
-        um = self.z < Z_660_M
         tu = np.zeros(self.size)
         if um.any():
             vz = self.speed[um]*self.sd
@@ -399,20 +413,23 @@ class SlabRecord:
             self.pos[um] = c*p+s*d
             self.dirn[um] = c*d-s*p
             self.z[um] = np.where(tu[um] >= t_cross, Z_660_M, self.z[um]+dz)
-        self.z = self.z+np.where(self.z >= Z_660_M, self.v_lm*(T-tu), 0.)
-        out = self.z >= Z_EXIT_M
+        return T-tu
+
+    def _exit(self, out):
         if out.any():
             self.exited_kg += float(self.mass[out].sum())
             self._take(~out)
 
     def _take(self, m):
+        if self.released is not None:
+            self.released = self.released[m]
         self.pos, self.dirn, self.z = self.pos[m], self.dirn[m], self.z[m]
         self.mass, self.born, self.speed = self.mass[m], self.born[m], self.speed[m]
 
     def merge(self, graph, z_cut):
-        """Merge lower-mantle parcels that share the nearest node and the load layer (mass-weighted position, depth
-        and birth time)."""
-        lm = self.z >= Z_660_M
+        """Merge detached parcels in the same node and layer, retaining mass-weighted position, depth
+        and birth time. A returning parcel must never mix with an attached slab."""
+        lm = self.z >= Z_660_M if self.released is None else self.released
         if lm.sum() < 2:
             return
         I = np.flatnonzero(lm)
@@ -433,6 +450,8 @@ class SlabRecord:
         born = np.bincount(inv, m*self.born[I], u.size)/Mw
         z = np.where(M > 0, z, self.z[first]); born = np.where(M > 0, born, self.born[first])
         keep = ~lm
+        if self.released is not None:
+            self.released = np.r_[self.released[keep], np.ones(u.size, bool)]
         self.pos = np.concatenate([self.pos[keep], pos]); self.dirn = np.concatenate([self.dirn[keep], self.dirn[first]])
         self.z = np.concatenate([self.z[keep], z]); self.mass = np.concatenate([self.mass[keep], M])
         self.born = np.concatenate([self.born[keep], born]); self.speed = np.concatenate([self.speed[keep], self.speed[first]])
@@ -502,6 +521,11 @@ class MantleFlow:
         else:
             raise ValueError(f"slab_alpha {sa!r}: 'thermo', 'depth' or 'constant'")
         self.record = SlabRecord(p['slab_dip_deg'], p['lm_sink_mm_yr'])
+        self.transport = p.get('slab_transport', 'kinematic')
+        if self.transport not in ('kinematic', 'stokes'):
+            raise ValueError(f'Unknown slab_transport {self.transport!r}')
+        if self.transport == 'stokes' and not 0 < self.z_cut < Z_660_M:
+            raise ValueError('Stokes slab transport requires a positive load cut shallower than 660 km')
         fp = p.get('flow_power', 'flow')
         self.bounded = fp == 'bounded'
         if fp in ('measured', 'bounded'):                 # Earth's power per degree, air-loaded (m^2, sum over m)
@@ -532,6 +556,24 @@ class MantleFlow:
     def v_xyz(self):
         """Unscaled free-slip surface velocity (m/yr), synthesized only when read."""
         return _gradient(self.V, self.lmax, self._loc, self.nthreads, self._basis)
+
+    @cached_property
+    def interior(self):
+        from planet_tectonics.slab_transport import Interior
+        return Interior(self.kernels)
+
+    def advance_record(self, dt_myr, *, arrival=None):
+        """Use the unscaled material loads, independently of any surface display scaling."""
+        if self.transport == 'kinematic':
+            self.record.advance(dt_myr, self.g.radius, arrival=arrival)
+        elif self.record.size:
+            # Keep the attached and detached material on the same clock even
+            # when a caller advances several Myr in a single plate step.
+            count = max(1, int(np.ceil(dt_myr)))
+            step = dt_myr/count
+            for i in range(count):
+                end = None if arrival is None else arrival-(count-1-i)*step
+                self.interior.advance(self.record, self.z_cut, self.factor, step, end)
 
     def update(self):
         """The flow of the current record."""
