@@ -595,6 +595,10 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 260](planet-layer/journal/323_2026-12-18_pass-260.md) isolates the gravity
+  error at 1,700–2,500 km. The [scripts](../outputs/planet-calibration/precheck-p260-margins/)
+  test weak margins, transition physics, basal heat and the work of sinking slabs.
+
 - [Pass 259](planet-layer/journal/322_2026-12-18_pass-259.md) measures traction,
   dissipation and thermal phase displacement. The [scripts](../outputs/planet-calibration/precheck-p259-work/)
   compare plate work with buoyancy on Earth and generated seed 1001.
