@@ -4,14 +4,16 @@ from wall262 import (sys,OUT,Grid,data,save,np,R,mf,CUT,LIMIT,wall_volume,
                      inject,diffuse,UNIT,WALL,KAPPA)
 
 
-def run(code,mode,seed='262',n='9',sub='1',count='2048',law='open',*,trace=None):
+def run(code,mode,seed='262',n='9',sub='1',count='2048',law='open',*,trace=None,
+        start_age=250,events=None,solver=None,folder=None,snapshot=None):
     assert mode in ('closed','sink','flux','fixed','limited','uniform')
     key = '-'.join((code,mode,seed,n,sub,count,law))
     n,sub,count = map(int,(n,sub,count))
     dt = 1./sub
     cold,hot,wall = [np.random.default_rng(q) for q in np.random.SeedSequence(int(seed)).spawn(3)]
-    g = Grid(n,law)
-    d = data(code)
+    g = Grid(n,law) if solver is None else solver
+    d = data(code) if events is None else events
+    dest = OUT if folder is None else folder
     when = d.get('confirmation',d['burial'])
     r = mf.SlabRecord()
     r.released = np.empty(0,bool)
@@ -27,8 +29,8 @@ def run(code,mode,seed='262',n='9',sub='1',count='2048',law='open',*,trace=None)
     def field():
         return g.loads(np.concatenate((r.pos,hp)),np.r_[r.z,hz],np.r_[r.mass*live,-hm])
 
-    for k in range(250*sub):
-        age = 250-(k+1)*dt
+    for k in range(start_age*sub):
+        age = start_age-(k+1)*dt
         yrs = r._descend(dt,R,-age,~r.released)
         r.released |= r.z>=660.e3
         left = np.where(r.released,yrs*1.e-6,0.)
@@ -111,6 +113,8 @@ def run(code,mode,seed='262',n='9',sub='1',count='2048',law='open',*,trace=None)
                         rock_exit=geoloss,cold_loss=absorbed,net_hot=discharged,error=error,gap=gap))
         if (k+1)%(5*sub)==0:
             series.append(field())
+            if snapshot is not None:
+                snapshot(g,age,series[-1],r,ids,live,hp,hz,hm)
         if (k+1)%(50*sub)==0:
             print(key,age,len(ids),len(hz),round(q/(dt*UNIT),2),round(time.monotonic()-start,1),flush=True)
     np.testing.assert_array_equal(r.mass,d['mass'][ids])
@@ -118,8 +122,8 @@ def run(code,mode,seed='262',n='9',sub='1',count='2048',law='open',*,trace=None)
     if trace is not None:
         trace.finish(ids,r.pos,r.z,live,series[::-1])
         return
-    save(OUT/(key+'.csv'),log)
-    np.savez(OUT/(key+'.npz'),x=np.stack(series[::-1]),pos=r.pos,z=r.z,ids=ids,live=live,
+    save(dest/(key+'.csv'),log)
+    np.savez(dest/(key+'.npz'),x=np.stack(series[::-1]),pos=r.pos,z=r.z,ids=ids,live=live,
              maximum=maximum,hp=hp,hz=hz,hm=hm,radii=g.r)
 
 
