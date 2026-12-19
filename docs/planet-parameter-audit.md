@@ -512,3 +512,5 @@ distance references. No fitted rotation or change to solver settings.
 [Pass 271](planet-layer/journal/334_2026-12-18_pass-271.md) tests an initially uniform 300 km basal layer with a 24.9 kg/m³ density excess from [case 9 of the GJI study](https://doi.org/10.1093/gji/ggae231). A separate spin-up repeats the oldest available 250 Myr block once or twice. Both remain diagnostic.
 
 [Pass 272](planet-layer/journal/335_2026-12-18_pass-272.md) compares minmod, monotonized central and Superbee at an outgoing Courant limit of 0.45. The 70 Ma release, 20 Myr delay and 1,600 km inland release are passive sensitivity tests of two published model scenarios. No change to the 58° dip, mantle defaults or prescribed payments.
+
+[Pass 273](planet-layer/journal/336_2026-12-18_pass-273.md) compares 170–190 Ma and 100–130 Ma trench locations in Müller 2019, Müller 2022 and [Seton 2012](https://zenodo.org/records/10596050). These windows describe the comparison. Thermal labels partition the original cell transfers. The sinking speed, slab dip and reconstruction inputs to the simulations remain fixed.
