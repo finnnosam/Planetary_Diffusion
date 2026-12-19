@@ -6,7 +6,7 @@ from wall262 import (sys,OUT,Grid,data,save,np,R,mf,CUT,LIMIT,wall_volume,
 
 def run(code,mode,seed='262',n='9',sub='1',count='2048',law='open',*,trace=None,
         start_age=250,events=None,solver=None,folder=None,snapshot=None,
-        power_tw=15.,initial_heat=None):
+        power_tw=15.,initial_heat=None,on_release=None):
     assert mode in ('closed','sink','flux','fixed','limited','uniform')
     key = '-'.join((code,mode,seed,n,sub,count,law))
     n,sub,count = map(int,(n,sub,count))
@@ -38,6 +38,9 @@ def run(code,mode,seed='262',n='9',sub='1',count='2048',law='open',*,trace=None,
     for k in range(start_age*sub):
         age = start_age-(k+1)*dt
         yrs = r._descend(dt,R,-age,~r.released)
+        if on_release is not None:
+            new = ~r.released & (r.z>=660.e3)
+            on_release(age,dt,ids[new],r.pos[new])
         r.released |= r.z>=660.e3
         left = np.where(r.released,yrs*1.e-6,0.)
         # A delayed confirmation can include time after release. Advect
