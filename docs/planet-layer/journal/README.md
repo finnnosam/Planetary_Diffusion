@@ -334,3 +334,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [323_2026-12-18_pass-260.md](323_2026-12-18_pass-260.md) | Pass 260 (18 Dec). Locate the deep gravity error and compare weak margins, transition physics and sinking power on prescribed and generated worlds. |
 | [324_2026-12-18_pass-261.md](324_2026-12-18_pass-261.md) | Pass 261 (18 Dec). Couple released slabs to the interior velocity and trace the tropical Atlantic excess to returning material. |
 | [325_2026-12-18_pass-262.md](325_2026-12-18_pass-262.md) | Pass 262 (18 Dec). Follow returning slabs to the core boundary, balance heat and trace the loads driving Atlantic displacement. |
+| [326_2026-12-18_pass-263.md](326_2026-12-18_pass-263.md) | Pass 263 (18 Dec). Trace the degree-two geoid loss to equatorward motion and compare deep slab positions against both seismic fields. |
