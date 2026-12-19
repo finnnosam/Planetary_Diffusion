@@ -595,6 +595,10 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 259](planet-layer/journal/322_2026-12-18_pass-259.md) measures traction,
+  dissipation and thermal phase displacement. The [scripts](../outputs/planet-calibration/precheck-p259-work/)
+  compare plate work with buoyancy on Earth and generated seed 1001.
+
 - [Pass 258](planet-layer/journal/320_2026-12-18_pass-258.md) tests the effects of the
   660 km boundary law and plate motion on Farallon paths, geoid and relief.
   The [scripts](../outputs/planet-calibration/precheck-p258-boundary/) separate

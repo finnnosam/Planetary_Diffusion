@@ -330,3 +330,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [319_2026-12-17_pass-257.md](319_2026-12-17_pass-257.md) | Pass 257 (17 Dec). Trace Farallon flow and test the effects of slab age, tracer spreading, trench labels and absolute rotations. |
 | [320_2026-12-18_pass-258.md](320_2026-12-18_pass-258.md) | Pass 258 (18 Dec). Separate Farallon sinking from drift and test the gravity response to plate motion and pressure at 660 km. |
 | [321_2026-12-18_geoid-data.md](321_2026-12-18_geoid-data.md) | Historical Earth data (18 Dec). Model geoid grids, Antarctic estimates, true polar wander paths and flooding records. |
+| [322_2026-12-18_pass-259.md](322_2026-12-18_pass-259.md) | Pass 259 (18 Dec). Check plate work and temperature at 660 km against Earth and test the outer viscosity contrast. |
