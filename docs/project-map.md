@@ -594,6 +594,11 @@ checkpoint and recorded as `crossing_rule=incoming`. The free trajectory,
 Earth Start inversion and restored historical policies stay unchanged.
 Use these controls for comparisons.
 
+- [Pass 258](planet-layer/journal/320_2026-12-18_pass-258.md) tests the effects of the
+  660 km boundary law and plate motion on Farallon paths, geoid and relief.
+  The [scripts](../outputs/planet-calibration/precheck-p258-boundary/) separate
+  present stresses from the effects of 250 Myr of transport.
+
 - [Pass 257](planet-layer/journal/319_2026-12-17_pass-257.md) traces Farallon
   into the deep tropical Atlantic. The [scripts](../outputs/planet-calibration/precheck-p257-far/)
   compare independent paths, dated trench observations, two mantle frames
