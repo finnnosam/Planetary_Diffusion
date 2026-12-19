@@ -1,6 +1,7 @@
 """Pure advection with identical snapped or original release points."""
 from base271 import OUT, save, np, file, supply, R, sys
-from matched271 import Euler, Markers, Events, DIP, pulse_stats, check, transport, CUT, LIMIT
+from matched271 import Euler, Markers, Events, DIP, pulse_stats, check, transport, CUT
+from wall262 import LIMIT
 
 
 def source(code):

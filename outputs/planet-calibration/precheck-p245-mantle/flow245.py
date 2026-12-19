@@ -144,15 +144,20 @@ def check(q,v,layer=-1,source=None):
 
 
 @njit(inline='always')
-def limited(a,b,c):
+def limited(a,b,c,scheme=0):
     u,v = b-a,c-b
     if u*v<=0.:
         return 0.
+    # Pass 272. Half the slope, bounded by both adjacent differences.
+    if scheme==1:  # monotonized central
+        return np.copysign(min(.25*abs(u+v),abs(u),abs(v)),u)
+    if scheme==2:  # Superbee
+        return np.copysign(max(min(abs(u),.5*abs(v)),min(.5*abs(u),abs(v))),u)
     return .5*(u if abs(u)<abs(v) else v)
 
 
 @njit(cache=True)
-def transport(c,volume,q,dt,ambient=0.,carrier=None):
+def transport(c,volume,q,dt,ambient=0.,carrier=None,scheme=0):
     # Piecewise-linear upwind reconstruction, zero slope at open boundaries.
     # Accumulate all transfers from the same old state before updating.
     z,y,x = q
@@ -167,7 +172,7 @@ def transport(c,volume,q,dt,ambient=0.,carrier=None):
                 b = c[k,i,j]
                 base = field[k,i,j]
                 fraction = 1. if carrier is None else (b/base if base>0 else 0.)
-                h = limited(field[k,i,j-1],base,field[k,i,(j+1)%nx])*fraction
+                h = limited(field[k,i,j-1],base,field[k,i,(j+1)%nx],scheme)*fraction
                 if x[k,i,j]>0:
                     a = x[k,i,j]*(b+h)
                     delta[k,i,j] -= a
@@ -176,7 +181,7 @@ def transport(c,volume,q,dt,ambient=0.,carrier=None):
                     a = x[k,i,j-1]*(b-h)
                     delta[k,i,j] += a
                     delta[k,i,j-1] -= a
-                h = limited(field[k,i-1,j],base,field[k,i+1,j])*fraction if 0<i<ny-1 else 0.
+                h = limited(field[k,i-1,j],base,field[k,i+1,j],scheme)*fraction if 0<i<ny-1 else 0.
                 if y[k,i,j]>0:
                     a = y[k,i,j]*(b+h)
                     delta[k,i,j] -= a
@@ -185,7 +190,7 @@ def transport(c,volume,q,dt,ambient=0.,carrier=None):
                     a = y[k,i-1,j]*(b-h)
                     delta[k,i,j] += a
                     delta[k,i-1,j] -= a
-                h = limited(field[k-1,i,j],base,field[k+1,i,j])*fraction if 0<k<nz-1 else 0.
+                h = limited(field[k-1,i,j],base,field[k+1,i,j],scheme)*fraction if 0<k<nz-1 else 0.
                 if k==nz-1:
                     a = z[k+1,i,j]*(b if z[k+1,i,j]>0 else ambient)
                     delta[k,i,j] -= a

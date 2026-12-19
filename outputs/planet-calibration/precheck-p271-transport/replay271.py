@@ -8,7 +8,7 @@ import verify231 as old
 import trace234
 
 
-def main():
+def main(start=232,end=205):
     path = PATHS['local']
     dest = OUT/'fronts'
     dest.mkdir(exist_ok=True)
@@ -25,11 +25,11 @@ def main():
     archived = {}
     exec(compile(subprocess.check_output(['git','show',source]),source,'exec'),archived)
     with patch.object(mf,'FlowKernels',archived['FlowKernels']),patch.object(prior,'initializer',init):
-        s,hosts,_ = restart('local',232,path)
+        s,hosts,_ = restart('local',start,path)
     original = records(path,[250])
     rows = []
     with patch.object(trace234,'OUT',dest), patch.object(mf.SlabRecord,'deposit',trace234.watch):
-        for t in range(231,204,-1):
+        for t in range(start-1,end-1,-1):
             hosts,_ = win.advance(s,hosts,None,t+1,ROOT)
             saved = original[t]
             ids = {p.id:k for k,p in hosts.items()}

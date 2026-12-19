@@ -510,3 +510,5 @@ distance references. No fitted rotation or change to solver settings.
 [Pass 270](planet-layer/journal/333_2026-12-18_pass-270.md) tests the 95 km GDH1 thickness as a transported rock inventory. The audit compresses it from 3,300 kg/m³ to local PREM density. The separate constant-volume test displaces the full column at 660 km and supplies 15 TW net at the core. These are diagnostic assumptions. No production setting changed.
 
 [Pass 271](planet-layer/journal/334_2026-12-18_pass-271.md) tests an initially uniform 300 km basal layer with a 24.9 kg/m³ density excess from [case 9 of the GJI study](https://doi.org/10.1093/gji/ggae231). A separate spin-up repeats the oldest available 250 Myr block once or twice. Both remain diagnostic.
+
+[Pass 272](planet-layer/journal/335_2026-12-18_pass-272.md) compares minmod, monotonized central and Superbee at an outgoing Courant limit of 0.45. The 70 Ma release, 20 Myr delay and 1,600 km inland release are passive sensitivity tests of two published model scenarios. No change to the 58° dip, mantle defaults or prescribed payments.

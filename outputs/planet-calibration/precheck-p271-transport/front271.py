@@ -5,9 +5,9 @@ from coverage269 import nearest,offset,nearest_nodes,CubeSphere,ROOT,trench_geom
 from base269 import inputs
 
 
-def paid(log):
+def paid(log,start=225,end=205):
     batches = []
-    for t in range(225,204,-1):
+    for t in range(start,end-1,-1):
         with np.load(OUT/'fronts'/f'loss-{t:03}.npz') as f:
             d = {k:f[k] for k in ('front_time','front_down','front_over','pos','entry','down','over',
                                   'area','mass','speed','direction','source','site')}
