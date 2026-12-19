@@ -337,3 +337,4 @@ reproduces the old plan doc byte for byte (md5 f08b100bea2e1e30cd0e8148a8e66c91,
 | [326_2026-12-18_pass-263.md](326_2026-12-18_pass-263.md) | Pass 263 (18 Dec). Trace the degree-two geoid loss to equatorward motion and compare deep slab positions against both seismic fields. |
 | [327_2026-12-18_pass-264.md](327_2026-12-18_pass-264.md) | Pass 264 (18 Dec). Test inherited mantle and temperature-dependent resistance against gravity, seismic density and deep flow. |
 | [328_2026-12-18_pass-265.md](328_2026-12-18_pass-265.md) | Pass 265 (18 Dec). Separate older slab motion from warm return flow and locate the joint gravity and density error below 1,700 km. |
+| [329_2026-12-18_pass-266.md](329_2026-12-18_pass-266.md) | Pass 266 (18 Dec). Track cancellation between core heat and old slab returns and bound the gravity gain from redistributing surviving heat. |

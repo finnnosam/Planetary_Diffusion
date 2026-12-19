@@ -5,7 +5,8 @@ from wall262 import (sys,OUT,Grid,data,save,np,R,mf,CUT,LIMIT,wall_volume,
 
 
 def run(code,mode,seed='262',n='9',sub='1',count='2048',law='open',*,trace=None,
-        start_age=250,events=None,solver=None,folder=None,snapshot=None):
+        start_age=250,events=None,solver=None,folder=None,snapshot=None,
+        power_tw=15.,initial_heat=None):
     assert mode in ('closed','sink','flux','fixed','limited','uniform')
     key = '-'.join((code,mode,seed,n,sub,count,law))
     n,sub,count = map(int,(n,sub,count))
@@ -21,6 +22,11 @@ def run(code,mode,seed='262',n='9',sub='1',count='2048',law='open',*,trace=None,
     live = np.empty(0)
     maximum = np.empty(0)
     hp,hz,hm = np.empty((0,3)),np.empty(0),np.empty(0)
+    if initial_heat is not None:
+        hp,hz,hm = initial_heat
+        assert hp.shape==(len(hm),3) and hz.shape==hm.shape and (hm>=0.).all()
+        assert ((hz>=CUT)&(hz<LIMIT)).all()
+    inherited = hm.sum()
     export = geoloss = absorbed = discharged = 0.
     log,series = [],[]
     volume = wall_volume(dt)*WALL
@@ -79,7 +85,7 @@ def run(code,mode,seed='262',n='9',sub='1',count='2048',law='open',*,trace=None,
             first = False
         # Dirichlet boundary. Net heat = erased cold + emitted warm - recaptured warm.
         demand = (r.mass[contacts]*live[contacts]).sum()
-        budget = 15*UNIT*dt+reclaim
+        budget = power_tw*UNIT*dt+reclaim
         lose = min(demand,budget) if mode=='limited' else demand
         if demand:
             live[contacts] *= 1.-lose/demand
@@ -103,8 +109,8 @@ def run(code,mode,seed='262',n='9',sub='1',count='2048',law='open',*,trace=None,
             live = np.r_[live,np.ones(len(ii),bool)]
             maximum = np.r_[maximum,np.zeros(len(ii))]
         retained = (r.mass*live).sum()-hm.sum()
-        err = abs(retained+export+absorbed+discharged-r.deposited_kg)
-        error = max(err,abs(r.total_mass()+geoloss-r.deposited_kg))/max(UNIT,r.deposited_kg)
+        err = abs(retained+export+absorbed+discharged+inherited-r.deposited_kg)
+        error = max(err,abs(r.total_mass()+geoloss-r.deposited_kg))/max(UNIT,inherited,r.deposited_kg)
         assert error<1.e-10
         gap = LIMIT-max(r.z.max(initial=0.),hz.max(initial=0.))
         assert gap>=0 and np.isfinite(retained)
